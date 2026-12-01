@@ -8,38 +8,33 @@ import java.util.UUID;
 /** Transient input state on the pogo entity; never serialized. */
 public final class PogoInputComponent implements Component<EntityStore> {
     UUID riderId;
+    PogoPacketInput.Session session;
     float forward;
     float sideways;
     boolean jumpPressed;
-    boolean wishSeen;
-    boolean jumpStateSeen;
-    boolean bodyFiltered;
+    String lastMountLog;
+    String lastClientLog;
+    float logElapsed;
 
     public float getForward() { return forward; }
     public float getSideways() { return sideways; }
     public boolean isJumpPressed() { return jumpPressed; }
 
-    void reset(UUID riderId) {
+    void reset(UUID riderId, PogoPacketInput.Session session) {
         this.riderId = riderId;
+        this.session = session;
         forward = 0;
         sideways = 0;
         jumpPressed = false;
-        wishSeen = false;
-        jumpStateSeen = false;
-        bodyFiltered = false;
+        lastMountLog = null;
+        lastClientLog = null;
+        logElapsed = 0.25f;
     }
 
     @Nonnull
     @Override
     public PogoInputComponent clone() {
-        PogoInputComponent copy = new PogoInputComponent();
-        copy.riderId = riderId;
-        copy.forward = forward;
-        copy.sideways = sideways;
-        copy.jumpPressed = jumpPressed;
-        copy.wishSeen = wishSeen;
-        copy.jumpStateSeen = jumpStateSeen;
-        copy.bodyFiltered = bodyFiltered;
-        return copy;
+        // Do not share a live network session with a cloned entity.
+        return new PogoInputComponent();
     }
 }

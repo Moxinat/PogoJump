@@ -2,11 +2,17 @@ package dev.moxinat.pogojump;
 
 import dev.moxinat.pogojump.input.PogoInputComponent;
 import dev.moxinat.pogojump.input.PogoInputSystem;
+import dev.moxinat.pogojump.input.PogoPacketInput;
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import javax.annotation.Nonnull;
 
 public final class PogoJumpPlugin extends JavaPlugin {
+    private final PogoPacketInput packetInput = new PogoPacketInput();
+    private PacketFilter inboundFilter;
+
     public PogoJumpPlugin(@Nonnull JavaPluginInit init) {
         super(init);
     }
@@ -15,6 +21,16 @@ public final class PogoJumpPlugin extends JavaPlugin {
     protected void setup() {
         var inputType = getEntityStoreRegistry().registerComponent(
             PogoInputComponent.class, PogoInputComponent::new);
-        getEntityStoreRegistry().registerSystem(new PogoInputSystem(inputType));
+        getEntityStoreRegistry().registerSystem(new PogoInputSystem(inputType, packetInput));
+        inboundFilter = PacketAdapters.registerInbound(packetInput);
+    }
+
+    @Override
+    protected void shutdown() {
+        if (inboundFilter != null) {
+            PacketAdapters.deregisterInbound(inboundFilter);
+            inboundFilter = null;
+        }
+        packetInput.clear();
     }
 }
