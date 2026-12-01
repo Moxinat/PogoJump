@@ -15,6 +15,7 @@ public final class PogoInputComponent implements Component<EntityStore> {
     String lastMountLog;
     String lastClientLog;
     float logElapsed;
+    long lastMountJumpEdges, lastClientJumpEdges;
 
     public float getForward() { return forward; }
     public float getSideways() { return sideways; }
@@ -29,6 +30,7 @@ public final class PogoInputComponent implements Component<EntityStore> {
         lastMountLog = null;
         lastClientLog = null;
         logElapsed = 0.25f;
+        lastMountJumpEdges = lastClientJumpEdges = 0;
     }
 
     @Nonnull

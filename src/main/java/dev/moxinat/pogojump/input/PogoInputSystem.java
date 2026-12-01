@@ -10,6 +10,7 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
@@ -76,18 +77,29 @@ public final class PogoInputSystem extends EntityTickingSystem<EntityStore> {
             input.sideways = axis(client.wish().x());
             input.forward = axis(-client.wish().z());
         }
-        if (client != null && client.jumping() != null) {
-            input.jumpPressed = client.jumping();
-        } else if (mountSample != null && mountSample.jumping() != null) {
+        if (mountSample != null && mountSample.jumping() != null) {
             input.jumpPressed = mountSample.jumping();
+        } else if (client != null && client.jumping() != null) {
+            input.jumpPressed = client.jumping();
+        }
+        if (snapshot.mountJumpEdges() != input.lastMountJumpEdges
+                || snapshot.clientJumpEdges() != input.lastClientJumpEdges) {
+            input.lastMountJumpEdges = snapshot.mountJumpEdges();
+            input.lastClientJumpEdges = snapshot.clientJumpEdges();
+            chat(rider, "Jump rising edges: mount=" + input.lastMountJumpEdges
+                + " client=" + input.lastClientJumpEdges);
         }
 
         input.logElapsed += dt;
         if (input.logElapsed < 0.25f) return;
         input.logElapsed = 0;
         if (mountSample != null) {
+            TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
+            String serverYaw = transform == null ? "none" : String.format(Locale.ROOT,
+                "%+.2f", transform.getRotation().getYaw());
             String message = "MountMovement raw=" + angles(mountSample.angles())
-                + " locked=" + angles(snapshot.locked()) + " | " + mountSample.states();
+                + " locked=" + angles(snapshot.locked()) + " serverYaw=" + serverYaw
+                + " | " + mountSample.states();
             if (!message.equals(input.lastMountLog)) {
                 input.lastMountLog = message;
                 chat(rider, message);

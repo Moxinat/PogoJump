@@ -54,6 +54,11 @@ public final class PogoPacketInput implements PlayerPacketFilter {
         synchronized (session) {
             if (packet instanceof MountMovement mount) {
                 Direction rotation = mount.bodyOrientation;
+                if (mount.movementStates != null) {
+                    boolean jumping = mount.movementStates.jumping;
+                    if (jumping && !session.mountJumping) session.mountJumpEdges++;
+                    session.mountJumping = jumping;
+                }
                 // Save the original client orientation before replacing it.
                 session.mount = new MountSample(
                     rotation == null ? null : new Angles(rotation.yaw, rotation.pitch, rotation.roll),
@@ -73,6 +78,10 @@ public final class PogoPacketInput implements PlayerPacketFilter {
                 Position wish = client.wishMovement;
                 MovementStates states = client.riderMovementStates != null
                     ? client.riderMovementStates : client.movementStates;
+                if (states != null) {
+                    if (states.jumping && !session.clientJumping) session.clientJumpEdges++;
+                    session.clientJumping = states.jumping;
+                }
                 session.client = new ClientSample(
                     wish == null ? null : new Wish(wish.x, wish.y, wish.z),
                     flags(states), states == null ? null : states.jumping);
@@ -93,9 +102,11 @@ public final class PogoPacketInput implements PlayerPacketFilter {
         private Angles locked;
         private MountSample mount;
         private ClientSample client;
+        private boolean mountJumping, clientJumping;
+        private long mountJumpEdges, clientJumpEdges;
 
         synchronized Snapshot snapshot() {
-            return new Snapshot(mount, client, locked);
+            return new Snapshot(mount, client, locked, mountJumpEdges, clientJumpEdges);
         }
     }
 
@@ -103,5 +114,6 @@ public final class PogoPacketInput implements PlayerPacketFilter {
     record Wish(double x, double y, double z) {}
     record MountSample(Angles angles, String states, Boolean jumping) {}
     record ClientSample(Wish wish, String states, Boolean jumping) {}
-    record Snapshot(MountSample mount, ClientSample client, Angles locked) {}
+    record Snapshot(MountSample mount, ClientSample client, Angles locked,
+                    long mountJumpEdges, long clientJumpEdges) {}
 }
