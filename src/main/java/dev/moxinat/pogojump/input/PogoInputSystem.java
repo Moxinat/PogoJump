@@ -10,7 +10,6 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
-import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
@@ -94,11 +93,7 @@ public final class PogoInputSystem extends EntityTickingSystem<EntityStore> {
         if (input.logElapsed < 0.25f) return;
         input.logElapsed = 0;
         if (mountSample != null) {
-            TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
-            String serverYaw = transform == null ? "none" : String.format(Locale.ROOT,
-                "%+.2f", transform.getRotation().getYaw());
             String message = "MountMovement raw=" + angles(mountSample.angles())
-                + " locked=" + angles(snapshot.locked()) + " serverYaw=" + serverYaw
                 + " | " + mountSample.states();
             if (!message.equals(input.lastMountLog)) {
                 input.lastMountLog = message;

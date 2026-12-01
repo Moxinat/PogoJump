@@ -14,7 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-/** Network-thread bridge. No ECS access or chat calls from packet callbacks. */
+/** Read-only network-thread bridge. Never modifies or cancels native movement packets. */
 public final class PogoPacketInput implements PlayerPacketFilter {
     private static final long SESSION_TIMEOUT = TimeUnit.MILLISECONDS.toNanos(500);
     private final ConcurrentHashMap<UUID, Session> sessions = new ConcurrentHashMap<>();
@@ -59,21 +59,11 @@ public final class PogoPacketInput implements PlayerPacketFilter {
                     if (jumping && !session.mountJumping) session.mountJumpEdges++;
                     session.mountJumping = jumping;
                 }
-                // Save the original client orientation before replacing it.
+                // Observe native orientation without changing it.
                 session.mount = new MountSample(
                     rotation == null ? null : new Angles(rotation.yaw, rotation.pitch, rotation.roll),
                     flags(mount.movementStates),
                     mount.movementStates == null ? null : mount.movementStates.jumping);
-                if (rotation != null && Float.isFinite(rotation.yaw)
-                        && Float.isFinite(rotation.pitch) && Float.isFinite(rotation.roll)) {
-                    // Hold the first observed orientation for this session. Keep position and
-                    // movement-state data intact; never cancel the entire mount packet.
-                    if (session.locked == null) {
-                        session.locked = new Angles(rotation.yaw, rotation.pitch, rotation.roll);
-                    }
-                    Angles lock = session.locked;
-                    mount.bodyOrientation = new Direction(lock.yaw(), lock.pitch(), lock.roll());
-                }
             } else if (packet instanceof ClientMovement client) {
                 Position wish = client.wishMovement;
                 MovementStates states = client.riderMovementStates != null
@@ -99,14 +89,13 @@ public final class PogoPacketInput implements PlayerPacketFilter {
 
     static final class Session {
         volatile long heartbeat = System.nanoTime();
-        private Angles locked;
         private MountSample mount;
         private ClientSample client;
         private boolean mountJumping, clientJumping;
         private long mountJumpEdges, clientJumpEdges;
 
         synchronized Snapshot snapshot() {
-            return new Snapshot(mount, client, locked, mountJumpEdges, clientJumpEdges);
+            return new Snapshot(mount, client, mountJumpEdges, clientJumpEdges);
         }
     }
 
@@ -114,6 +103,6 @@ public final class PogoPacketInput implements PlayerPacketFilter {
     record Wish(double x, double y, double z) {}
     record MountSample(Angles angles, String states, Boolean jumping) {}
     record ClientSample(Wish wish, String states, Boolean jumping) {}
-    record Snapshot(MountSample mount, ClientSample client, Angles locked,
+    record Snapshot(MountSample mount, ClientSample client,
                     long mountJumpEdges, long clientJumpEdges) {}
 }
