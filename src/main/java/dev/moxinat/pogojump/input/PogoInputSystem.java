@@ -96,7 +96,7 @@ public final class PogoInputSystem extends EntityTickingSystem<EntityStore> {
         if (mountSample != null) {
             TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
             String serverYaw = transform == null ? "none" : String.format(Locale.ROOT,
-                "%+.2f", transform.getRotation().getYaw());
+                "%+.2f", transform.getRotation().yaw());
             String message = "MountMovement raw=" + angles(mountSample.angles())
                 + " locked=" + angles(snapshot.locked()) + " serverYaw=" + serverYaw
                 + " | " + mountSample.states();

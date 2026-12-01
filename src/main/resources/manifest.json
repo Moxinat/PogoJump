@@ -17,7 +17,9 @@
     "Dependencies": {
         "Hytale:AssetModule": "*"
     },
-    "OptionalDependencies": {},
+    "OptionalDependencies": {
+        
+    },
     "ServerVersion": ">=0.7.7 <0.8.0",
     "Main": "dev.moxinat.pogojump.PogoJumpPlugin",
     "UpdateChecker": {
