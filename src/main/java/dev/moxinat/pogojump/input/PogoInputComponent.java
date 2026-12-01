@@ -16,30 +16,30 @@ public final class PogoInputComponent implements Component<EntityStore> {
     String lastClientLog;
     float logElapsed;
     long lastMountJumpEdges, lastClientJumpEdges;
-    long lastMountJumpReleases;
-    private boolean jumpReleasePending;
-    private boolean groundedAtRelease;
+    private long lastConsumedJumpEdges;
+    private boolean jumpPressPending;
+    private boolean groundedAtPress;
     private boolean onGround;
 
     public float getForward() { return forward; }
     public float getSideways() { return sideways; }
     public boolean isJumpPressed() { return jumpPressed; }
     public boolean isOnGround() { return onGround; }
-    public boolean wasGroundedAtRelease() { return groundedAtRelease; }
+    public boolean wasGroundedAtPress() { return groundedAtPress; }
 
-    /** Consume at most one release per input snapshot; never replay an airborne release. */
-    public boolean consumeJumpRelease() {
-        boolean pending = jumpReleasePending;
-        jumpReleasePending = false;
+    /** Consume at most one press per input snapshot; never replay an airborne press. */
+    public boolean consumeJumpPress() {
+        boolean pending = jumpPressPending;
+        jumpPressPending = false;
         return pending;
     }
 
-    void updateJumpRelease(long releases, boolean onGround, boolean groundedAtRelease) {
+    void updateJumpPress(long presses, boolean onGround, boolean groundedAtPress) {
         this.onGround = onGround;
-        if (releases != lastMountJumpReleases) {
-            lastMountJumpReleases = releases;
-            jumpReleasePending = true;
-            this.groundedAtRelease = groundedAtRelease;
+        if (presses != lastConsumedJumpEdges) {
+            lastConsumedJumpEdges = presses;
+            jumpPressPending = true;
+            this.groundedAtPress = groundedAtPress;
         }
     }
 
@@ -53,9 +53,9 @@ public final class PogoInputComponent implements Component<EntityStore> {
         lastClientLog = null;
         logElapsed = 0.25f;
         lastMountJumpEdges = lastClientJumpEdges = 0;
-        lastMountJumpReleases = 0;
-        jumpReleasePending = false;
-        groundedAtRelease = false;
+        lastConsumedJumpEdges = 0;
+        jumpPressPending = false;
+        groundedAtPress = false;
         onGround = false;
     }
 

@@ -56,10 +56,9 @@ public final class PogoPacketInput implements PlayerPacketFilter {
                 Direction rotation = mount.bodyOrientation;
                 if (mount.movementStates != null) {
                     boolean jumping = mount.movementStates.jumping;
-                    if (jumping && !session.mountJumping) session.mountJumpEdges++;
-                    if (!jumping && session.mountJumping) {
-                        session.mountJumpReleases++;
-                        session.groundedAtRelease = mount.movementStates.onGround;
+                    if (jumping && !session.mountJumping) {
+                        session.mountJumpEdges++;
+                        session.groundedAtPress = session.mountOnGround || mount.movementStates.onGround;
                     }
                     session.mountJumping = jumping;
                     session.mountOnGround = mount.movementStates.onGround;
@@ -97,12 +96,12 @@ public final class PogoPacketInput implements PlayerPacketFilter {
         private MountSample mount;
         private ClientSample client;
         private boolean mountJumping, clientJumping;
-        private long mountJumpEdges, clientJumpEdges, mountJumpReleases;
-        private boolean mountOnGround, groundedAtRelease;
+        private long mountJumpEdges, clientJumpEdges;
+        private boolean mountOnGround, groundedAtPress;
 
         synchronized Snapshot snapshot() {
             return new Snapshot(mount, client, mountJumpEdges, clientJumpEdges,
-                mountJumpReleases, mountOnGround, groundedAtRelease);
+                mountOnGround, groundedAtPress);
         }
     }
 
@@ -111,6 +110,6 @@ public final class PogoPacketInput implements PlayerPacketFilter {
     record MountSample(Angles angles, String states, Boolean jumping) {}
     record ClientSample(Wish wish, String states, Boolean jumping) {}
     record Snapshot(MountSample mount, ClientSample client,
-                    long mountJumpEdges, long clientJumpEdges, long mountJumpReleases,
-                    boolean mountOnGround, boolean groundedAtRelease) {}
+                    long mountJumpEdges, long clientJumpEdges,
+                    boolean mountOnGround, boolean groundedAtPress) {}
 }

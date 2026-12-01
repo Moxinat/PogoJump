@@ -24,7 +24,7 @@ import org.joml.Vector3d;
 import javax.annotation.Nonnull;
 import java.util.Set;
 
-/** First jump PoC: one constant vertical impulse per grounded release. */
+/** First jump PoC: one constant vertical impulse per grounded press. */
 public final class PogoJumpSystem extends EntityTickingSystem<EntityStore> {
     private static final double JUMP_SPEED = 8.0;
     private final ComponentType<EntityStore, PogoInputComponent> inputType;
@@ -50,27 +50,27 @@ public final class PogoJumpSystem extends EntityTickingSystem<EntityStore> {
                      @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commands) {
         PogoInputComponent input = chunk.getComponent(index, inputType);
         NPCMountComponent mount = chunk.getComponent(index, NPCMountComponent.getComponentType());
-        if (input == null || mount == null || !input.consumeJumpRelease()) return;
+        if (input == null || mount == null || !input.consumeJumpPress()) return;
 
         PlayerRef rider = mount.getOwnerPlayerRef();
         if (rider == null) return;
         Ref<EntityStore> riderEntity = rider.getReference();
         if (riderEntity == null || !riderEntity.isValid() || riderEntity.getStore() != store) return;
 
-        if (!input.wasGroundedAtRelease() || !input.isOnGround()) {
-            chat(rider, "Release ignored: not grounded.");
+        if (!input.wasGroundedAtPress()) {
+            chat(rider, "Press ignored: not grounded.");
             return;
         }
 
-        // Test the player-side velocity instruction first: legacy NPC mounts are client-driven.
-        Velocity velocity = store.getComponent(riderEntity, Velocity.getComponentType());
+        // Apply the jump directly to the mounted pogo entity.
+        Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
         if (velocity == null) {
-            chat(rider, "Release detected, but rider has no Velocity component.");
+            chat(rider, "Press detected, but pogo entity has no Velocity component.");
             return;
         }
 
         velocity.addInstruction(new Vector3d(0, JUMP_SPEED, 0), new VelocityConfig(), ChangeVelocityType.Set);
-        chat(rider, "Release detected; rider vertical velocity instruction = " + JUMP_SPEED);
+        chat(rider, "Press detected; pogo entity vertical velocity instruction = " + JUMP_SPEED);
     }
 
     private static void chat(PlayerRef player, String message) {
