@@ -23,26 +23,6 @@
   "InteractionInstruction": {
     "Instructions": [
       {
-        "Sensor": {
-          "Type": "Not",
-          "Sensor": {
-            "Type": "CanInteract",
-            "ViewSector": 360,
-            "Attitudes": [
-              "Neutral",
-              "Friendly",
-              "Hostile"
-            ]
-          }
-        },
-        "Actions": [
-          {
-            "Type": "SetInteractable",
-            "Interactable": false
-          }
-        ]
-      },
-      {
         "Continue": true,
         "Sensor": {
           "Type": "Any"
@@ -51,7 +31,8 @@
           {
             "Type": "SetInteractable",
             "Interactable": true,
-            "Hint": "server.interactionHints.mount"
+            "Hint": "server.interactionHints.mount",
+            "ShowPrompt": true
           }
         ]
       },
@@ -70,5 +51,6 @@
         ]
       }
     ]
-  }
+  },
+  "DefaultPlayerAttitude": "Neutral"
 }
