@@ -12,7 +12,8 @@
   "Instructions": [
     {
       "Sensor": {
-        "Type": "Any"
+        "Type": "State",
+        "State": "Idle"
       },
       "BodyMotion": {
         "Type": "Nothing"
