@@ -1,0 +1,73 @@
+{
+  "Type": "Generic",
+  "Appearance": "PogoStick",
+  "StartState": "Idle",
+  "NameTranslationKey": "server.items.PogoStick.name",
+  "MaxHealth": 100,
+  "MotionControllerList": [
+    {
+      "Type": "Walk"
+    }
+  ],
+  "Instructions": [
+    {
+      "Sensor": {
+        "Type": "Any"
+      },
+      "BodyMotion": {
+        "Type": "Nothing"
+      }
+    }
+  ],
+  "InteractionInstruction": {
+    "Instructions": [
+      {
+        "Sensor": {
+          "Type": "Not",
+          "Sensor": {
+            "Type": "CanInteract",
+            "ViewSector": 360,
+            "Attitudes": [
+              "Neutral",
+              "Friendly",
+              "Hostile"
+            ]
+          }
+        },
+        "Actions": [
+          {
+            "Type": "SetInteractable",
+            "Interactable": false
+          }
+        ]
+      },
+      {
+        "Continue": true,
+        "Sensor": {
+          "Type": "Any"
+        },
+        "Actions": [
+          {
+            "Type": "SetInteractable",
+            "Interactable": true,
+            "Hint": "server.interactionHints.mount"
+          }
+        ]
+      },
+      {
+        "Sensor": {
+          "Type": "HasInteracted"
+        },
+        "Actions": [
+          {
+            "Type": "Mount",
+            "AnchorX": 0,
+            "AnchorY": 0.9,
+            "AnchorZ": 0,
+            "MovementConfig": "PogoStick_Movement"
+          }
+        ]
+      }
+    ]
+  }
+}
