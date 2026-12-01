@@ -57,7 +57,12 @@ public final class PogoPacketInput implements PlayerPacketFilter {
                 if (mount.movementStates != null) {
                     boolean jumping = mount.movementStates.jumping;
                     if (jumping && !session.mountJumping) session.mountJumpEdges++;
+                    if (!jumping && session.mountJumping) {
+                        session.mountJumpReleases++;
+                        session.groundedAtRelease = mount.movementStates.onGround;
+                    }
                     session.mountJumping = jumping;
+                    session.mountOnGround = mount.movementStates.onGround;
                 }
                 // Observe native orientation without changing it.
                 session.mount = new MountSample(
@@ -92,10 +97,12 @@ public final class PogoPacketInput implements PlayerPacketFilter {
         private MountSample mount;
         private ClientSample client;
         private boolean mountJumping, clientJumping;
-        private long mountJumpEdges, clientJumpEdges;
+        private long mountJumpEdges, clientJumpEdges, mountJumpReleases;
+        private boolean mountOnGround, groundedAtRelease;
 
         synchronized Snapshot snapshot() {
-            return new Snapshot(mount, client, mountJumpEdges, clientJumpEdges);
+            return new Snapshot(mount, client, mountJumpEdges, clientJumpEdges,
+                mountJumpReleases, mountOnGround, groundedAtRelease);
         }
     }
 
@@ -104,5 +111,6 @@ public final class PogoPacketInput implements PlayerPacketFilter {
     record MountSample(Angles angles, String states, Boolean jumping) {}
     record ClientSample(Wish wish, String states, Boolean jumping) {}
     record Snapshot(MountSample mount, ClientSample client,
-                    long mountJumpEdges, long clientJumpEdges) {}
+                    long mountJumpEdges, long clientJumpEdges, long mountJumpReleases,
+                    boolean mountOnGround, boolean groundedAtRelease) {}
 }

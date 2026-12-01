@@ -69,6 +69,8 @@ public final class PogoInputSystem extends EntityTickingSystem<EntityStore> {
         }
 
         PogoPacketInput.Snapshot snapshot = input.session.snapshot();
+        input.updateJumpRelease(snapshot.mountJumpReleases(), snapshot.mountOnGround(),
+            snapshot.groundedAtRelease());
         PogoPacketInput.ClientSample client = snapshot.client();
         PogoPacketInput.MountSample mountSample = snapshot.mount();
         // Keep the mapping provisional until actual wish input is observed.
