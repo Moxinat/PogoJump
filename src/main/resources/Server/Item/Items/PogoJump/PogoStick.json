@@ -4,8 +4,8 @@
     "Description": "server.items.PogoStick.description"
   },
   "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
-  "Model": "Items/Ingredients/Stick.blockymodel",
-  "Texture": "Items/Ingredients/Stick_Texture.png",
+  "Model": "Items/PogoJump/PogoStick.blockymodel",
+  "Texture": "Items/PogoJump/PogoStickTexture_v2.png",
   "PlayerAnimationsId": "Item",
   "Quality": "Common",
   "MaxStack": 1,
