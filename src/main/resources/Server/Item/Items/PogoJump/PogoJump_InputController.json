@@ -33,42 +33,7 @@
       "Interactions": [
         {
           "Type": "MovementCondition",
-          "Failed": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Forward": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Back": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Left": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Right": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "ForwardLeft": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "ForwardRight": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "BackLeft": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "BackRight": {
-            "Type": "Simple",
-            "RunTime": 0
-          }
+          "RunTime": 0
         }
       ]
     }
