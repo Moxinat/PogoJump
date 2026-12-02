@@ -12,77 +12,77 @@ public final class PogoJumpTimingTest {
         eq(0, a.press(ms(1), true)); // no ground sample yet
         a.groundChanged(true, ms(10), true);
         b.groundChanged(true, ms(10), true);
-        eq(12, a.press(ms(20), true));
-        eq(14, a.nextForce());
+        eq(16, a.press(ms(20), true));
+        eq(20, a.nextForce());
         eq(175, a.windowMillis());
         eq(380, a.bufferMillis());
-        eq(12, b.nextForce()); // separate pogo
+        eq(16, b.nextForce()); // separate pogo
         a.groundChanged(false, ms(30), true);
         a.groundChanged(true, ms(1000), true);
-        eq(14, a.press(ms(1174), true));
-        eq(16, a.nextForce());
+        eq(20, a.press(ms(1174), true));
+        eq(24, a.nextForce());
         eq(122, a.windowMillis());
         eq(361, a.bufferMillis());
         a.groundChanged(false, ms(1180), true);
         eq(0, a.press(ms(1190), false)); // early input is temporarily buffered
-        eq(16, a.nextForce());
+        eq(24, a.nextForce());
         a.expire(ms(1552)); // 361 ms buffer elapsed without landing
-        eq(12, a.nextForce());
+        eq(16, a.nextForce());
         eq(250, a.windowMillis());
         a.groundChanged(true, ms(2200), true);
-        eq(12, a.press(ms(2200), true));
+        eq(16, a.press(ms(2200), true));
         eq(0, a.press(ms(2201), true)); // stale ground packet cannot double-launch
-        eq(12, a.nextForce());
+        eq(16, a.nextForce());
         a.groundChanged(false, ms(2210), true);
         a.groundChanged(true, ms(3000), true);
-        eq(12, a.press(ms(3001), true));
+        eq(16, a.press(ms(3001), true));
         a.groundChanged(false, ms(3010), true);
         a.groundChanged(true, ms(4000), true);
         a.expire(ms(4175));
-        eq(12, a.nextForce());
-        eq(12, a.press(ms(4400), true)); // late input starts a new series
+        eq(16, a.nextForce());
+        eq(16, a.press(ms(4400), true)); // late input starts a new series
         a.expire(ms(5150)); // failed takeoff recovers
-        eq(12, a.nextForce());
-        eq(12, a.press(ms(5151), true));
+        eq(16, a.nextForce());
+        eq(16, a.press(ms(5151), true));
         PogoJumpTiming c = new PogoJumpTiming();
         long t = 0;
         c.groundChanged(true, ms(t), true);
         for (int i = 0; i < 30; i++) {
-            eq(12 + 2 * i, c.press(ms(t + 1), true));
+            eq(16 + 4 * i, c.press(ms(t + 1), true));
             c.groundChanged(false, ms(t + 2), true);
             t += 1000;
             c.groundChanged(true, ms(t), true);
         }
         eq(30, c.windowMillis());
         eq(120, c.bufferMillis());
-        eq(72, c.nextForce());
+        eq(136, c.nextForce());
         PogoJumpTiming d = new PogoJumpTiming();
         d.groundChanged(true, ms(0), true);
-        eq(12, d.press(ms(1), true));
+        eq(16, d.press(ms(1), true));
         eq(380, d.bufferMillis());
         d.groundChanged(false, ms(2), false);
         eq(0, d.press(ms(620), false));
-        eq(14, d.groundChanged(true, ms(1000), true)); // exact buffer boundary
-        eq(16, d.nextForce());
+        eq(20, d.groundChanged(true, ms(1000), true)); // exact buffer boundary
+        eq(24, d.nextForce());
         eq(361, d.bufferMillis());
         d.groundChanged(false, ms(1001), false);
         eq(0, d.press(ms(1800), false));
         eq(0, d.press(ms(1860), false)); // cannot extend first press's buffer
         eq(0, d.groundChanged(true, ms(2162), true));
-        eq(12, d.nextForce());
+        eq(16, d.nextForce());
         eq(400, d.bufferMillis());
-        eq(12, d.press(ms(2163), true));
+        eq(16, d.press(ms(2163), true));
         d.groundChanged(false, ms(2164), false);
         d.press(ms(2900), false);
         eq(0, d.groundChanged(true, ms(2950), false)); // no velocity/controller available
-        eq(14, d.nextForce());
-        eq(14, d.press(ms(2951), true)); // normal grounded press still works
+        eq(20, d.nextForce());
+        eq(20, d.press(ms(2951), true)); // normal grounded press still works
         PogoJumpTiming e = new PogoJumpTiming();
         e.groundChanged(false, ms(10), false);
         e.press(ms(20), false);
-        eq(12, e.groundChanged(true, ms(420), true)); // base jump can be buffered too
+        eq(16, e.groundChanged(true, ms(420), true)); // base jump can be buffered too
         eq(0, e.groundChanged(true, ms(421), true)); // one launch only
-        eq(12, b.nextForce());
+        eq(16, b.nextForce());
         System.out.println("PogoJumpTiming regression checks passed.");
     }
 }

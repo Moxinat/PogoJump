@@ -2,8 +2,8 @@ package dev.moxinat.pogojump;
 
 /** Pure, world-thread-owned timing state for one occupied pogo entity. Times are monotonic nanos. */
 final class PogoJumpTiming {
-    static final double BASE_FORCE = 12.0;
-    static final double FORCE_INCREMENT = 2.0;
+    static final double BASE_FORCE = 16.0;
+    static final double FORCE_INCREMENT = 4.0;
     static final double BASE_WINDOW_MS = 250.0;
     static final double WINDOW_MULTIPLIER = 0.70;
     static final double MIN_WINDOW_MS = 30.0;
