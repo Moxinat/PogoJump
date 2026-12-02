@@ -1,6 +1,6 @@
 {
   "TranslationProperties": {
-    "Name": "server.items.PogoStick.name"
+    "Name": "server.items.PogoJump_InputController.name"
   },
   "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
   "Model": "Items/PogoJump/PogoStick.blockymodel",

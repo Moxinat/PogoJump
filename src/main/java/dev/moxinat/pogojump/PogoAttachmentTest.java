@@ -30,6 +30,7 @@ import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChains;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
+import com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand;
@@ -115,6 +116,111 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private static final double TEST_JUMP_SPEED = 20;
     private static final long LAUNCH_GUARD_NANOS = 300_000_000L;
     private long lastLaunchNanos;
+    private byte previousSlot = -1;
+    private byte controllerSlot = -1;
+    private short backupSlot = -1;
+    private ItemStack backedUpItem = ItemStack.EMPTY;
+
+    private static boolean isController(ItemStack item) {
+        return !ItemStack.isEmpty(item) && INPUT_ITEM.equals(item.getItemId());
+    }
+
+    private static void selectController(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access,
+                                         PlayerRef player, byte slot) {
+        var hotbar = access.getComponent(rider, InventoryComponent.Hotbar.getComponentType());
+        if (hotbar == null || slot < 0 || slot >= hotbar.getInventory().getCapacity()) return;
+        hotbar.setActiveSlot(slot, rider, access);
+        player.getPacketHandler().writeNoCache(new SetActiveSlot(InventoryComponent.HOTBAR_SECTION_ID, slot));
+    }
+
+    private static boolean equipController(PogoAttachmentTest state, Ref<EntityStore> rider,
+                                           ComponentAccessor<EntityStore> access, PlayerRef player) {
+        var hotbar = access.getComponent(rider, InventoryComponent.Hotbar.getComponentType());
+        if (hotbar == null) return false;
+        var h = hotbar.getInventory();
+        state.previousSlot = hotbar.getActiveSlot();
+        if (state.previousSlot < 0 || state.previousSlot >= h.getCapacity()) {
+            message(player, "Select a hotbar slot first.");
+            return false;
+        }
+        byte slot = state.previousSlot;
+        ItemStack original = h.getItemStack(slot);
+        // Reuse a controller already in hand; otherwise prefer an empty slot.
+        if (!isController(original) && !ItemStack.isEmpty(original)) {
+            for (short i = 0; i < h.getCapacity(); i++) {
+                if (ItemStack.isEmpty(h.getItemStack(i))) {
+                    slot = (byte) i;
+                    break;
+                }
+            }
+        }
+        state.controllerSlot = slot;
+        original = h.getItemStack(slot);
+        if (!ItemStack.isEmpty(original) && !isController(original)) {
+            var storage = access.getComponent(rider, InventoryComponent.Storage.getComponentType());
+            if (storage == null) return false;
+            var s = storage.getInventory();
+            for (short i = 0; i < s.getCapacity(); i++) {
+                if (ItemStack.isEmpty(s.getItemStack(i))) {
+                    state.backupSlot = i;
+                    break;
+                }
+            }
+            if (state.backupSlot < 0) {
+                message(player, "Need one free hotbar or storage slot to equip the pogo controller.");
+                return false;
+            }
+            // Keep the player's real item in persistent inventory during the ride.
+            state.backedUpItem = original;
+            if (!h.setItemStackForSlot(slot, ItemStack.EMPTY, false).succeeded()) return false;
+            if (!s.setItemStackForSlot(state.backupSlot, original, false).succeeded()) {
+                h.setItemStackForSlot(slot, original, false);
+                return false;
+            }
+        }
+        if (!isController(original)
+            && !h.setItemStackForSlot(slot, new ItemStack(INPUT_ITEM, 1), false).succeeded()) {
+            restoreController(state, rider, access, player);
+            return false;
+        }
+        selectController(rider, access, player, slot);
+        return true;
+    }
+
+    private static void restoreController(PogoAttachmentTest state, Ref<EntityStore> rider,
+                                             ComponentAccessor<EntityStore> access, PlayerRef player) {
+        var hotbar = access.getComponent(rider, InventoryComponent.Hotbar.getComponentType());
+        if (hotbar == null || state.controllerSlot < 0) return;
+        var h = hotbar.getInventory();
+        if (state.controllerSlot >= h.getCapacity()) return;
+        ItemStack current = h.getItemStack(state.controllerSlot);
+        if (isController(current)) {
+            if (!h.setItemStackForSlot(state.controllerSlot, ItemStack.EMPTY, false).succeeded()) {
+                message(player, "Could not remove pogo controller.");
+                return;
+            }
+        }
+        // Never overwrite an unexpected item or recreate a missing backup.
+        if (state.backupSlot >= 0) {
+            var storage = access.getComponent(rider, InventoryComponent.Storage.getComponentType());
+            if (storage != null) {
+                var s = storage.getInventory();
+                if (state.backupSlot < s.getCapacity()) {
+                    ItemStack backup = s.getItemStack(state.backupSlot);
+                    if (ItemStack.isEmpty(h.getItemStack(state.controllerSlot))
+                        && !ItemStack.isEmpty(backup) && backup.equals(state.backedUpItem)) {
+                        if (s.setItemStackForSlot(state.backupSlot, ItemStack.EMPTY, false).succeeded()
+                            && !h.setItemStackForSlot(state.controllerSlot, backup, false).succeeded()) {
+                            s.setItemStackForSlot(state.backupSlot, backup, false);
+                        }
+                    } else {
+                        message(player, "Inventory changed; your original item remains in storage if still present.");
+                    }
+                }
+            }
+        }
+        selectController(rider, access, player, state.previousSlot);
+    }
 
     private static void extendBox(BoundingBox bounding, Box original) {
         Box current = bounding.getBoundingBox();
@@ -165,10 +271,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (state == null || !state.playerSide) return;
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) {
+            restoreController(state, rider, access, player);
             restoreBox(state, rider, access);
             restoreClientHitbox(state, rider, access, player);
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
-            message(player, "Detached; model, skin, hitbox and movement restoration requested.");
+            message(player, "Detached; controller removed, inventory and movement restoration requested.");
         }
         trace.deactivate(state.riderId);
     }
@@ -230,6 +337,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 return;
             }
             state.originalBox = bounding.getBoundingBox().clone();
+            if (!equipController(state, rider, commands, player)) {
+                message(player, "Could not equip pogo controller.");
+                return;
+            }
             extendBox(bounding, state.originalBox);
             Rotation3f b = body.getRotation();
             Rotation3f h = head.getRotation();
@@ -245,8 +356,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             commands.addComponent(pogo, type, marker);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
-            trace.activate(player.getUuid());
-            message(player, "Attached. Hold PogoJump_InputController. Left click or Ability1 to jump; /pogodetach to leave.");
+            trace.activate(player.getUuid(), state.controllerSlot);
+            message(player, "Attached. Left click or Ability1 to jump; /pogodetach to leave.");
         }
     }
 
@@ -297,6 +408,20 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 commands.removeComponent(self, type);
                 commands.removeComponent(other, type);
                 return;
+            }
+            var hotbar = chunk.getComponent(index, InventoryComponent.Hotbar.getComponentType());
+            if (hotbar == null || state.controllerSlot < 0
+                || state.controllerSlot >= hotbar.getInventory().getCapacity()
+                || !isController(hotbar.getInventory().getItemStack(state.controllerSlot))) {
+                detach(self, state, type, trace, commands);
+                commands.removeComponent(self, type);
+                commands.removeComponent(other, type);
+                return;
+            }
+            boolean resync = trace.consumeSlotResync(state.riderId);
+            if (resync || hotbar.getActiveSlot() != state.controllerSlot
+                || !isController(InventoryComponent.getItemInHand(commands, self))) {
+                selectController(self, commands, player, state.controllerSlot);
             }
             extendBox(bounding, state.originalBox);
             if (lock(movement.getSettings())) movement.update(player.getPacketHandler());
@@ -380,6 +505,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
 
         private static final class Sample {
             String description = "";
+            final byte lockedSlot;
+            boolean slotResync;
+            Sample(byte lockedSlot) { this.lockedSlot = lockedSlot; }
             boolean groundKnown;
             boolean onGround;
             final ArrayList<Press> presses = new ArrayList<>();
@@ -387,7 +515,17 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
 
         record Press(InteractionType type, boolean groundKnown, boolean onGround, long time) {}
 
-        void activate(UUID id) { states.put(id, new Sample()); }
+        void activate(UUID id, byte slot) { states.put(id, new Sample(slot)); }
+
+        boolean consumeSlotResync(UUID id) {
+            Sample sample = states.get(id);
+            if (sample == null) return false;
+            synchronized (sample) {
+                boolean result = sample.slotResync;
+                sample.slotResync = false;
+                return result;
+            }
+        }
         void deactivate(UUID id) { if (id != null) states.remove(id); }
         public void clear() { states.clear(); }
 
@@ -411,6 +549,20 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample sample = states.get(player.getUuid());
             if (sample == null) return false;
             synchronized (sample) {
+                // Refuse slot changes server-side and correct the client's predicted selection
+                // on the next world tick. Also protect the temporary item from inventory moves.
+                if (packet instanceof SetActiveSlot slot) {
+                    if (slot.inventorySectionId != InventoryComponent.HOTBAR_SECTION_ID
+                        || slot.activeSlot != sample.lockedSlot) {
+                        sample.slotResync = true;
+                        return true;
+                    }
+                    return false;
+                }
+                if (packet.getClass().getPackageName().equals("com.hypixel.hytale.protocol.packets.inventory")) {
+                    sample.slotResync = true;
+                    return true;
+                }
                 if (packet instanceof ClientMovement movement) {
                     MovementStates s = movement.movementStates;
                     if (s != null) {
