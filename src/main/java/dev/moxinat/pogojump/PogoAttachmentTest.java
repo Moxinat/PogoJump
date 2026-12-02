@@ -94,17 +94,18 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                        CommandBuffer<EntityStore> commands, boolean launchedThisTick) {
         if (frame == null || head == null || !frame.groundKnown()) return;
 
-        boolean hasInput = PogoTiltControl.hasInput(frame.wishX(), frame.wishZ());
+        boolean hasInput = PogoTiltControl.hasInput(frame.localX(), frame.localZ());
         if (!state.wasdTiltActive && !hasInput) return;
         state.wasdTiltActive = true;
         Rotation3f previous = state.desiredBodyRotation;
         Rotation3f actual = body.getRotation();
         float lookYaw = head.getRotation().yaw();
         float yaw = hasInput ? lookYaw : previous == null ? actual.yaw() : previous.yaw();
+        // MovementCondition is already camera-relative; do not rotate its axes by yaw again.
         PogoTiltControl.Angles angles = PogoTiltControl.step(
             previous == null ? 0f : previous.pitch(),
             previous == null ? 0f : previous.roll(),
-            frame.wishX(), frame.wishZ(), lookYaw, frame.grounded(), dt);
+            frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
         Rotation3f target = new Rotation3f(angles.pitch(), yaw, angles.roll());
         state.desiredBodyRotation = target;
 
@@ -639,16 +640,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample(byte lockedSlot) { this.lockedSlot = lockedSlot; }
             boolean groundKnown;
             boolean onGround;
-            double wishX;
-            double wishZ;
-            long wishAt;
-            String wishDescription = "";
-            long packets, movementPackets, missingWish, zeroWish, activeWish;
-            long nextDiagnosticAt;
-            int diagnosticReports;
-            long heldUpdates, secondaryUpdates, directionSamples;
+            double localX;
+            double localZ;
+            long directionAt;
+            boolean directionKnown;
             String lastDirectionReport = "";
-            final java.util.Set<String> packetKinds = new java.util.LinkedHashSet<>();
             final ArrayList<Event> events = new ArrayList<>();
             int pendingPresses;
         }
@@ -656,7 +652,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         // Null type denotes a ground-state transition; otherwise this is a fresh press.
         record Event(InteractionType type, boolean onGround, long time) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
-                     long capturedAt, double wishX, double wishZ) {}
+                     long capturedAt, double localX, double localZ) {}
 
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
@@ -683,25 +679,12 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (id == null || expected == null || states.get(id) != expected) return null;
             synchronized (expected) {
                 long now = System.nanoTime();
-                // Report even if no inbound packet has reached this session.
-                // Limit periodic diagnostics to the first ~20 seconds of each ride.
-                if (expected.diagnosticReports < 10
-                    && (expected.diagnosticReports == 0 || now - expected.nextDiagnosticAt >= 0)) {
-                    expected.diagnosticReports++;
-                    expected.nextDiagnosticAt = now + 2_000_000_000L;
-                    System.out.println("[PogoTilt] " + id + " packets=" + expected.packets
-                        + " ClientMovement=" + expected.movementPackets
-                        + " wishMissing=" + expected.missingWish
-                        + " wishZero=" + expected.zeroWish + " wishActive=" + expected.activeWish
-                        + " heldUpdates=" + expected.heldUpdates
-                        + " secondaryUpdates=" + expected.secondaryUpdates
-                        + " directionSamples=" + expected.directionSamples
-                        + " kinds=" + expected.packetKinds + " ground=" + expected.description);
-                }
-                boolean freshWish = expected.wishAt != 0 && now - expected.wishAt <= 250_000_000L;
+                // Held repeats about every 100 ms. Stop rotating if updates cease.
+                boolean freshDirection = expected.directionKnown
+                    && now - expected.directionAt <= 400_000_000L;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
                     expected.groundKnown && expected.onGround, now,
-                    freshWish ? expected.wishX : 0.0, freshWish ? expected.wishZ : 0.0);
+                    freshDirection ? expected.localX : 0.0, freshDirection ? expected.localZ : 0.0);
                 expected.events.clear();
                 expected.pendingPresses = 0;
                 return frame;
@@ -712,8 +695,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample sample = states.get(player.getUuid());
             if (sample == null) return false;
             synchronized (sample) {
-                sample.packets++;
-                if (sample.packetKinds.size() < 20) sample.packetKinds.add(packet.getClass().getSimpleName());
                 // Refuse slot changes server-side and correct the client's predicted selection
                 // on the next world tick. Also protect the temporary item from inventory moves.
                 if (packet instanceof SetActiveSlot slot) {
@@ -729,24 +710,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     return true;
                 }
                 if (packet instanceof ClientMovement movement) {
-                    sample.movementPackets++;
-                    // This is the client's attempted movement, not its position/velocity.
-                    var wish = movement.wishMovement;
-                    sample.wishX = wish != null && Double.isFinite(wish.x) ? wish.x : 0.0;
-                    sample.wishZ = wish != null && Double.isFinite(wish.z) ? wish.z : 0.0;
-                    sample.wishAt = System.nanoTime();
-                    String wishDescription = wish == null ? "missing"
-                        : !PogoTiltControl.hasInput(sample.wishX, sample.wishZ) ? "zero" : "active";
-                    switch (wishDescription) {
-                        case "missing" -> sample.missingWish++;
-                        case "zero" -> sample.zeroWish++;
-                        default -> sample.activeWish++;
-                    }
-                    if (!wishDescription.equals(sample.wishDescription)) {
-                        sample.wishDescription = wishDescription;
-                        System.out.println("[PogoTilt] " + player.getUuid() + " wishMovement="
-                            + wishDescription + " x=" + sample.wishX + " z=" + sample.wishZ);
-                    }
                     MovementStates s = movement.movementStates;
                     if (s != null) {
                         String value = "ground=" + s.onGround + " jumping=" + s.jumping
@@ -764,24 +727,36 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 } else if (packet instanceof SyncInteractionChains chains && chains.updates != null) {
                     for (var update : chains.updates) {
                         if (update == null) continue;
-                        if (update.interactionType == InteractionType.Held
-                            || update.interactionType == InteractionType.Secondary) {
-                            if (update.interactionType == InteractionType.Held) sample.heldUpdates++;
-                            else sample.secondaryUpdates++;
-                            // Inspect both initial and later sync updates. MovementCondition
-                            // explicitly asks the client to supply its movement direction.
+                        if (update.interactionType == InteractionType.Held) {
+                            if (update.itemInHandId != null && !INPUT_ITEM.equals(update.itemInHandId)) continue;
                             if (update.interactionData != null) {
                                 for (var data : update.interactionData) {
-                                    if (data == null) continue;
-                                    sample.directionSamples++;
-                                    String report = update.interactionType + " op=" + data.operationCounter
-                                        + " direction=" + data.movementDirection;
+                                    // Only the MovementCondition operation carries valid direction.
+                                    // Later Simple/branch operations default to None.
+                                    if (data == null || data.operationCounter != 0
+                                        || data.movementDirection == null) continue;
+                                    var direction = data.movementDirection;
+                                    sample.localX = switch (direction) {
+                                        case Left, ForwardLeft, BackLeft -> -1.0;
+                                        case Right, ForwardRight, BackRight -> 1.0;
+                                        default -> 0.0;
+                                    };
+                                    sample.localZ = switch (direction) {
+                                        case Forward, ForwardLeft, ForwardRight -> -1.0;
+                                        case Back, BackLeft, BackRight -> 1.0;
+                                        default -> 0.0;
+                                    };
+                                    sample.directionAt = System.nanoTime();
+                                    sample.directionKnown = true;
+                                    String report = direction.name();
                                     if (!report.equals(sample.lastDirectionReport)) {
                                         sample.lastDirectionReport = report;
-                                        System.out.println("[PogoTilt] MovementCondition " + report);
+                                        System.out.println("[PogoTilt] " + player.getUuid()
+                                            + " direction=" + report);
                                     }
                                 }
                             }
+                            continue;
                         }
                         if (!update.initial) continue;
                         System.out.println("[PogoAttach] Interaction " + update.interactionType);
