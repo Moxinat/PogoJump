@@ -10,6 +10,7 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
@@ -25,6 +26,7 @@ import com.hypixel.hytale.server.core.modules.interaction.Interactions;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import org.joml.Vector3d;
@@ -65,7 +67,13 @@ public final class SpawnPogoInteraction extends SimpleInstantInteraction {
             fail(context, player, "Aim at a block to place the pogo.");
             return;
         }
-        if (commands.getExternalData().getWorld().getBlock(block.x, block.y + 1, block.z) != 0) {
+        SectionReader blocks = new SectionReader(commands.getExternalData().getWorld().getChunkStore());
+        int spawnY = block.y + 1;
+        if (!blocks.hasStorageInMemory(block.x, spawnY, block.z)) {
+            fail(context, player, "The pogo placement area is not loaded.");
+            return;
+        }
+        if (blocks.getBlock(block.x, spawnY, block.z) != BlockType.EMPTY_ID) {
             fail(context, player, "The pogo needs a free block above the target.");
             return;
         }
