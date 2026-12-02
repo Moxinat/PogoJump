@@ -86,6 +86,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             ? null : new Rotation3f(body.pitch(), body.yaw(), body.roll());
     }
 
+    /** Follow the same rotation convention as the visual pogo's foot offset.
+     * Keep ground jumps upward, even if a buffered input lands during an airborne flip. */
+    private static Vector3d jumpVelocity(double force, Rotation3f rotation) {
+        PogoTiltControl.Angles grounded = PogoTiltControl.step(rotation.pitch(), rotation.roll(),
+            0.0, 0.0, 0f, true, 0f);
+        return new Vector3d(0, force, 0)
+            .rotateX(grounded.pitch()).rotateZ(grounded.roll()).rotateY(rotation.yaw());
+    }
+
     /** Integrate movement intent, not the player's actual displacement. */
     private static void updateWasdTilt(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
                                        Ref<EntityStore> rider, TransformComponent body, HeadRotation head,
@@ -563,10 +572,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         : timing.press(input.time(), canLaunch);
                     if (launch > 0) {
                         launchedThisTick = true;
-                        velocity.addInstruction(new Vector3d(0, launch, 0), new VelocityConfig(), ChangeVelocityType.Set);
+                        // Use the visible pogo axis at takeoff; never add a second vertical force.
+                        Rotation3f launchRotation = state.desiredBodyRotation != null
+                            ? state.desiredBodyRotation : body.getRotation();
+                        Vector3d launchVelocity = jumpVelocity(launch, launchRotation);
+                        velocity.addInstruction(launchVelocity, new VelocityConfig(), ChangeVelocityType.Set);
                         System.out.println("[PogoJump] " + state.riderId + " "
                             + (input.type() == null ? "buffered landing" : input.type())
-                            + " launch=" + launch + " next=" + timing.nextForce()
+                            + " launch=" + launch + " velocity=" + launchVelocity
+                            + " next=" + timing.nextForce()
                             + " window=" + timing.windowMillis() + "ms"
                             + " buffer=" + timing.bufferMillis() + "ms");
                     } else if (timing.nextForce() < before) {
