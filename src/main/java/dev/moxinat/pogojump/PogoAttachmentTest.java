@@ -74,8 +74,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     // Authoritative requested body tilt, independent of client movement feedback.
     private Rotation3f desiredBodyRotation;
     private boolean wasdTiltActive;
-    private long lastTiltTeleportNanos;
-    private static final long TILT_TELEPORT_INTERVAL_NANOS = 50_000_000L;
 
     static void setDesiredBodyRotation(ComponentAccessor<EntityStore> access,
                                        Ref<EntityStore> rider,
@@ -100,7 +98,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (state.wasdTiltActive) {
                 state.wasdTiltActive = false;
                 state.desiredBodyRotation = null;
-                state.lastTiltTeleportNanos = 0;
             }
             return;
         }
@@ -119,11 +116,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         state.desiredBodyRotation = target;
 
         // Use the same native owner-visible path as the existing tilt experiments.
-        // Never replace a pending teleport or request one on the launch tick.
+        // Try every world tick, but never replace a pending teleport or request one on the launch tick.
         if (launchedThisTick || commands.getComponent(rider, Teleport.getComponentType()) != null) return;
-        long now = System.nanoTime();
-        if (state.lastTiltTeleportNanos != 0
-            && now - state.lastTiltTeleportNanos < TILT_TELEPORT_INTERVAL_NANOS) return;
         if (!PogoTiltControl.differs(actual.pitch(), actual.yaw(), actual.roll(),
                                       target.pitch(), target.yaw(), target.roll())) return;
 
@@ -132,7 +126,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             new Rotation3f(h.pitch(), h.yaw(), h.roll()));
         tilt.withoutVelocityReset();
         commands.addComponent(rider, Teleport.getComponentType(), tilt);
-        state.lastTiltTeleportNanos = now;
     }
 
     /** Send a per-player model packet, never mutate the shared server model or its cached packet.
@@ -688,7 +681,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (id == null || expected == null || states.get(id) != expected) return null;
             synchronized (expected) {
                 long now = System.nanoTime();
-                // Held repeats about every 100 ms. Stop rotating if updates cease.
+                // Held has no deliberate runtime delay. Stop rotating if updates cease.
                 boolean freshDirection = expected.directionKnown
                     && now - expected.directionAt <= 400_000_000L;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
