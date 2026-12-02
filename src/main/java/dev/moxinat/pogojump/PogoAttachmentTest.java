@@ -8,6 +8,13 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.protocol.ItemArmorSlot;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.protocol.ChangeVelocityType;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementSettings;
@@ -42,6 +49,100 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private UUID riderId;
     private boolean playerSide;
     private MovementSettings saved;
+    private Box originalBox;
+    private ItemStack originalLegs;
+    private short reservedSlot = -1;
+    private static final String JUMP_ARMOR = "PogoJump_InputArmor";
+    private static final short LEGS = (short) ItemArmorSlot.Legs.getValue();
+
+    private static boolean isInputArmor(ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && JUMP_ARMOR.equals(stack.getItemId());
+    }
+
+    private static boolean equip(PogoAttachmentTest state, Ref<EntityStore> rider,
+                                 ComponentAccessor<EntityStore> access, PlayerRef player) {
+        var armor = access.getComponent(rider, InventoryComponent.Armor.getComponentType());
+        var storage = access.getComponent(rider, InventoryComponent.Storage.getComponentType());
+        if (armor == null || storage == null) {
+            message(player, "Missing armor or storage inventory.");
+            return false;
+        }
+        var a = armor.getInventory();
+        var s = storage.getInventory();
+        ItemStack original = a.getItemStack(LEGS);
+        if (isInputArmor(original)) {
+            message(player, "Temporary armor already equipped. Remove it before attaching again.");
+            return false;
+        }
+        state.originalLegs = ItemStack.isEmpty(original) ? ItemStack.EMPTY : original;
+        // Keep real equipment in the persistent inventory, not only in transient ECS state.
+        if (!ItemStack.isEmpty(original)) {
+            for (short i = 0; i < s.getCapacity(); i++) {
+                if (ItemStack.isEmpty(s.getItemStack(i))) {
+                    state.reservedSlot = i;
+                    break;
+                }
+            }
+            if (state.reservedSlot < 0) {
+                message(player, "Need one free inventory slot to keep your original leg armor safe.");
+                return false;
+            }
+            // Remove first; restore immediately if storing fails.
+            if (!a.setItemStackForSlot(LEGS, ItemStack.EMPTY, false).succeeded()) return false;
+            if (!s.setItemStackForSlot(state.reservedSlot, original, false).succeeded()) {
+                a.setItemStackForSlot(LEGS, original, false);
+                return false;
+            }
+        }
+        if (!a.setItemStackForSlot(LEGS, new ItemStack(JUMP_ARMOR, 1), false).succeeded()) {
+            restoreArmor(state, rider, access, player);
+            return false;
+        }
+        return true;
+    }
+
+    private static void restoreArmor(PogoAttachmentTest state, Ref<EntityStore> rider,
+                                     ComponentAccessor<EntityStore> access, PlayerRef player) {
+        var armor = access.getComponent(rider, InventoryComponent.Armor.getComponentType());
+        var storage = access.getComponent(rider, InventoryComponent.Storage.getComponentType());
+        if (armor == null) return;
+        var a = armor.getInventory();
+        ItemStack current = a.getItemStack(LEGS);
+        if (isInputArmor(current)) {
+            if (!a.setItemStackForSlot(LEGS, ItemStack.EMPTY, false).succeeded()) return;
+        } else if (!ItemStack.isEmpty(current)) {
+            message(player, "Leg slot changed; original armor remains in inventory.");
+            return;
+        }
+        if (state.reservedSlot < 0 || storage == null) return;
+        var s = storage.getInventory();
+        ItemStack saved = s.getItemStack(state.reservedSlot);
+        if (ItemStack.isEmpty(saved) || !saved.equals(state.originalLegs)) {
+            message(player, "Stored armor moved; not overwriting any inventory slots.");
+            return;
+        }
+        if (!s.setItemStackForSlot(state.reservedSlot, ItemStack.EMPTY, false).succeeded()) return;
+        if (!a.setItemStackForSlot(LEGS, saved, false).succeeded()) {
+            s.setItemStackForSlot(state.reservedSlot, saved, false);
+        }
+    }
+
+    private static void extendBox(BoundingBox bounding, Box original) {
+        Box current = bounding.getBoundingBox();
+        double minY = original.getMin().y - FOOT_OFFSET;
+        if (Math.abs(current.getMin().y - minY) < 0.0001) return;
+        Box extended = original.clone();
+        extended.getMin().y = minY;
+        bounding.setBoundingBox(extended);
+    }
+
+    private static void restoreBox(PogoAttachmentTest state, Ref<EntityStore> rider,
+                                   ComponentAccessor<EntityStore> access) {
+        BoundingBox bounding = access.getComponent(rider, BoundingBox.getComponentType());
+        if (bounding != null && state.originalBox != null) {
+            bounding.setBoundingBox(state.originalBox.clone());
+        }
+    }
 
     @Nonnull @Override public PogoAttachmentTest clone() { return new PogoAttachmentTest(); }
 
@@ -75,8 +176,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (state == null || !state.playerSide) return;
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) {
+            restoreArmor(state, rider, access, player);
+            restoreBox(state, rider, access);
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
-            message(player, "Detached; movement restored.");
+            message(player, "Detached; armor, hitbox and movement restoration requested.");
         }
         trace.deactivate(state.riderId);
     }
@@ -129,6 +232,27 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             state.playerSide = true;
             state.riderId = player.getUuid();
             state.saved = movement.getSettings().clone();
+            BoundingBox bounding = commands.getComponent(rider, BoundingBox.getComponentType());
+            TransformComponent body = commands.getComponent(rider, TransformComponent.getComponentType());
+            HeadRotation head = commands.getComponent(rider, HeadRotation.getComponentType());
+            if (bounding == null || bounding.getBoundingBox() == null || body == null || head == null
+                || commands.getComponent(rider, Teleport.getComponentType()) != null) {
+                message(player, "Missing player hitbox/transform or pending teleport.");
+                return;
+            }
+            state.originalBox = bounding.getBoundingBox().clone();
+            if (!equip(state, rider, commands, player)) {
+                message(player, "Could not equip temporary jump armor.");
+                return;
+            }
+            extendBox(bounding, state.originalBox);
+            Rotation3f b = body.getRotation();
+            Rotation3f h = head.getRotation();
+            Teleport lift = Teleport.createExact(new Vector3d(body.getPosition()).add(0, FOOT_OFFSET, 0),
+                new Rotation3f(b.pitch(), b.yaw(), b.roll()),
+                new Rotation3f(h.pitch(), h.yaw(), h.roll()));
+            lift.withoutVelocityReset();
+            commands.addComponent(rider, Teleport.getComponentType(), lift);
             PogoAttachmentTest marker = new PogoAttachmentTest();
             marker.other = rider;
             marker.riderId = player.getUuid();
@@ -137,7 +261,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
             trace.activate(player.getUuid());
-            message(player, "Attached without native mount. Walking and jumping locked. /pogolaunch to test force; /pogodetach to leave.");
+            message(player, "Attached. 100 extra jumps equipped; hitbox extended down 0.9. /pogolaunch to test; /pogodetach to leave.");
         }
     }
 
@@ -182,6 +306,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 commands.removeComponent(other, type);
                 return;
             }
+            var armor = chunk.getComponent(index, InventoryComponent.Armor.getComponentType());
+            BoundingBox bounding = chunk.getComponent(index, BoundingBox.getComponentType());
+            if (armor == null || !isInputArmor(armor.getInventory().getItemStack(LEGS)) || bounding == null) {
+                detach(self, state, type, trace, commands);
+                commands.removeComponent(self, type);
+                commands.removeComponent(other, type);
+                return;
+            }
+            extendBox(bounding, state.originalBox);
             if (lock(movement.getSettings())) movement.update(player.getPacketHandler());
             Rotation3f r = body.getRotation();
             // The NPC pivot is at its base. Position it under the player's feet.
@@ -242,6 +375,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         @Override public boolean test(@Nonnull PlayerRef player, @Nonnull Packet packet) {
             UUID id = player.getUuid();
             if (!states.containsKey(id)) return false;
+            // Keep the temporary equipment in its slot during this isolated test.
+            // Inventory moves are disabled until detach; other input remains observable.
+            if (packet.getClass().getPackageName().equals("com.hypixel.hytale.protocol.packets.inventory")
+                && !packet.getClass().getSimpleName().equals("SetActiveSlot")) return true;
             if (packet instanceof ClientMovement movement) {
                 MovementStates s = movement.movementStates;
                 if (s != null) {
