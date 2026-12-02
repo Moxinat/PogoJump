@@ -1,6 +1,8 @@
 package dev.moxinat.pogojump;
 
-/** Dependency-free checks for movement mapping, combined ground clamp and airborne flips. */
+import org.junit.jupiter.api.Test;
+
+/** Regression checks for movement mapping, combined ground clamp and airborne flips. */
 public final class PogoTiltControlTest {
     private static void near(double expected, double actual) {
         if (Math.abs(expected - actual) > 0.0001)
@@ -10,7 +12,8 @@ public final class PogoTiltControlTest {
                                                float yaw, boolean ground) {
         return PogoTiltControl.step(a.pitch(), a.roll(), x, z, yaw, ground, 0.05f);
     }
-    public static void main(String[] args) {
+    @Test
+    void regressionChecks() {
         var zero = new PogoTiltControl.Angles(0f, 0f);
         var w = step(zero, 0, -1, 0, true);
         near(-9, Math.toDegrees(w.pitch()));

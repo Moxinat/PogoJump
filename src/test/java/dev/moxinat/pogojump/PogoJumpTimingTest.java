@@ -1,12 +1,15 @@
 package dev.moxinat.pogojump;
 
-/** Dependency-free regression checks; run with javac and java. */
+import org.junit.jupiter.api.Test;
+
+/** Regression checks executed by JUnit. */
 public final class PogoJumpTimingTest {
     private static long ms(long t) { return t * 1_000_000L; }
     private static void eq(double expected, double actual) {
         if (expected != actual) throw new AssertionError("Expected " + expected + ", got " + actual);
     }
-    public static void main(String[] args) {
+    @Test
+    void regressionChecks() {
         PogoJumpTiming a = new PogoJumpTiming();
         PogoJumpTiming b = new PogoJumpTiming();
         eq(0, a.press(ms(1), true)); // no ground sample yet
