@@ -73,6 +73,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private boolean modelSent;
     // Authoritative requested body tilt, independent of client movement feedback.
     private Rotation3f desiredBodyRotation;
+    private boolean wasdTiltActive;
+    private long lastTiltTeleportNanos;
+    private static final long TILT_TELEPORT_INTERVAL_NANOS = 50_000_000L;
 
     static void setDesiredBodyRotation(ComponentAccessor<EntityStore> access,
                                        Ref<EntityStore> rider,
@@ -83,6 +86,43 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         // A neutral tilt releases yaw back to the normal player controller.
         state.desiredBodyRotation = body.pitch() == 0f && body.roll() == 0f
             ? null : new Rotation3f(body.pitch(), body.yaw(), body.roll());
+    }
+
+    /** Integrate movement intent, not the player's actual displacement. */
+    private static void updateWasdTilt(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
+                                       Ref<EntityStore> rider, TransformComponent body, HeadRotation head,
+                                       CommandBuffer<EntityStore> commands, boolean launchedThisTick) {
+        if (frame == null || head == null || !frame.groundKnown()) return;
+
+        boolean hasInput = PogoTiltControl.hasInput(frame.wishX(), frame.wishZ());
+        if (!state.wasdTiltActive && !hasInput) return;
+        state.wasdTiltActive = true;
+        Rotation3f previous = state.desiredBodyRotation;
+        Rotation3f actual = body.getRotation();
+        float lookYaw = head.getRotation().yaw();
+        float yaw = hasInput ? lookYaw : previous == null ? actual.yaw() : previous.yaw();
+        PogoTiltControl.Angles angles = PogoTiltControl.step(
+            previous == null ? 0f : previous.pitch(),
+            previous == null ? 0f : previous.roll(),
+            frame.wishX(), frame.wishZ(), lookYaw, frame.grounded(), dt);
+        Rotation3f target = new Rotation3f(angles.pitch(), yaw, angles.roll());
+        state.desiredBodyRotation = target;
+
+        // Use the same native owner-visible path as the existing tilt experiments.
+        // Never replace a pending teleport or request one on the launch tick.
+        if (launchedThisTick || commands.getComponent(rider, Teleport.getComponentType()) != null) return;
+        long now = System.nanoTime();
+        if (state.lastTiltTeleportNanos != 0
+            && now - state.lastTiltTeleportNanos < TILT_TELEPORT_INTERVAL_NANOS) return;
+        if (!PogoTiltControl.differs(actual.pitch(), actual.yaw(), actual.roll(),
+                                      target.pitch(), target.yaw(), target.roll())) return;
+
+        Rotation3f h = head.getRotation();
+        Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target,
+            new Rotation3f(h.pitch(), h.yaw(), h.roll()));
+        tilt.withoutVelocityReset();
+        commands.addComponent(rider, Teleport.getComponentType(), tilt);
+        state.lastTiltTeleportNanos = now;
     }
 
     /** Send a per-player model packet, never mutate the shared server model or its cached packet.
@@ -297,6 +337,19 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             restoreBox(state, rider, access);
             restoreClientHitbox(state, rider, access, player);
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
+            // Restore an upright body without changing the camera or velocity.
+            if (state.wasdTiltActive && access.getComponent(rider, Teleport.getComponentType()) == null) {
+                TransformComponent body = access.getComponent(rider, TransformComponent.getComponentType());
+                HeadRotation head = access.getComponent(rider, HeadRotation.getComponentType());
+                if (body != null && head != null) {
+                    Rotation3f h = head.getRotation();
+                    Teleport upright = Teleport.createExact(new Vector3d(body.getPosition()),
+                        new Rotation3f(0f, body.getRotation().yaw(), 0f),
+                        new Rotation3f(h.pitch(), h.yaw(), h.roll()));
+                    upright.withoutVelocityReset();
+                    access.addComponent(rider, Teleport.getComponentType(), upright);
+                }
+            }
             message(player, "Detached; controller removed, inventory and movement restoration requested.");
         }
         trace.deactivate(state.riderId, state.inputSession);
@@ -492,6 +545,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // Use the pogo marker, not a global/player-wide jump force.
             PogoJumpTiming timing = reciprocal.jumpTiming;
             InputTrace.Frame frame = trace.drainEvents(state.riderId, state.inputSession);
+            boolean launchedThisTick = false;
             if (timing != null && frame != null) {
                 ItemStack held = InventoryComponent.getItemInHand(commands, self);
                 boolean controllerHeld = isController(held);
@@ -505,6 +559,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         ? timing.groundChanged(input.onGround(), input.time(), canLaunch)
                         : timing.press(input.time(), canLaunch);
                     if (launch > 0) {
+                        launchedThisTick = true;
                         velocity.addInstruction(new Vector3d(0, launch, 0), new VelocityConfig(), ChangeVelocityType.Set);
                         System.out.println("[PogoJump] " + state.riderId + " "
                             + (input.type() == null ? "buffered landing" : input.type())
@@ -517,6 +572,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 }
                 if (timing.expire(frame.capturedAt())) logReset(state, "timing or takeoff timeout");
             }
+            updateWasdTilt(state, frame, dt, self, body,
+                chunk.getComponent(index, HeadRotation.getComponentType()), commands, launchedThisTick);
             Rotation3f current = body.getRotation();
             Rotation3f desired = state.desiredBodyRotation;
             // Do not recover pitch/roll from the native player transform: client input
@@ -582,13 +639,18 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample(byte lockedSlot) { this.lockedSlot = lockedSlot; }
             boolean groundKnown;
             boolean onGround;
+            double wishX;
+            double wishZ;
+            long wishAt;
+            String wishDescription = "";
             final ArrayList<Event> events = new ArrayList<>();
             int pendingPresses;
         }
 
         // Null type denotes a ground-state transition; otherwise this is a fresh press.
         record Event(InteractionType type, boolean onGround, long time) {}
-        record Frame(List<Event> events, boolean grounded, long capturedAt) {}
+        record Frame(List<Event> events, boolean groundKnown, boolean grounded,
+                     long capturedAt, double wishX, double wishZ) {}
 
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
@@ -613,8 +675,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         Frame drainEvents(UUID id, Sample expected) {
             if (id == null || expected == null || states.get(id) != expected) return null;
             synchronized (expected) {
-                Frame frame = new Frame(List.copyOf(expected.events),
-                    expected.groundKnown && expected.onGround, System.nanoTime());
+                long now = System.nanoTime();
+                boolean freshWish = expected.wishAt != 0 && now - expected.wishAt <= 250_000_000L;
+                Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
+                    expected.groundKnown && expected.onGround, now,
+                    freshWish ? expected.wishX : 0.0, freshWish ? expected.wishZ : 0.0);
                 expected.events.clear();
                 expected.pendingPresses = 0;
                 return frame;
@@ -640,6 +705,18 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     return true;
                 }
                 if (packet instanceof ClientMovement movement) {
+                    // This is the client's attempted movement, not its position/velocity.
+                    var wish = movement.wishMovement;
+                    sample.wishX = wish != null && Double.isFinite(wish.x) ? wish.x : 0.0;
+                    sample.wishZ = wish != null && Double.isFinite(wish.z) ? wish.z : 0.0;
+                    sample.wishAt = System.nanoTime();
+                    String wishDescription = wish == null ? "missing"
+                        : !PogoTiltControl.hasInput(sample.wishX, sample.wishZ) ? "zero" : "active";
+                    if (!wishDescription.equals(sample.wishDescription)) {
+                        sample.wishDescription = wishDescription;
+                        System.out.println("[PogoTilt] " + player.getUuid() + " wishMovement="
+                            + wishDescription + " x=" + sample.wishX + " z=" + sample.wishZ);
+                    }
                     MovementStates s = movement.movementStates;
                     if (s != null) {
                         String value = "ground=" + s.onGround + " jumping=" + s.jumping
