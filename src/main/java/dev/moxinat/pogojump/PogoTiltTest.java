@@ -27,6 +27,11 @@ public final class PogoTiltTest implements Component<EntityStore> {
     int samples;
     float elapsed;
     boolean processed;
+    private static final float SMOOTH_DURATION = 4f;
+    boolean smooth;
+    boolean rollAxis;
+    int requested;
+    int skipped;
     @Nonnull @Override public PogoTiltTest clone() { return new PogoTiltTest(); }
 
     private static String describe(Rotation3f r) {
@@ -86,6 +91,41 @@ public final class PogoTiltTest implements Component<EntityStore> {
         }
     }
 
+    public static final class SmoothCommand extends AbstractPlayerCommand {
+        private final ComponentType<EntityStore, PogoTiltTest> type;
+        private final boolean rollAxis;
+
+        public SmoothCommand(String name, ComponentType<EntityStore, PogoTiltTest> type,
+                             boolean rollAxis) {
+            super(name, "Rotate the player body continuously over four seconds");
+            this.type = type;
+            this.rollAxis = rollAxis;
+        }
+
+        @Override
+        protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            if (store.getComponent(ref, TransformComponent.getComponentType()) == null
+                || store.getComponent(ref, HeadRotation.getComponentType()) == null) {
+                context.sendMessage(Message.raw("[TiltTest] Missing transform or head rotation."));
+                return;
+            }
+            if (store.getComponent(ref, Teleport.getComponentType()) != null) {
+                context.sendMessage(Message.raw("[TiltTest] Another teleport is pending. Retry."));
+                return;
+            }
+            if (store.getComponent(ref, type) != null) store.removeComponent(ref, type);
+            PogoTiltTest test = new PogoTiltTest();
+            test.smooth = true;
+            test.rollAxis = rollAxis;
+            store.addComponent(ref, type, test);
+            log("Continuous " + (rollAxis ? "roll" : "pitch") + " started; one revolution in 4s.");
+            context.sendMessage(Message.raw("[TiltTest] Continuous 360-degree "
+                + (rollAxis ? "roll" : "pitch")
+                + " for 4s. Try standing still, then repeat while moving or jumping."));
+        }
+    }
+
     public static final class TickSystem extends EntityTickingSystem<EntityStore> {
         private final ComponentType<EntityStore, PogoTiltTest> type;
         public TickSystem(ComponentType<EntityStore, PogoTiltTest> type) { this.type = type; }
@@ -108,6 +148,10 @@ public final class PogoTiltTest implements Component<EntityStore> {
             test.elapsed += dt;
             // Do not sample until the native teleport system has consumed the request.
             Ref<EntityStore> ref = chunk.getReferenceTo(index);
+            if (test.smooth) {
+                tickSmooth(test, ref, transform, player, chunk, index, commands);
+                return;
+            }
             if (commands.getComponent(ref, Teleport.getComponentType()) != null) {
                 if (test.elapsed >= 3f) {
                     log("Teleport request still pending after 3s; stopping observation.");
@@ -126,6 +170,51 @@ public final class PogoTiltTest implements Component<EntityStore> {
                 commands.removeComponent(ref, type);
                 player.sendMessage(Message.raw("[TiltTest] Observation finished. /pogotiltreset to reset."));
             }
+        }
+
+        private void tickSmooth(PogoTiltTest test, Ref<EntityStore> ref,
+                                TransformComponent transform, PlayerRef player,
+                                ArchetypeChunk<EntityStore> chunk, int index,
+                                CommandBuffer<EntityStore> commands) {
+            // Never replace a teleport component before the native system consumes it.
+            // This does NOT establish that the client has acknowledged a prior teleport.
+            if (commands.getComponent(ref, Teleport.getComponentType()) != null) {
+                test.skipped++;
+                if (test.elapsed >= SMOOTH_DURATION + 2f) {
+                    finishSmooth(test, ref, player, commands, "timed out waiting for pending teleport");
+                }
+                return;
+            }
+            HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
+            if (head == null) {
+                finishSmooth(test, ref, player, commands, "missing head rotation");
+                return;
+            }
+            boolean finished = test.elapsed >= SMOOTH_DURATION;
+            // Keep the angle within the usual [-pi, pi] range, with a neutral final pose.
+            double phase = Math.min(1.0, test.elapsed / SMOOTH_DURATION) * 2.0 * Math.PI;
+            float angle = finished ? 0f : (float) Math.atan2(Math.sin(phase), Math.cos(phase));
+            Rotation3f body = new Rotation3f(test.rollAxis ? 0f : angle,
+                transform.getRotation().yaw(), test.rollAxis ? angle : 0f);
+            Rotation3f currentHead = head.getRotation();
+            Rotation3f unchangedHead = new Rotation3f(currentHead.pitch(), currentHead.yaw(), currentHead.roll());
+            // Use the player's latest server-known position and head rotation.
+            // The normal teleport path may still correct position on the client.
+            Teleport teleport = Teleport.createExact(new Vector3d(transform.getPosition()), body, unchangedHead);
+            teleport.withoutVelocityReset();
+            commands.addComponent(ref, Teleport.getComponentType(), teleport);
+            test.requested++;
+            if (finished) finishSmooth(test, ref, player, commands, "completed");
+        }
+
+        private void finishSmooth(PogoTiltTest test, Ref<EntityStore> ref, PlayerRef player,
+                                  CommandBuffer<EntityStore> commands, String reason) {
+            String message = String.format(Locale.ROOT,
+                "Continuous test %s: %d teleport requests, %d skipped ticks, %.2fs elapsed",
+                reason, test.requested, test.skipped, test.elapsed);
+            log(message);
+            player.sendMessage(Message.raw("[TiltTest] " + message));
+            commands.removeComponent(ref, type);
         }
     }
 }

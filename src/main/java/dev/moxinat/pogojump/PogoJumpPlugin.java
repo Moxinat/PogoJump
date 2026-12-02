@@ -28,5 +28,9 @@ public final class PogoJumpPlugin extends JavaPlugin {
             "pogotiltcontrol", tiltType, 0, 0, 0, 45, true));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
             "pogotiltreset", tiltType, 0, 0, 0, 0, false));
+        getCommandRegistry().registerCommand(new PogoTiltTest.SmoothCommand(
+            "pogotiltsmooth", tiltType, false));
+        getCommandRegistry().registerCommand(new PogoTiltTest.SmoothCommand(
+            "pogotiltsmoothroll", tiltType, true));
     }
 }
