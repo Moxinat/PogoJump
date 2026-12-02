@@ -64,6 +64,19 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private ModelComponent lastClientModel;
     private com.hypixel.hytale.protocol.Model originalClientModel;
     private boolean modelSent;
+    // Authoritative requested body tilt, independent of client movement feedback.
+    private Rotation3f desiredBodyRotation;
+
+    static void setDesiredBodyRotation(ComponentAccessor<EntityStore> access,
+                                       Ref<EntityStore> rider,
+                                       ComponentType<EntityStore, PogoAttachmentTest> type,
+                                       Rotation3f body) {
+        PogoAttachmentTest state = access.getComponent(rider, type);
+        if (state == null || !state.playerSide) return;
+        // A neutral tilt releases yaw back to the normal player controller.
+        state.desiredBodyRotation = body.pitch() == 0f && body.roll() == 0f
+            ? null : new Rotation3f(body.pitch(), body.yaw(), body.roll());
+    }
 
     /** Send a per-player model packet, never mutate the shared server model or its cached packet.
      * The server collision box is extended separately. This isolates local client collision. */
@@ -372,7 +385,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             return Query.and(type, TransformComponent.getComponentType());
         }
         @Nonnull @Override public Set<Dependency<EntityStore>> getDependencies() {
-            return Set.of(new SystemDependency<>(Order.AFTER, PlayerSystems.ProcessPlayerInput.class));
+            return Set.of(new SystemDependency<>(Order.AFTER, PlayerSystems.ProcessPlayerInput.class),
+                new SystemDependency<>(Order.AFTER, PogoTiltTest.TickSystem.class));
         }
 
         @Override public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk,
@@ -450,7 +464,12 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     }
                 }
             }
-            Rotation3f r = body.getRotation();
+            Rotation3f current = body.getRotation();
+            Rotation3f desired = state.desiredBodyRotation;
+            // Do not recover pitch/roll from the native player transform: client input
+            // may have overwritten it before this system runs.
+            Rotation3f r = desired != null
+                ? desired : new Rotation3f(0f, current.yaw(), 0f);
             // The NPC pivot is at its base. Position it under the player's feet.
             // This is a transform follower, not a native attachment or collision constraint.
             Vector3d offset = new Vector3d(0, -FOOT_OFFSET, 0)

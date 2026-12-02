@@ -24,17 +24,17 @@ public final class PogoJumpPlugin extends JavaPlugin {
         inputFilter = PacketAdapters.registerInbound(inputTrace);
         var tiltType = getEntityStoreRegistry().registerComponent(
             PogoTiltTest.class, PogoTiltTest::new);
-        getEntityStoreRegistry().registerSystem(new PogoTiltTest.TickSystem(tiltType));
+        getEntityStoreRegistry().registerSystem(new PogoTiltTest.TickSystem(tiltType, type));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotilt", tiltType, 45, 0, 0, 0, false));
+            "pogotilt", tiltType, type, 45, 0, 0, 0, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotiltright", tiltType, 0, 45, 0, 0, false));
+            "pogotiltright", tiltType, type, 0, 45, 0, 0, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotilthead", tiltType, 0, 0, 0, 45, false));
+            "pogotilthead", tiltType, type, 0, 0, 0, 45, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotiltcontrol", tiltType, 0, 0, 0, 45, true));
+            "pogotiltcontrol", tiltType, type, 0, 0, 0, 45, true));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotiltreset", tiltType, 0, 0, 0, 0, false));
+            "pogotiltreset", tiltType, type, 0, 0, 0, 0, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.SmoothCommand(
             "pogotiltsmooth", tiltType, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.SmoothCommand(

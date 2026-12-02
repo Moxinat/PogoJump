@@ -45,14 +45,17 @@ public final class PogoTiltTest implements Component<EntityStore> {
 
     public static final class TiltCommand extends AbstractPlayerCommand {
         private final ComponentType<EntityStore, PogoTiltTest> type;
+        private final ComponentType<EntityStore, PogoAttachmentTest> attachmentType;
         private final float bodyPitch, bodyRoll, headPitch, headRoll;
         private final boolean control;
 
         public TiltCommand(String name, ComponentType<EntityStore, PogoTiltTest> type,
+                           ComponentType<EntityStore, PogoAttachmentTest> attachmentType,
                            float bodyPitch, float bodyRoll, float headPitch, float headRoll,
                            boolean control) {
             super(name, "Experimental same-position player tilt teleport");
             this.type = type;
+            this.attachmentType = attachmentType;
             this.bodyPitch = (float) Math.toRadians(bodyPitch);
             this.bodyRoll = (float) Math.toRadians(bodyRoll);
             this.headPitch = (float) Math.toRadians(headPitch);
@@ -81,6 +84,8 @@ public final class PogoTiltTest implements Component<EntityStore> {
                 ? Teleport.createForPlayer(position, head)
                 : Teleport.createExact(position, body, head);
             teleport.withoutVelocityReset();
+            PogoAttachmentTest.setDesiredBodyRotation(store, ref, attachmentType,
+                control ? new Rotation3f(0f, yaw, 0f) : body);
             store.addComponent(ref, type, new PogoTiltTest());
             store.addComponent(ref, Teleport.getComponentType(), teleport);
             String message = (control ? "createForPlayer" : "createExact")
@@ -128,7 +133,12 @@ public final class PogoTiltTest implements Component<EntityStore> {
 
     public static final class TickSystem extends EntityTickingSystem<EntityStore> {
         private final ComponentType<EntityStore, PogoTiltTest> type;
-        public TickSystem(ComponentType<EntityStore, PogoTiltTest> type) { this.type = type; }
+        private final ComponentType<EntityStore, PogoAttachmentTest> attachmentType;
+        public TickSystem(ComponentType<EntityStore, PogoTiltTest> type,
+                          ComponentType<EntityStore, PogoAttachmentTest> attachmentType) {
+            this.type = type;
+            this.attachmentType = attachmentType;
+        }
 
         @Nonnull @Override public Query<EntityStore> getQuery() {
             return Query.and(type, PlayerRef.getComponentType(), TransformComponent.getComponentType());
@@ -202,6 +212,7 @@ public final class PogoTiltTest implements Component<EntityStore> {
             // The normal teleport path may still correct position on the client.
             Teleport teleport = Teleport.createExact(new Vector3d(transform.getPosition()), body, unchangedHead);
             teleport.withoutVelocityReset();
+            PogoAttachmentTest.setDesiredBodyRotation(commands, ref, attachmentType, body);
             commands.addComponent(ref, Teleport.getComponentType(), teleport);
             test.requested++;
             if (finished) finishSmooth(test, ref, player, commands, "completed");
