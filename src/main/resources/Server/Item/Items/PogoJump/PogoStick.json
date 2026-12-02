@@ -17,13 +17,7 @@
     "Secondary": {
       "Interactions": [
         {
-          "Type": "SpawnNPC",
-          "EntityId": "PogoStick",
-          "SpawnOffset": {
-            "X": 0,
-            "Y": 0.5,
-            "Z": 0
-          }
+          "Type": "PogoJump_SpawnEntity"
         },
         {
           "Type": "ModifyInventory",

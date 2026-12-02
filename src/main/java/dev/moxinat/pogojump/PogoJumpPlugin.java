@@ -15,6 +15,8 @@ public final class PogoJumpPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        getCodecRegistry(com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction.CODEC)
+            .register("PogoJump_SpawnEntity", SpawnPogoInteraction.class, SpawnPogoInteraction.CODEC);
         var type = getEntityStoreRegistry().registerComponent(
             PogoAttachmentTest.class, PogoAttachmentTest::new);
         getEntityStoreRegistry().registerSystem(new PogoAttachmentTest.UseSystem(type, inputTrace));

@@ -53,7 +53,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.ArrayList;
 import java.util.List;
 
-/** PoC: the player remains unmounted; a separate pogo NPC follows the player's body. */
+/** PoC: the player remains unmounted; a separate pogo prop follows the player's body. */
 public final class PogoAttachmentTest implements Component<EntityStore> {
     private static final double FOOT_OFFSET = 0.9;
     private Ref<EntityStore> other;
@@ -311,6 +311,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Ref<EntityStore> rider = event.getContext().getEntity();
             if (pogo == null || !pogo.isValid() || rider == null || !rider.isValid()
                 || pogo.getStore() != store || rider.getStore() != store) return;
+            if (commands.getComponent(pogo, com.hypixel.hytale.server.core.modules.entity.component.PropComponent.getComponentType()) == null) return;
             ModelComponent model = commands.getComponent(pogo, ModelComponent.getComponentType());
             if (model == null || model.getModel() == null
                 || !"PogoStick".equals(model.getModel().getModelAssetId())) return;
@@ -470,7 +471,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // may have overwritten it before this system runs.
             Rotation3f r = desired != null
                 ? desired : new Rotation3f(0f, current.yaw(), 0f);
-            // The NPC pivot is at its base. Position it under the player's feet.
+            // The prop pivot is at its base. Position it under the player's feet.
             // This is a transform follower, not a native attachment or collision constraint.
             Vector3d offset = new Vector3d(0, -FOOT_OFFSET, 0)
                 .rotateX(r.pitch()).rotateZ(r.roll()).rotateY(r.yaw());
