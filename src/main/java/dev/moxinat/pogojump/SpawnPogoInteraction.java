@@ -1,6 +1,6 @@
 package dev.moxinat.pogojump;
 
-import com.hypixel.hytale.codec.BuilderCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Holder;
