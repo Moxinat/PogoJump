@@ -4,6 +4,8 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import javax.annotation.Nonnull;
 import java.util.UUID;
+import java.util.List;
+import dev.moxinat.pogojump.jump.PogoJumpProgression;
 
 /** Transient input state on the pogo entity; never serialized. */
 public final class PogoInputComponent implements Component<EntityStore> {
@@ -16,32 +18,21 @@ public final class PogoInputComponent implements Component<EntityStore> {
     String lastClientLog;
     float logElapsed;
     long lastMountJumpEdges, lastClientJumpEdges;
-    private long lastConsumedJumpEdges;
-    private boolean jumpPressPending;
-    private boolean groundedAtPress;
     private boolean onGround;
+    private PogoJumpProgression progression = new PogoJumpProgression();
 
     public float getForward() { return forward; }
     public float getSideways() { return sideways; }
     public boolean isJumpPressed() { return jumpPressed; }
     public boolean isOnGround() { return onGround; }
-    public boolean wasGroundedAtPress() { return groundedAtPress; }
 
-    /** Consume at most one press per input snapshot; never replay an airborne press. */
-    public boolean consumeJumpPress() {
-        boolean pending = jumpPressPending;
-        jumpPressPending = false;
-        return pending;
+    public PogoJumpProgression getProgression() { return progression; }
+
+    public List<PogoPacketInput.JumpEvent> drainJumpEvents() {
+        return session == null ? List.of() : session.drainJumpEvents();
     }
 
-    void updateJumpPress(long presses, boolean onGround, boolean groundedAtPress) {
-        this.onGround = onGround;
-        if (presses != lastConsumedJumpEdges) {
-            lastConsumedJumpEdges = presses;
-            jumpPressPending = true;
-            this.groundedAtPress = groundedAtPress;
-        }
-    }
+    void updateGround(boolean onGround) { this.onGround = onGround; }
 
     void reset(UUID riderId, PogoPacketInput.Session session) {
         this.riderId = riderId;
@@ -53,9 +44,7 @@ public final class PogoInputComponent implements Component<EntityStore> {
         lastClientLog = null;
         logElapsed = 0.25f;
         lastMountJumpEdges = lastClientJumpEdges = 0;
-        lastConsumedJumpEdges = 0;
-        jumpPressPending = false;
-        groundedAtPress = false;
+        progression = new PogoJumpProgression();
         onGround = false;
     }
 

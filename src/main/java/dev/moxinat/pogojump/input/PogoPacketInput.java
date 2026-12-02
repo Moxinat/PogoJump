@@ -11,6 +11,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 
 import javax.annotation.Nonnull;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -56,12 +58,16 @@ public final class PogoPacketInput implements PlayerPacketFilter {
                 Direction rotation = mount.bodyOrientation;
                 if (mount.movementStates != null) {
                     boolean jumping = mount.movementStates.jumping;
-                    if (jumping && !session.mountJumping) {
-                        session.mountJumpEdges++;
-                        session.groundedAtPress = session.mountOnGround || mount.movementStates.onGround;
+                    boolean ground = mount.movementStates.onGround;
+                    boolean press = session.mountGroundKnown && jumping && !session.mountJumping;
+                    boolean groundedAtPress = ground || (session.mountGroundKnown && session.mountOnGround);
+                    if (press) session.mountJumpEdges++;
+                    if (!session.mountGroundKnown || ground != session.mountOnGround || press) {
+                        session.jumpEvents.add(new JumpEvent(System.nanoTime(), ground, press, groundedAtPress));
                     }
+                    session.mountGroundKnown = true;
                     session.mountJumping = jumping;
-                    session.mountOnGround = mount.movementStates.onGround;
+                    session.mountOnGround = ground;
                 }
                 // Observe native orientation without changing it.
                 session.mount = new MountSample(
@@ -97,19 +103,27 @@ public final class PogoPacketInput implements PlayerPacketFilter {
         private ClientSample client;
         private boolean mountJumping, clientJumping;
         private long mountJumpEdges, clientJumpEdges;
-        private boolean mountOnGround, groundedAtPress;
+        private boolean mountOnGround, mountGroundKnown;
+        private final ArrayList<JumpEvent> jumpEvents = new ArrayList<>();
+
+        synchronized List<JumpEvent> drainJumpEvents() {
+            List<JumpEvent> result = List.copyOf(jumpEvents);
+            jumpEvents.clear();
+            return result;
+        }
 
         synchronized Snapshot snapshot() {
             return new Snapshot(mount, client, mountJumpEdges, clientJumpEdges,
-                mountOnGround, groundedAtPress);
+                mountOnGround);
         }
     }
 
+    public record JumpEvent(long timeNanos, boolean onGround, boolean pressed, boolean groundedAtPress) {}
     record Angles(float yaw, float pitch, float roll) {}
     record Wish(double x, double y, double z) {}
     record MountSample(Angles angles, String states, Boolean jumping) {}
     record ClientSample(Wish wish, String states, Boolean jumping) {}
     record Snapshot(MountSample mount, ClientSample client,
                     long mountJumpEdges, long clientJumpEdges,
-                    boolean mountOnGround, boolean groundedAtPress) {}
+                    boolean mountOnGround) {}
 }
