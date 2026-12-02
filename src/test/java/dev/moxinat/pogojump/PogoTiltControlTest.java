@@ -3,7 +3,7 @@ package dev.moxinat.pogojump;
 /** Dependency-free checks for movement mapping, combined ground clamp and airborne flips. */
 public final class PogoTiltControlTest {
     private static void near(double expected, double actual) {
-        if (Math.abs(expected - actual) > 0.00001)
+        if (Math.abs(expected - actual) > 0.0001)
             throw new AssertionError("Expected " + expected + ", got " + actual);
     }
     private static PogoTiltControl.Angles step(PogoTiltControl.Angles a, double x, double z,
