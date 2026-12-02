@@ -194,7 +194,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                    ComponentAccessor<EntityStore> access) {
         if (marker == null || marker.playerSide || prop == null || !prop.isValid()) return;
         if (marker.removedInteractable && access.getComponent(prop, Interactable.getComponentType()) == null) {
-            access.addComponent(prop, Interactable.getComponentType(), new Interactable());
+            access.addComponent(prop, Interactable.getComponentType(), Interactable.INSTANCE);
         }
         if (marker.addedIntangible) access.tryRemoveComponent(prop, Intangible.getComponentType());
         TransformComponent transform = access.getComponent(prop, TransformComponent.getComponentType());
