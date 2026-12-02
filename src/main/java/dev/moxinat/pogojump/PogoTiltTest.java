@@ -10,49 +10,49 @@ import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSystems;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import org.joml.Vector3d;
 import javax.annotation.Nonnull;
 import java.util.Locale;
 import java.util.Set;
 
-/** Isolated player body rotation experiment, independent of the anchor test. */
+/** Isolated same-position teleport experiment. No mount, camera override or transform rewrites. */
 public final class PogoTiltTest implements Component<EntityStore> {
-    private static final float HOLD_START = 1f;
-    private static final float END = 6f;
-    float pitch;
-    float roll;
+    int samples;
     float elapsed;
-    boolean reported;
+    boolean processed;
+    @Nonnull @Override public PogoTiltTest clone() { return new PogoTiltTest(); }
 
-    @Nonnull
-    @Override public PogoTiltTest clone() { return new PogoTiltTest(); }
-
-    private static void apply(TransformComponent transform, float pitch, float roll) {
-        Rotation3f rotation = transform.getRotation();
-        transform.setRotation(new Rotation3f(pitch, rotation.yaw(), roll));
+    private static String describe(Rotation3f r) {
+        return String.format(Locale.ROOT, "pitch=%.1f yaw=%.1f roll=%.1f deg",
+            Math.toDegrees(r.pitch()), Math.toDegrees(r.yaw()), Math.toDegrees(r.roll()));
     }
 
-    private static String describe(TransformComponent transform) {
-        Rotation3f r = transform.getRotation();
-        return String.format(Locale.ROOT, "body pitch=%.1f yaw=%.1f roll=%.1f deg",
-            Math.toDegrees(r.pitch()), Math.toDegrees(r.yaw()), Math.toDegrees(r.roll()));
+    private static void log(String message) {
+        System.out.println("[TiltTest] " + message);
     }
 
     public static final class TiltCommand extends AbstractPlayerCommand {
         private final ComponentType<EntityStore, PogoTiltTest> type;
-        private final float pitch;
-        private final float roll;
+        private final float bodyPitch, bodyRoll, headPitch, headRoll;
+        private final boolean control;
 
         public TiltCommand(String name, ComponentType<EntityStore, PogoTiltTest> type,
-                           float pitchDegrees, float rollDegrees) {
-            super(name, "Experimental player body tilt test");
+                           float bodyPitch, float bodyRoll, float headPitch, float headRoll,
+                           boolean control) {
+            super(name, "Experimental same-position player tilt teleport");
             this.type = type;
-            pitch = (float) Math.toRadians(pitchDegrees);
-            roll = (float) Math.toRadians(rollDegrees);
+            this.bodyPitch = (float) Math.toRadians(bodyPitch);
+            this.bodyRoll = (float) Math.toRadians(bodyRoll);
+            this.headPitch = (float) Math.toRadians(headPitch);
+            this.headRoll = (float) Math.toRadians(headRoll);
+            this.control = control;
         }
 
         @Override
@@ -63,18 +63,26 @@ public final class PogoTiltTest implements Component<EntityStore> {
                 context.sendMessage(Message.raw("[TiltTest] Missing player transform."));
                 return;
             }
-            if (store.getComponent(ref, type) != null) store.removeComponent(ref, type);
-            apply(transform, pitch, roll);
-            if (pitch == 0 && roll == 0) {
-                context.sendMessage(Message.raw("[TiltTest] Reset."));
+            if (store.getComponent(ref, Teleport.getComponentType()) != null) {
+                context.sendMessage(Message.raw("[TiltTest] Another teleport is pending. Retry."));
                 return;
             }
-            PogoTiltTest test = new PogoTiltTest();
-            test.pitch = pitch;
-            test.roll = roll;
-            store.addComponent(ref, type, test);
-            context.sendMessage(Message.raw("[TiltTest] Applied once: " + describe(transform)
-                + ". Waiting 1s, then holding for 5s. Observe in third person."));
+            if (store.getComponent(ref, type) != null) store.removeComponent(ref, type);
+            float yaw = transform.getRotation().yaw();
+            Vector3d position = new Vector3d(transform.getPosition());
+            Rotation3f body = new Rotation3f(bodyPitch, yaw, bodyRoll);
+            Rotation3f head = new Rotation3f(headPitch, yaw, headRoll);
+            Teleport teleport = control
+                ? Teleport.createForPlayer(position, head)
+                : Teleport.createExact(position, body, head);
+            teleport.withoutVelocityReset();
+            store.addComponent(ref, type, new PogoTiltTest());
+            store.addComponent(ref, Teleport.getComponentType(), teleport);
+            String message = (control ? "createForPlayer" : "createExact")
+                + " requested body " + describe(body) + " | head " + describe(head);
+            log(message);
+            context.sendMessage(Message.raw("[TiltTest] " + message
+                + ". Stand still and observe in third person; samples in server console."));
         }
     }
 
@@ -94,24 +102,30 @@ public final class PogoTiltTest implements Component<EntityStore> {
         public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk,
             @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commands) {
             PogoTiltTest test = chunk.getComponent(index, type);
-            PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
             TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
-            if (test == null || player == null || transform == null) return;
-
+            PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (test == null || transform == null || player == null) return;
             test.elapsed += dt;
-            if (test.elapsed < HOLD_START) return;
-            if (!test.reported) {
-                test.reported = true;
-                player.sendMessage(Message.raw("[TiltTest] After 1s without rewriting: " + describe(transform)
-                    + ". Holding tilt every tick now."));
-            }
-            if (test.elapsed >= END) {
-                apply(transform, 0, 0);
-                commands.removeComponent(chunk.getReferenceTo(index), type);
-                player.sendMessage(Message.raw("[TiltTest] Finished; pitch and roll reset."));
+            // Do not sample until the native teleport system has consumed the request.
+            Ref<EntityStore> ref = chunk.getReferenceTo(index);
+            if (commands.getComponent(ref, Teleport.getComponentType()) != null) {
+                if (test.elapsed >= 3f) {
+                    log("Teleport request still pending after 3s; stopping observation.");
+                    commands.removeComponent(ref, type);
+                }
                 return;
             }
-            apply(transform, test.pitch, test.roll);
+            if (!test.processed) {
+                test.processed = true;
+                log("Teleport component consumed; observing, not rewriting rotation.");
+            }
+            HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
+            log("sample " + (++test.samples) + " body " + describe(transform.getRotation())
+                + " | head " + (head == null ? "missing" : describe(head.getRotation())));
+            if (test.samples >= 10) {
+                commands.removeComponent(ref, type);
+                player.sendMessage(Message.raw("[TiltTest] Observation finished. /pogotiltreset to reset."));
+            }
         }
     }
 }

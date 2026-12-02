@@ -19,10 +19,14 @@ public final class PogoJumpPlugin extends JavaPlugin {
             PogoTiltTest.class, PogoTiltTest::new);
         getEntityStoreRegistry().registerSystem(new PogoTiltTest.TickSystem(tiltType));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotilt", tiltType, 45, 0));
+            "pogotilt", tiltType, 45, 0, 0, 0, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotiltright", tiltType, 0, 45));
+            "pogotiltright", tiltType, 0, 45, 0, 0, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
-            "pogotiltreset", tiltType, 0, 0));
+            "pogotilthead", tiltType, 0, 0, 0, 45, false));
+        getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
+            "pogotiltcontrol", tiltType, 0, 0, 0, 45, true));
+        getCommandRegistry().registerCommand(new PogoTiltTest.TiltCommand(
+            "pogotiltreset", tiltType, 0, 0, 0, 0, false));
     }
 }
