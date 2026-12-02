@@ -2,13 +2,13 @@ package dev.moxinat.pogojump;
 
 /** Pure, world-thread-owned timing state for one occupied pogo entity. Times are monotonic nanos. */
 final class PogoJumpTiming {
-    static final double BASE_FORCE = 8.0;
+    static final double BASE_FORCE = 12.0;
     static final double FORCE_INCREMENT = 2.0;
-    static final double BASE_WINDOW_MS = 450.0;
+    static final double BASE_WINDOW_MS = 250.0;
     static final double WINDOW_MULTIPLIER = 0.85;
-    static final double MIN_WINDOW_MS = 120.0;
-    static final double BASE_BUFFER_MS = 200.0;
-    static final double MIN_BUFFER_MS = 60.0;
+    static final double MIN_WINDOW_MS = 60.0;
+    static final double BASE_BUFFER_MS = 400.0;
+    static final double MIN_BUFFER_MS = 120.0;
     // Recovery only: don't allow a failed velocity instruction to lock the pogo forever.
     private static final long TAKEOFF_TIMEOUT_NANOS = 750_000_000L;
 
