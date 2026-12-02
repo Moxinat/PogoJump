@@ -24,6 +24,12 @@ import com.hypixel.hytale.protocol.EntityUpdate;
 import com.hypixel.hytale.protocol.ModelUpdate;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.asset.type.model.config.Model;
+import com.hypixel.hytale.server.core.asset.type.model.config.ModelAttachment;
+import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import java.util.Arrays;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementSettings;
 import com.hypixel.hytale.protocol.MovementStates;
@@ -57,7 +63,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.ArrayList;
 import java.util.List;
 
-/** PoC: the player remains unmounted; a separate pogo prop follows the player's body. */
+/** The placed prop is a hidden logical ride anchor; the ridden pogo is a native player model attachment. */
 public final class PogoAttachmentTest implements Component<EntityStore> {
     private static final double FOOT_OFFSET = 0.9;
     private Ref<EntityStore> other;
@@ -69,6 +75,12 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private MovementSettings saved;
     private Box originalBox;
     private ModelComponent lastClientModel;
+    private Model originalRideModel;
+    private Model mountedRideModel;
+    private boolean removedInteractable;
+    private boolean addedIntangible;
+    private static final String ATTACHMENT_MODEL = "Items/PogoJump/PogoStick_Attachment.blockymodel";
+    private static final String ATTACHMENT_TEXTURE = "Items/PogoJump/PogoStickTexture_v2.png";
     private com.hypixel.hytale.protocol.Model originalClientModel;
     private boolean modelSent;
     // Authoritative requested body tilt, independent of client movement feedback.
@@ -137,8 +149,59 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         commands.addComponent(rider, Teleport.getComponentType(), tilt);
     }
 
-    /** Send a per-player model packet, never mutate the shared server model or its cached packet.
-     * The server collision box is extended separately. This isolates local client collision. */
+    /** Preserve every original model property, add one attachment and extend the model's hitbox.
+     * Never mutate the shared asset or its cached protocol packet. The native tracker replicates
+     * the new ModelComponent to other viewers, including players who arrive later. */
+    private static Model createRideModel(Model original) {
+        ModelAttachment[] existing = original.getAttachments();
+        int count = existing == null ? 0 : existing.length;
+        ModelAttachment[] attachments = existing == null
+            ? new ModelAttachment[1] : Arrays.copyOf(existing, count + 1);
+        attachments[count] = new ModelAttachment(ATTACHMENT_MODEL, ATTACHMENT_TEXTURE, null, null, 1.0);
+        Box box = original.getBoundingBox().clone();
+        box.getMin().y -= FOOT_OFFSET;
+        return new Model(original.getModelAssetId(), original.getScale(), original.getRandomAttachmentIds(),
+            attachments, box, original.getModel(), original.getTexture(), original.getGradientSet(),
+            original.getGradientId(), original.getEyeHeight(), original.getCrouchOffset(),
+            original.getSittingOffset(), original.getSleepingOffset(), original.getAnimationSetMap(),
+            original.getCamera(), original.getLight(), original.getParticles(), original.getTrails(),
+            original.getPhysicsValues(), original.getDetailBoxes(), original.getPhobia(),
+            original.getPhobiaModelAssetId());
+    }
+
+    private static void restoreRideModel(PogoAttachmentTest state, Ref<EntityStore> rider,
+                                         ComponentAccessor<EntityStore> access) {
+        ModelComponent current = access.getComponent(rider, ModelComponent.getComponentType());
+        if (state.originalRideModel != null && current != null
+            && current.getModel() == state.mountedRideModel) {
+            access.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.originalRideModel));
+        }
+    }
+
+    private static void hideProp(PogoAttachmentTest marker, Ref<EntityStore> prop,
+                                 ComponentAccessor<EntityStore> access) {
+        if (access.getComponent(prop, Interactable.getComponentType()) != null) {
+            marker.removedInteractable = true;
+            access.removeComponent(prop, Interactable.getComponentType());
+        }
+        if (access.getComponent(prop, Intangible.getComponentType()) == null) {
+            marker.addedIntangible = true;
+            access.addComponent(prop, Intangible.getComponentType(), Intangible.INSTANCE);
+        }
+    }
+
+    private static void revealProp(PogoAttachmentTest marker, Ref<EntityStore> prop,
+                                   ComponentAccessor<EntityStore> access) {
+        if (marker == null || marker.playerSide || prop == null || !prop.isValid()) return;
+        if (marker.removedInteractable && access.getComponent(prop, Interactable.getComponentType()) == null) {
+            access.addComponent(prop, Interactable.getComponentType(), new Interactable());
+        }
+        if (marker.addedIntangible) access.tryRemoveComponent(prop, Intangible.getComponentType());
+        TransformComponent transform = access.getComponent(prop, TransformComponent.getComponentType());
+        if (transform != null) transform.setRotation(new Rotation3f(0f, transform.getRotation().yaw(), 0f));
+    }
+
+    /** Send the owner the same model with its native attachment and extended hitbox. */
     private static boolean sendClientHitbox(PogoAttachmentTest state, Ref<EntityStore> ref,
                                              ComponentAccessor<EntityStore> access, PlayerRef player) {
         ModelComponent model = access.getComponent(ref, ModelComponent.getComponentType());
@@ -146,12 +209,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         PlayerSkinComponent skin = access.getComponent(ref, PlayerSkinComponent.getComponentType());
         if (model == null || model.getModel() == null || id == null || skin == null || skin.getPlayerSkin() == null) return false;
         if (state.modelSent && state.lastClientModel == model) return true;
-        com.hypixel.hytale.protocol.Model original = model.getModel().toPacket().clone();
-        if (original.hitbox == null) return false;
-        com.hypixel.hytale.protocol.Model extended = original.clone();
-        // Copy the hitbox explicitly in case the protocol clone is shallow.
-        extended.hitbox = new com.hypixel.hytale.protocol.Hitbox(original.hitbox);
-        extended.hitbox.minY -= (float) FOOT_OFFSET;
+        if (model.getModel() != state.mountedRideModel) return false;
+        com.hypixel.hytale.protocol.Model original = state.originalRideModel.toPacket().clone();
+        com.hypixel.hytale.protocol.Model extended = model.getModel().toPacket().clone();
+        if (original.hitbox == null || extended.hitbox == null) return false;
         state.originalClientModel = original;
         state.lastClientModel = model;
         sendModel(player, id.getId(), extended, skin.getPlayerSkin());
@@ -177,6 +238,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         ModelComponent current = access.getComponent(ref, ModelComponent.getComponentType());
         if (id != null) {
             com.hypixel.hytale.protocol.Model original = current != null && current.getModel() != null
+                && current.getModel() != state.mountedRideModel
                 ? current.getModel().toPacket().clone() : state.originalClientModel;
             PlayerSkinComponent skin = access.getComponent(ref, PlayerSkinComponent.getComponentType());
             sendModel(player, id.getId(), original, skin == null ? null : skin.getPlayerSkin());
@@ -346,6 +408,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) {
             restoreController(state, rider, access, player);
+            restoreRideModel(state, rider, access);
             restoreBox(state, rider, access);
             restoreClientHitbox(state, rider, access, player);
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
@@ -363,6 +426,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 }
             }
             message(player, "Detached; controller removed, inventory and movement restoration requested.");
+        }
+        if (state.other != null && state.other.isValid() && state.other.getStore() == rider.getStore()) {
+            PogoAttachmentTest marker = access.getComponent(state.other, type);
+            if (marker != null && rider.equals(marker.other)) revealProp(marker, state.other, access);
         }
         trace.deactivate(state.riderId, state.inputSession);
     }
@@ -459,6 +526,14 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 message(player, "Missing player hitbox/transform or pending teleport.");
                 return;
             }
+            ModelComponent playerModel = commands.getComponent(rider, ModelComponent.getComponentType());
+            if (playerModel == null || playerModel.getModel() == null
+                || playerModel.getModel().getBoundingBox() == null) {
+                message(player, "Missing player model for pogo attachment.");
+                return;
+            }
+            state.originalRideModel = playerModel.getModel();
+            state.mountedRideModel = createRideModel(state.originalRideModel);
             state.originalBox = bounding.getBoundingBox().clone();
             if (!equipController(state, rider, commands, player)) {
                 message(player, "Could not equip pogo controller.");
@@ -480,9 +555,45 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             marker.inputSession = state.inputSession;
             commands.addComponent(rider, type, state);
             commands.addComponent(pogo, type, marker);
+            commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
+            hideProp(marker, pogo, commands);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
             message(player, "Attached. Left click or Ability1 to jump; /pogodetach to leave.");
+        }
+    }
+
+    /** Same visibility-stage filtering used by vanilla HideEntitySystems, but for all
+     * viewers (including creative). The real prop remains available to ride logic only. */
+    public static final class HideOccupiedPropSystem extends EntityTickingSystem<EntityStore> {
+        private final ComponentType<EntityStore, PogoAttachmentTest> type;
+        public HideOccupiedPropSystem(ComponentType<EntityStore, PogoAttachmentTest> type) { this.type = type; }
+        @Nonnull @Override public Query<EntityStore> getQuery() {
+            return EntityTrackerSystems.EntityViewer.getComponentType();
+        }
+        @Nonnull @Override public SystemGroup<EntityStore> getGroup() {
+            return EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP;
+        }
+        @Nonnull @Override public Set<Dependency<EntityStore>> getDependencies() {
+            return Set.of(new SystemDependency<>(Order.AFTER, EntityTrackerSystems.CollectVisible.class));
+        }
+        @Override public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk,
+            @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commands) {
+            var viewer = chunk.getComponent(index, EntityTrackerSystems.EntityViewer.getComponentType());
+            if (viewer == null) return;
+            var iterator = viewer.visible.iterator();
+            while (iterator.hasNext()) {
+                Ref<EntityStore> ref = iterator.next();
+                PogoAttachmentTest marker = commands.getComponent(ref, type);
+                if (marker == null || marker.playerSide) continue;
+                Ref<EntityStore> rider = marker.other;
+                if (rider == null || !rider.isValid() || rider.getStore() != store) continue;
+                PogoAttachmentTest state = commands.getComponent(rider, type);
+                if (state != null && state.playerSide && ref.equals(state.other)) {
+                    iterator.remove();
+                    viewer.hiddenCount++;
+                }
+            }
         }
     }
 
@@ -513,7 +624,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 && reciprocal.playerSide != state.playerSide;
             if (!linked) {
                 if (state.playerSide) detach(self, state, type, trace, commands);
-                else trace.deactivate(state.riderId, state.inputSession);
+                else {
+                    revealProp(state, self, commands);
+                    trace.deactivate(state.riderId, state.inputSession);
+                }
                 commands.removeComponent(self, type);
                 return;
             }
@@ -597,12 +711,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // body, including camera-driven yaw, without sending rotation teleports.
             Rotation3f r = desired != null
                 ? desired : new Rotation3f(current.pitch(), current.yaw(), current.roll());
-            // The prop pivot is at its base. Position it under the player's feet.
-            // This is a transform follower, not a native attachment or collision constraint.
-            Vector3d offset = new Vector3d(0, -FOOT_OFFSET, 0)
-                .rotateX(r.pitch()).rotateZ(r.roll()).rotateY(r.yaw());
-            pogo.setPosition(new Vector3d(body.getPosition()).add(offset));
-            pogo.setRotation(new Rotation3f(r.pitch(), r.yaw(), r.roll()));
+            // The rendered pogo is now an attachment on the character. Keep only the
+            // invisible logical anchor near its rider so detach restores it at that location.
+            pogo.setPosition(new Vector3d(body.getPosition()).add(0, -FOOT_OFFSET, 0));
+            pogo.setRotation(new Rotation3f(0f, r.yaw(), 0f));
         }
     }
 

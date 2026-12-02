@@ -3,7 +3,7 @@
     "Name": "server.items.PogoJump_InputController.name"
   },
   "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
-  "Model": "Items/PogoJump/PogoStick.blockymodel",
+  "Model": "Items/PogoJump/PogoStick_InputHidden.blockymodel",
   "Texture": "Items/PogoJump/PogoStickTexture_v2.png",
   "PlayerAnimationsId": "Item",
   "Quality": "Common",
