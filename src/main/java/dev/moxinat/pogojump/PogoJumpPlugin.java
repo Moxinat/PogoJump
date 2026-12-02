@@ -1,10 +1,14 @@
 package dev.moxinat.pogojump;
 
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import javax.annotation.Nonnull;
 
 public final class PogoJumpPlugin extends JavaPlugin {
+    private final PogoAttachmentTest.InputTrace inputTrace = new PogoAttachmentTest.InputTrace();
+    private PacketFilter inputFilter;
     public PogoJumpPlugin(@Nonnull JavaPluginInit init) {
         super(init);
     }
@@ -12,9 +16,12 @@ public final class PogoJumpPlugin extends JavaPlugin {
     @Override
     protected void setup() {
         var type = getEntityStoreRegistry().registerComponent(
-            PogoAnchorTest.class, PogoAnchorTest::new);
-        getEntityStoreRegistry().registerSystem(new PogoAnchorTest.UseSystem(type));
-        getEntityStoreRegistry().registerSystem(new PogoAnchorTest.RotationSystem(type));
+            PogoAttachmentTest.class, PogoAttachmentTest::new);
+        getEntityStoreRegistry().registerSystem(new PogoAttachmentTest.UseSystem(type, inputTrace));
+        getEntityStoreRegistry().registerSystem(new PogoAttachmentTest.FollowSystem(type, inputTrace));
+        getCommandRegistry().registerCommand(new PogoAttachmentTest.DetachCommand(type, inputTrace));
+        getCommandRegistry().registerCommand(new PogoAttachmentTest.LaunchCommand(type));
+        inputFilter = PacketAdapters.registerInbound(inputTrace);
         var tiltType = getEntityStoreRegistry().registerComponent(
             PogoTiltTest.class, PogoTiltTest::new);
         getEntityStoreRegistry().registerSystem(new PogoTiltTest.TickSystem(tiltType));
@@ -32,5 +39,9 @@ public final class PogoJumpPlugin extends JavaPlugin {
             "pogotiltsmooth", tiltType, false));
         getCommandRegistry().registerCommand(new PogoTiltTest.SmoothCommand(
             "pogotiltsmoothroll", tiltType, true));
+    }
+    @Override protected void shutdown() {
+        if (inputFilter != null) PacketAdapters.deregisterInbound(inputFilter);
+        inputTrace.clear();
     }
 }
