@@ -457,25 +457,26 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 ItemStack held = InventoryComponent.getItemInHand(commands, self);
                 boolean controllerHeld = isController(held);
                 Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
+                boolean canLaunch = controllerHeld && frame.grounded() && velocity != null;
                 for (InputTrace.Event input : frame.events()) {
-                    if (timing.expire(input.time())) logReset(state, "ground window or takeoff timeout");
-                    if (input.type() == null) {
-                        timing.groundChanged(input.onGround(), input.time());
-                        continue;
-                    }
-                    if (!controllerHeld) continue;
+                    if (timing.expire(input.time())) logReset(state, "timing or takeoff timeout");
+                    if (input.type() != null && !controllerHeld) continue;
                     double before = timing.nextForce();
-                    double launch = timing.press(input.time(), frame.grounded() && velocity != null);
+                    double launch = input.type() == null
+                        ? timing.groundChanged(input.onGround(), input.time(), canLaunch)
+                        : timing.press(input.time(), canLaunch);
                     if (launch > 0) {
                         velocity.addInstruction(new Vector3d(0, launch, 0), new VelocityConfig(), ChangeVelocityType.Set);
-                        System.out.println("[PogoJump] " + state.riderId + " " + input.type()
+                        System.out.println("[PogoJump] " + state.riderId + " "
+                            + (input.type() == null ? "buffered landing" : input.type())
                             + " launch=" + launch + " next=" + timing.nextForce()
-                            + " window=" + timing.windowMillis() + "ms");
+                            + " window=" + timing.windowMillis() + "ms"
+                            + " buffer=" + timing.bufferMillis() + "ms");
                     } else if (timing.nextForce() < before) {
                         logReset(state, "early press");
                     }
                 }
-                if (timing.expire(frame.capturedAt())) logReset(state, "ground window or takeoff timeout");
+                if (timing.expire(frame.capturedAt())) logReset(state, "timing or takeoff timeout");
             }
             Rotation3f current = body.getRotation();
             Rotation3f desired = state.desiredBodyRotation;
