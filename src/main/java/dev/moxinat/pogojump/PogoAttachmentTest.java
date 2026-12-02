@@ -38,6 +38,10 @@ import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementMa
 import com.hypixel.hytale.server.core.event.events.ecs.UseEntityEvent;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketFilter;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSystems;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
@@ -296,6 +300,41 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             message(player, "Detached; controller removed, inventory and movement restoration requested.");
         }
         trace.deactivate(state.riderId, state.inputSession);
+    }
+
+    /** Cancel only fall damage, and only while a valid reciprocal pogo attachment exists. */
+    public static final class FallDamageFilter extends DamageEventSystem {
+        private final ComponentType<EntityStore, PogoAttachmentTest> type;
+
+        public FallDamageFilter(ComponentType<EntityStore, PogoAttachmentTest> type) {
+            this.type = type;
+        }
+
+        @Nonnull @Override public SystemGroup<EntityStore> getGroup() {
+            return DamageModule.get().getFilterDamageGroup();
+        }
+
+        @Nonnull @Override public Query<EntityStore> getQuery() {
+            return Query.and(type, PlayerRef.getComponentType());
+        }
+
+        @Override public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk,
+            @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commands,
+            @Nonnull Damage damage) {
+            DamageCause cause = DamageCause.getAssetMap().getAsset(damage.getDamageCauseIndex());
+            if (cause == null || !"Fall".equalsIgnoreCase(cause.getId())) return;
+
+            Ref<EntityStore> rider = chunk.getReferenceTo(index);
+            PogoAttachmentTest state = commands.getComponent(rider, type);
+            if (state == null || !state.playerSide || state.other == null
+                || !state.other.isValid() || state.other.getStore() != store) return;
+
+            PogoAttachmentTest marker = commands.getComponent(state.other, type);
+            if (marker == null || marker.playerSide || !rider.equals(marker.other)
+                || state.inputSession == null || marker.inputSession != state.inputSession) return;
+
+            damage.setCancelled(true);
+        }
     }
 
     public static final class UseSystem extends EntityEventSystem<EntityStore, UseEntityEvent.Pre> {

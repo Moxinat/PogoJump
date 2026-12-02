@@ -20,6 +20,7 @@ public final class PogoJumpPlugin extends JavaPlugin {
         var type = getEntityStoreRegistry().registerComponent(
             PogoAttachmentTest.class, PogoAttachmentTest::new);
         getEntityStoreRegistry().registerSystem(new PogoAttachmentTest.UseSystem(type, inputTrace));
+        getEntityStoreRegistry().registerSystem(new PogoAttachmentTest.FallDamageFilter(type));
         getCommandRegistry().registerCommand(new PogoAttachmentTest.DetachCommand(type, inputTrace));
         getCommandRegistry().registerCommand(new PogoAttachmentTest.LaunchCommand(type));
         inputFilter = PacketAdapters.registerInbound(inputTrace);
