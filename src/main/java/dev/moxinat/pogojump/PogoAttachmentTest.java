@@ -29,7 +29,6 @@ import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAttachment;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
-import java.util.Arrays;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementSettings;
 import com.hypixel.hytale.protocol.MovementStates;
@@ -152,21 +151,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     /** Preserve every original model property, add one attachment and extend the model's hitbox.
      * Never mutate the shared asset or its cached protocol packet. The native tracker replicates
      * the new ModelComponent to other viewers, including players who arrive later. */
-    private static Model createRideModel(Model original) {
-        ModelAttachment[] existing = original.getAttachments();
-        int count = existing == null ? 0 : existing.length;
-        ModelAttachment[] attachments = existing == null
-            ? new ModelAttachment[1] : Arrays.copyOf(existing, count + 1);
-        attachments[count] = new ModelAttachment(ATTACHMENT_MODEL, ATTACHMENT_TEXTURE, null, null, 1.0);
+    private static Model createRideModel(Model original, PlayerSkin skin, UUID playerId) {
         Box box = original.getBoundingBox().clone();
         box.getMin().y -= FOOT_OFFSET;
-        return new Model(original.getModelAssetId(), original.getScale(), original.getRandomAttachmentIds(),
-            attachments, box, original.getModel(), original.getTexture(), original.getGradientSet(),
-            original.getGradientId(), original.getEyeHeight(), original.getCrouchOffset(),
-            original.getSittingOffset(), original.getSleepingOffset(), original.getAnimationSetMap(),
-            original.getCamera(), original.getLight(), original.getParticles(), original.getTrails(),
-            original.getPhysicsValues(), original.getDetailBoxes(), original.getPhobia(),
-            original.getPhobiaModelAssetId());
+        return PogoRideSkin.build(original, skin, playerId, box,
+            new ModelAttachment(ATTACHMENT_MODEL, ATTACHMENT_TEXTURE, null, null, 1.0));
     }
 
     private static void restoreRideModel(PogoAttachmentTest state, Ref<EntityStore> rider,
@@ -223,7 +212,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (original.hitbox == null || extended.hitbox == null) return false;
         state.originalClientModel = original;
         state.lastClientModel = model;
-        sendModel(player, id.getId(), extended, skin.getPlayerSkin());
+        sendModel(player, id.getId(), extended, null);
         state.modelSent = true;
         System.out.println("[PogoAttach] Owner ModelUpdate: hitbox.minY "
             + original.hitbox.minY + " -> " + extended.hitbox.minY);
@@ -544,8 +533,18 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 message(player, "Missing player model for pogo attachment.");
                 return;
             }
+            PlayerSkinComponent playerSkin = commands.getComponent(rider, PlayerSkinComponent.getComponentType());
+            if (playerSkin == null || playerSkin.getPlayerSkin() == null) {
+                message(player, "Missing player skin; cannot create pogo attachment.");
+                return;
+            }
             state.originalRideModel = playerModel.getModel();
-            state.mountedRideModel = createRideModel(state.originalRideModel);
+            try {
+                state.mountedRideModel = createRideModel(state.originalRideModel, playerSkin.getPlayerSkin(), player.getUuid());
+            } catch (IllegalArgumentException ex) {
+                message(player, "Cannot build pogo skin: " + ex.getMessage());
+                return;
+            }
             state.originalBox = bounding.getBoundingBox().clone();
             if (!equipController(state, rider, commands, player)) {
                 message(player, "Could not equip pogo controller.");
@@ -568,7 +567,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             commands.addComponent(rider, type, state);
             commands.addComponent(pogo, type, marker);
             commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
-            markSkinDirty(rider, commands);
             hideProp(marker, pogo, commands);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
