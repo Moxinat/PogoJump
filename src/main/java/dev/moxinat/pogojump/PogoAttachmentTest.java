@@ -12,13 +12,8 @@ import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.protocol.PlayerSkinUpdate;
 import com.hypixel.hytale.protocol.PlayerSkin;
 import com.hypixel.hytale.protocol.Direction;
-import com.hypixel.hytale.protocol.ClientCameraView;
-import com.hypixel.hytale.protocol.ServerCameraSettings;
-import com.hypixel.hytale.protocol.RotationType;
-import com.hypixel.hytale.protocol.MovementForceRotationType;
 import com.hypixel.hytale.protocol.ModelTransform;
 import com.hypixel.hytale.protocol.TransformUpdate;
-import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.collision.CollisionModule;
 import com.hypixel.hytale.server.core.modules.collision.CollisionResult;
@@ -97,7 +92,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private Rotation3f desiredBodyRotation;
     private boolean wasdTiltActive;
     private float rideYaw;
-    private boolean cameraLocked;
     private boolean rotationOnly;
     private Rotation3f lastSentTilt;
 
@@ -121,28 +115,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             .rotateX(grounded.pitch()).rotateZ(grounded.roll()).rotateY(rotation.yaw());
     }
 
-    private static void lockCamera(PogoAttachmentTest state, PlayerRef player) {
-        ServerCameraSettings camera = new ServerCameraSettings();
-        camera.positionLerpSpeed = 1f;
-        camera.rotationLerpSpeed = 1f;
-        camera.distance = 6f;
-        camera.isFirstPerson = false;
-        camera.displayCursor = false;
-        camera.displayReticle = false;
-        camera.eyeOffset = true;
-        camera.allowPitchControls = false;
-        camera.rotationType = RotationType.Custom;
-        camera.rotation = new Direction(state.rideYaw, (float) Math.toRadians(-15), 0f);
-        camera.movementForceRotationType = MovementForceRotationType.Custom;
-        camera.movementForceRotation = new Direction(state.rideYaw, 0f, 0f);
-        camera.lookMultiplier = new org.joml.Vector2f(0f, 0f);
-        player.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, true, camera));
-        state.cameraLocked = true;
-    }
-
     private static boolean teleportPending(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access) {
-        PendingTeleport pending = access.getComponent(rider, PendingTeleport.getComponentType());
-        return access.getComponent(rider, Teleport.getComponentType()) != null || (pending != null && !pending.isEmpty());
+        // The target server API does not expose isEmpty(). The pending component itself
+        // represents an outstanding client acknowledgement.
+        return access.getComponent(rider, Teleport.getComponentType()) != null
+            || access.getComponent(rider, PendingTeleport.getComponentType()) != null;
     }
 
     /** Native collision sweep for the first 50 ms of a proposed launch. Ignore floor
@@ -176,6 +153,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (hasInput) state.wasdTiltActive = true;
         PogoTiltControl.Angles angles = PogoTiltControl.step(previous.pitch(), previous.roll(),
             frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
+        // Free native camera: aim WASD tilt relative to the current view, but do not
+        // force the camera or send yaw-only corrections while the keys are released.
+        state.rideYaw = hasInput ? head.getRotation().yaw() : actual.yaw();
         Rotation3f target = new Rotation3f(angles.pitch(), state.rideYaw, angles.roll());
         state.desiredBodyRotation = target;
 
@@ -183,7 +163,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         // Don't continually correct position on idle frames just because the client
         // locally changed its body orientation. Send a new rotation when the target changes.
         Rotation3f sent = state.lastSentTilt;
-        if (sent != null && !PogoTiltControl.differs(sent.pitch(), sent.yaw(), sent.roll(),
+        if (sent != null && !PogoTiltControl.differs(sent.pitch(), hasInput ? sent.yaw() : target.yaw(), sent.roll(),
             target.pitch(), target.yaw(), target.roll())) {
             if (state.rotationOnly) body.setRotation(target);
             return;
@@ -204,7 +184,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         } else {
             Rotation3f h = head.getRotation();
             Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target,
-                new Rotation3f(h.pitch(), state.rideYaw, h.roll()));
+                new Rotation3f(h.pitch(), h.yaw(), h.roll()));
             tilt.withoutVelocityReset();
             commands.addComponent(rider, Teleport.getComponentType(), tilt);
         }
@@ -375,10 +355,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         }
         if (!isController(original)
             && !h.setItemStackForSlot(slot, new ItemStack(INPUT_ITEM, 1), false).succeeded()) {
-            if (state.cameraLocked) {
-                player.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, false, null));
-                state.cameraLocked = false;
-            }
             restoreController(state, rider, access, player);
             return false;
         }
@@ -637,7 +613,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             commands.addComponent(pogo, type, marker);
             commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
             hideProp(marker, pogo, commands);
-            lockCamera(state, player);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
             message(player, "Attached. Left click or Ability1 to jump; /pogodetach to leave.");
