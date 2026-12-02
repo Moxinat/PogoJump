@@ -24,7 +24,7 @@ public final class PogoJumpTimingTest {
         a.groundChanged(false, ms(1390), true);
         eq(0, a.press(ms(1400), false)); // early input is temporarily buffered
         eq(12, a.nextForce());
-        a.expire(ms(1473)); // 72.25 ms buffer elapsed without landing
+        a.expire(ms(1545)); // 144.5 ms buffer elapsed without landing
         eq(8, a.nextForce());
         eq(450, a.windowMillis());
         a.groundChanged(true, ms(2200), true);
@@ -52,25 +52,25 @@ public final class PogoJumpTimingTest {
             c.groundChanged(true, ms(t), true);
         }
         eq(120, c.windowMillis());
-        eq(30, c.bufferMillis());
+        eq(60, c.bufferMillis());
         eq(68, c.nextForce());
         PogoJumpTiming d = new PogoJumpTiming();
         d.groundChanged(true, ms(0), true);
         eq(8, d.press(ms(1), true));
-        eq(85, d.bufferMillis());
+        eq(170, d.bufferMillis());
         d.groundChanged(false, ms(2), false);
-        eq(0, d.press(ms(915), false));
+        eq(0, d.press(ms(830), false));
         eq(10, d.groundChanged(true, ms(1000), true)); // exact buffer boundary
         eq(12, d.nextForce());
-        eq(72, d.bufferMillis());
+        eq(145, d.bufferMillis());
         d.groundChanged(false, ms(1001), false);
         eq(0, d.press(ms(1800), false));
         eq(0, d.press(ms(1860), false)); // cannot extend first press's buffer
-        eq(0, d.groundChanged(true, ms(1880), true));
+        eq(0, d.groundChanged(true, ms(1950), true));
         eq(8, d.nextForce());
-        eq(100, d.bufferMillis());
-        eq(8, d.press(ms(1881), true));
-        d.groundChanged(false, ms(1882), false);
+        eq(200, d.bufferMillis());
+        eq(8, d.press(ms(1951), true));
+        d.groundChanged(false, ms(1952), false);
         d.press(ms(2900), false);
         eq(0, d.groundChanged(true, ms(2950), false)); // no velocity/controller available
         eq(10, d.nextForce());
@@ -78,8 +78,8 @@ public final class PogoJumpTimingTest {
         PogoJumpTiming e = new PogoJumpTiming();
         e.groundChanged(false, ms(10), false);
         e.press(ms(20), false);
-        eq(8, e.groundChanged(true, ms(120), true)); // base jump can be buffered too
-        eq(0, e.groundChanged(true, ms(121), true)); // one launch only
+        eq(8, e.groundChanged(true, ms(220), true)); // base jump can be buffered too
+        eq(0, e.groundChanged(true, ms(221), true)); // one launch only
         eq(8, b.nextForce());
         System.out.println("PogoJumpTiming regression checks passed.");
     }
