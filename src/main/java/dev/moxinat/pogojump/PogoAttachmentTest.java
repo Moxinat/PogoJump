@@ -149,9 +149,17 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         Rotation3f actual = body.getRotation();
         Rotation3f previous = state.desiredBodyRotation != null
             ? state.desiredBodyRotation : new Rotation3f(0f, state.rideYaw, 0f);
-        boolean hasInput = PogoTiltControl.hasInput(frame.localX(), frame.localZ());
+        // A press and release may both arrive before the next world tick. Replay
+        // those completed, previously unconsumed direction segments before the held input.
+        boolean hasInput = !frame.pulses().isEmpty()
+            || PogoTiltControl.hasInput(frame.localX(), frame.localZ());
         if (hasInput) state.wasdTiltActive = true;
-        PogoTiltControl.Angles angles = PogoTiltControl.step(previous.pitch(), previous.roll(),
+        PogoTiltControl.Angles angles = new PogoTiltControl.Angles(previous.pitch(), previous.roll());
+        for (InputTrace.TiltPulse pulse : frame.pulses()) {
+            angles = PogoTiltControl.step(angles.pitch(), angles.roll(), pulse.x(), pulse.z(),
+                0f, pulse.grounded(), pulse.seconds());
+        }
+        angles = PogoTiltControl.step(angles.pitch(), angles.roll(),
             frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
         // Free native camera: aim WASD tilt relative to the current view, but do not
         // force the camera or send yaw-only corrections while the keys are released.
@@ -854,6 +862,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             double localZ;
             long directionAt;
             boolean directionKnown;
+            long directionStartedAt;
+            boolean directionConsumed;
+            boolean directionGrounded;
+            final ArrayList<TiltPulse> pulses = new ArrayList<>();
+            long diagnosticStart;
+            long diagnosticSamples;
+            long diagnosticGapSum;
+            long diagnosticMaxGap;
+            long diagnosticTaps;
             String lastDirectionReport = "";
             final ArrayList<Event> events = new ArrayList<>();
             int pendingPresses;
@@ -861,8 +878,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
 
         // Null type denotes a ground-state transition; otherwise this is a fresh press.
         record Event(InteractionType type, boolean onGround, long time) {}
+        record TiltPulse(double x, double z, boolean grounded, float seconds) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
-                     long capturedAt, double localX, double localZ) {}
+                     long capturedAt, double localX, double localZ, List<TiltPulse> pulses) {}
 
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
@@ -894,7 +912,25 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     && now - expected.directionAt <= 400_000_000L;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
                     expected.groundKnown && expected.onGround, now,
-                    freshDirection ? expected.localX : 0.0, freshDirection ? expected.localZ : 0.0);
+                    freshDirection ? expected.localX : 0.0, freshDirection ? expected.localZ : 0.0,
+                    List.copyOf(expected.pulses));
+                if (expected.groundKnown) {
+                    if (freshDirection && PogoTiltControl.hasInput(expected.localX, expected.localZ))
+                        expected.directionConsumed = true;
+                    expected.pulses.clear();
+                }
+                if (expected.diagnosticStart != 0 && now - expected.diagnosticStart >= 2_000_000_000L) {
+                    long count = expected.diagnosticSamples;
+                    double avgMs = count == 0 ? 0 : expected.diagnosticGapSum / (double) count / 1e6;
+                    System.out.printf(java.util.Locale.ROOT,
+                        "[PogoTilt] %s input samples=%d avgGap=%.1fms maxGap=%.1fms savedTaps=%d%n",
+                        id, count, avgMs, expected.diagnosticMaxGap / 1e6, expected.diagnosticTaps);
+                    expected.diagnosticStart = now;
+                    expected.diagnosticSamples = 0;
+                    expected.diagnosticGapSum = 0;
+                    expected.diagnosticMaxGap = 0;
+                    expected.diagnosticTaps = 0;
+                }
                 expected.events.clear();
                 expected.pendingPresses = 0;
                 return frame;
@@ -946,17 +982,46 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                     if (data == null || data.operationCounter != 0
                                         || data.movementDirection == null) continue;
                                     var direction = data.movementDirection;
-                                    sample.localX = switch (direction) {
+                                    double x = switch (direction) {
                                         case Left, ForwardLeft, BackLeft -> -1.0;
                                         case Right, ForwardRight, BackRight -> 1.0;
                                         default -> 0.0;
                                     };
-                                    sample.localZ = switch (direction) {
+                                    double z = switch (direction) {
                                         case Forward, ForwardLeft, ForwardRight -> -1.0;
                                         case Back, BackLeft, BackRight -> 1.0;
                                         default -> 0.0;
                                     };
-                                    sample.directionAt = System.nanoTime();
+                                    long now = System.nanoTime();
+                                    if (sample.diagnosticStart == 0) sample.diagnosticStart = now;
+                                    if (sample.directionKnown) {
+                                        long gap = Math.max(0, now - sample.directionAt);
+                                        sample.diagnosticSamples++;
+                                        sample.diagnosticGapSum += gap;
+                                        sample.diagnosticMaxGap = Math.max(sample.diagnosticMaxGap, gap);
+                                    }
+                                    if (!sample.directionKnown || x != sample.localX || z != sample.localZ) {
+                                        if (sample.directionKnown && !sample.directionConsumed
+                                            && PogoTiltControl.hasInput(sample.localX, sample.localZ)
+                                            && sample.pulses.size() < 32) {
+                                            // Preserve a quick tap even when network batching gives
+                                            // press and release effectively identical timestamps.
+                                            float duration = (float) Math.max(1.0 / 60.0,
+                                                Math.min(0.1, (now - sample.directionStartedAt) / 1e9));
+                                            sample.pulses.add(new TiltPulse(sample.localX, sample.localZ,
+                                                sample.directionGrounded, duration));
+                                            sample.diagnosticTaps++;
+                                            System.out.printf(java.util.Locale.ROOT,
+                                                "[PogoTilt] %s preserved short input %s (%.1fms)%n",
+                                                player.getUuid(), sample.lastDirectionReport, duration * 1000);
+                                        }
+                                        sample.directionStartedAt = now;
+                                        sample.directionConsumed = false;
+                                        sample.directionGrounded = sample.onGround;
+                                        sample.localX = x;
+                                        sample.localZ = z;
+                                    }
+                                    sample.directionAt = now;
                                     sample.directionKnown = true;
                                     String report = direction.name();
                                     if (!report.equals(sample.lastDirectionReport)) {
