@@ -1,6 +1,7 @@
 package dev.moxinat.pogojump;
 
 import dev.moxinat.pogojump.input.PogoInputComponent;
+import dev.moxinat.pogojump.input.PogoPacketDebug;
 import dev.moxinat.pogojump.input.PogoInputSystem;
 import dev.moxinat.pogojump.input.PogoPacketInput;
 import dev.moxinat.pogojump.jump.PogoJumpSystem;
@@ -13,6 +14,8 @@ import javax.annotation.Nonnull;
 public final class PogoJumpPlugin extends JavaPlugin {
     private final PogoPacketInput packetInput = new PogoPacketInput();
     private PacketFilter inboundFilter;
+    private final PogoPacketDebug packetDebug = new PogoPacketDebug();
+    private PacketFilter debugFilter;
 
     public PogoJumpPlugin(@Nonnull JavaPluginInit init) {
         super(init);
@@ -25,6 +28,8 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new PogoInputSystem(inputType, packetInput));
         getEntityStoreRegistry().registerSystem(new PogoJumpSystem(inputType));
         inboundFilter = PacketAdapters.registerInbound(packetInput);
+        debugFilter = PacketAdapters.registerInbound(packetDebug);
+        getCommandRegistry().registerCommand(new PogoPacketDebug.ToggleCommand(packetDebug));
     }
 
     @Override
@@ -33,6 +38,11 @@ public final class PogoJumpPlugin extends JavaPlugin {
             PacketAdapters.deregisterInbound(inboundFilter);
             inboundFilter = null;
         }
+        if (debugFilter != null) {
+            PacketAdapters.deregisterInbound(debugFilter);
+            debugFilter = null;
+        }
+        packetDebug.clear();
         packetInput.clear();
     }
 }
