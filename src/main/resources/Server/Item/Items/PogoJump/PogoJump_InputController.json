@@ -1,0 +1,41 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.PogoJump_InputController.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
+  "Model": "Items/PogoJump/PogoStick_InputHidden.blockymodel",
+  "Texture": "Items/PogoJump/PogoStickTexture_v2.png",
+  "PlayerAnimationsId": "Item",
+  "Quality": "Common",
+  "MaxStack": 1,
+  "Categories": [
+    "Items.Tools"
+  ],
+  "DropOnDeath": false,
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "Simple",
+          "RunTime": 0.05
+        }
+      ]
+    },
+    "Ability1": {
+      "Interactions": [
+        {
+          "Type": "Simple",
+          "RunTime": 0.05
+        }
+      ]
+    },
+    "Held": {
+      "Interactions": [
+        {
+          "Type": "MovementCondition",
+          "RunTime": 0
+        }
+      ]
+    }
+  }
+}
