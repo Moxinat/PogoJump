@@ -5,10 +5,11 @@ final class PogoJumpTiming {
     static final double BASE_FORCE = 12.0;
     static final double FORCE_INCREMENT = 2.0;
     static final double BASE_WINDOW_MS = 250.0;
-    static final double WINDOW_MULTIPLIER = 0.85;
-    static final double MIN_WINDOW_MS = 60.0;
+    static final double WINDOW_MULTIPLIER = 0.70;
+    static final double MIN_WINDOW_MS = 30.0;
     static final double BASE_BUFFER_MS = 400.0;
     static final double MIN_BUFFER_MS = 120.0;
+    static final double BUFFER_MULTIPLIER = 0.95;
     // Recovery only: don't allow a failed velocity instruction to lock the pogo forever.
     private static final long TAKEOFF_TIMEOUT_NANOS = 750_000_000L;
 
@@ -91,7 +92,7 @@ final class PogoJumpTiming {
         double force = nextForce;
         nextForce += FORCE_INCREMENT;
         windowMs = Math.max(MIN_WINDOW_MS, windowMs * WINDOW_MULTIPLIER);
-        bufferMs = Math.max(MIN_BUFFER_MS, bufferMs * WINDOW_MULTIPLIER);
+        bufferMs = Math.max(MIN_BUFFER_MS, bufferMs * BUFFER_MULTIPLIER);
         buffered = false;
         windowOpen = false;
         awaitingTakeoff = true;
