@@ -59,6 +59,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private Ref<EntityStore> other;
     private UUID riderId;
     private boolean playerSide;
+    // Only the pogo-side marker owns the active jump series.
+    private PogoJumpTiming jumpTiming;
+    private InputTrace.Sample inputSession;
     private MovementSettings saved;
     private Box originalBox;
     private ModelComponent lastClientModel;
@@ -126,9 +129,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         state.modelSent = false;
     }
     private static final String INPUT_ITEM = "PogoJump_InputController";
-    private static final double TEST_JUMP_SPEED = 20;
-    private static final long LAUNCH_GUARD_NANOS = 300_000_000L;
-    private long lastLaunchNanos;
     private byte previousSlot = -1;
     private byte controllerSlot = -1;
     private short backupSlot = -1;
@@ -274,6 +274,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         movement.update(rider.getPacketHandler());
     }
 
+    private static void logReset(PogoAttachmentTest state, String reason) {
+        System.out.println("[PogoJump] " + state.riderId + " reset: " + reason
+            + "; next=" + PogoJumpTiming.BASE_FORCE);
+    }
+
     private static void message(PlayerRef player, String text) {
         player.sendMessage(Message.raw("[PogoAttach] " + text));
     }
@@ -290,7 +295,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
             message(player, "Detached; controller removed, inventory and movement restoration requested.");
         }
-        trace.deactivate(state.riderId);
+        trace.deactivate(state.riderId, state.inputSession);
     }
 
     public static final class UseSystem extends EntityEventSystem<EntityStore, UseEntityEvent.Pre> {
@@ -366,11 +371,13 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             PogoAttachmentTest marker = new PogoAttachmentTest();
             marker.other = rider;
             marker.riderId = player.getUuid();
+            marker.jumpTiming = new PogoJumpTiming();
+            state.inputSession = trace.activate(player.getUuid(), state.controllerSlot);
+            marker.inputSession = state.inputSession;
             commands.addComponent(rider, type, state);
             commands.addComponent(pogo, type, marker);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
-            trace.activate(player.getUuid(), state.controllerSlot);
             message(player, "Attached. Left click or Ability1 to jump; /pogodetach to leave.");
         }
     }
@@ -402,7 +409,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 && reciprocal.playerSide != state.playerSide;
             if (!linked) {
                 if (state.playerSide) detach(self, state, type, trace, commands);
-                else trace.deactivate(state.riderId);
+                else trace.deactivate(state.riderId, state.inputSession);
                 commands.removeComponent(self, type);
                 return;
             }
@@ -442,28 +449,33 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (lock(movement.getSettings())) movement.update(player.getPacketHandler());
             sendClientHitbox(state, self, commands, player);
 
-            List<InputTrace.Press> presses = trace.drainPresses(state.riderId);
-            if (!presses.isEmpty()) {
+            // The input queue is ordered by packet arrival, including ground transitions.
+            // Use the pogo marker, not a global/player-wide jump force.
+            PogoJumpTiming timing = reciprocal.jumpTiming;
+            InputTrace.Frame frame = trace.drainEvents(state.riderId, state.inputSession);
+            if (timing != null && frame != null) {
                 ItemStack held = InventoryComponent.getItemInHand(commands, self);
-                boolean controllerHeld = !ItemStack.isEmpty(held) && INPUT_ITEM.equals(held.getItemId());
-                for (InputTrace.Press press : presses) {
-                    if (!controllerHeld) {
-                        System.out.println("[PogoAttach] " + press.type() + ": ignored, test controller not held.");
+                boolean controllerHeld = isController(held);
+                Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
+                for (InputTrace.Event input : frame.events()) {
+                    if (timing.expire(input.time())) logReset(state, "ground window or takeoff timeout");
+                    if (input.type() == null) {
+                        timing.groundChanged(input.onGround(), input.time());
                         continue;
                     }
-                    System.out.println("[PogoAttach] " + press.type() + " received; ground="
-                        + (press.groundKnown() ? Boolean.toString(press.onGround()) : "unknown"));
-                    long now = System.nanoTime();
-                    if (!press.groundKnown() || !press.onGround() || !trace.isGrounded(state.riderId)
-                        || now - press.time() > 250_000_000L
-                        || (state.lastLaunchNanos != 0 && now - state.lastLaunchNanos < LAUNCH_GUARD_NANOS)) continue;
-                    Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
-                    if (velocity != null) {
-                        velocity.addInstruction(new Vector3d(0, TEST_JUMP_SPEED, 0), new VelocityConfig(), ChangeVelocityType.Set);
-                        state.lastLaunchNanos = now;
-                        System.out.println("[PogoAttach] Test launch from " + press.type());
+                    if (!controllerHeld) continue;
+                    double before = timing.nextForce();
+                    double launch = timing.press(input.time(), frame.grounded() && velocity != null);
+                    if (launch > 0) {
+                        velocity.addInstruction(new Vector3d(0, launch, 0), new VelocityConfig(), ChangeVelocityType.Set);
+                        System.out.println("[PogoJump] " + state.riderId + " " + input.type()
+                            + " launch=" + launch + " next=" + timing.nextForce()
+                            + " window=" + timing.windowMillis() + "ms");
+                    } else if (timing.nextForce() < before) {
+                        logReset(state, "early press");
                     }
                 }
+                if (timing.expire(frame.capturedAt())) logReset(state, "ground window or takeoff timeout");
             }
             Rotation3f current = body.getRotation();
             Rotation3f desired = state.desiredBodyRotation;
@@ -519,7 +531,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         }
     }
 
-    /** Read-only packet diagnostics. No native extra jumps or velocity correction. */
+    /** Per-rider input bridge: packet thread records events, world thread owns jump state. */
     public static final class InputTrace implements PlayerPacketFilter {
         private final ConcurrentHashMap<UUID, Sample> states = new ConcurrentHashMap<>();
 
@@ -530,12 +542,19 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample(byte lockedSlot) { this.lockedSlot = lockedSlot; }
             boolean groundKnown;
             boolean onGround;
-            final ArrayList<Press> presses = new ArrayList<>();
+            final ArrayList<Event> events = new ArrayList<>();
+            int pendingPresses;
         }
 
-        record Press(InteractionType type, boolean groundKnown, boolean onGround, long time) {}
+        // Null type denotes a ground-state transition; otherwise this is a fresh press.
+        record Event(InteractionType type, boolean onGround, long time) {}
+        record Frame(List<Event> events, boolean grounded, long capturedAt) {}
 
-        void activate(UUID id, byte slot) { states.put(id, new Sample(slot)); }
+        Sample activate(UUID id, byte slot) {
+            Sample sample = new Sample(slot);
+            states.put(id, sample);
+            return sample;
+        }
 
         boolean consumeSlotResync(UUID id) {
             Sample sample = states.get(id);
@@ -546,23 +565,20 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 return result;
             }
         }
-        void deactivate(UUID id) { if (id != null) states.remove(id); }
+        void deactivate(UUID id, Sample expected) {
+            if (id != null && expected != null) states.remove(id, expected);
+        }
         public void clear() { states.clear(); }
 
-        List<Press> drainPresses(UUID id) {
-            Sample sample = states.get(id);
-            if (sample == null) return List.of();
-            synchronized (sample) {
-                List<Press> result = List.copyOf(sample.presses);
-                sample.presses.clear();
-                return result;
+        Frame drainEvents(UUID id, Sample expected) {
+            if (id == null || expected == null || states.get(id) != expected) return null;
+            synchronized (expected) {
+                Frame frame = new Frame(List.copyOf(expected.events),
+                    expected.groundKnown && expected.onGround, System.nanoTime());
+                expected.events.clear();
+                expected.pendingPresses = 0;
+                return frame;
             }
-        }
-
-        boolean isGrounded(UUID id) {
-            Sample sample = states.get(id);
-            if (sample == null) return false;
-            synchronized (sample) { return sample.groundKnown && sample.onGround; }
         }
 
         @Override public boolean test(@Nonnull PlayerRef player, @Nonnull Packet packet) {
@@ -592,6 +608,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                             System.out.println("[PogoAttach] ClientMovement " + value);
                             sample.description = value;
                         }
+                        if (!sample.groundKnown || sample.onGround != s.onGround) {
+                            sample.events.add(new Event(null, s.onGround, System.nanoTime()));
+                        }
                         sample.groundKnown = true;
                         sample.onGround = s.onGround;
                     }
@@ -601,9 +620,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         System.out.println("[PogoAttach] Interaction " + update.interactionType);
                         if ((update.interactionType == InteractionType.Primary
                             || update.interactionType == InteractionType.Ability1)
-                            && sample.presses.size() < 32) {
-                            sample.presses.add(new Press(update.interactionType, sample.groundKnown,
+                            && sample.pendingPresses < 32) {
+                            sample.events.add(new Event(update.interactionType,
                                 sample.onGround, System.nanoTime()));
+                            sample.pendingPresses++;
                         }
                     }
                 }
