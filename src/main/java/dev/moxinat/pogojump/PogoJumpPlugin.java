@@ -24,6 +24,7 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(new PogoAttachmentTest.DetachCommand(type, inputTrace));
         getCommandRegistry().registerCommand(new PogoAttachmentTest.LaunchCommand(type));
         inputFilter = PacketAdapters.registerInbound(inputTrace);
+        System.out.println("[PogoTilt] WASD input diagnostics build 1: inbound filter registered");
         var tiltType = getEntityStoreRegistry().registerComponent(
             PogoTiltTest.class, PogoTiltTest::new);
         getEntityStoreRegistry().registerSystem(new PogoTiltTest.TickSystem(tiltType, type));

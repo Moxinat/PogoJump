@@ -643,6 +643,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             double wishZ;
             long wishAt;
             String wishDescription = "";
+            long packets, movementPackets, missingWish, zeroWish, activeWish;
+            long nextDiagnosticAt;
+            int diagnosticReports;
+            final java.util.Set<String> packetKinds = new java.util.LinkedHashSet<>();
             final ArrayList<Event> events = new ArrayList<>();
             int pendingPresses;
         }
@@ -655,6 +659,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
             states.put(id, sample);
+            System.out.println("[PogoTilt] Input session activated for " + id);
             return sample;
         }
 
@@ -676,6 +681,18 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (id == null || expected == null || states.get(id) != expected) return null;
             synchronized (expected) {
                 long now = System.nanoTime();
+                // Report even if no inbound packet has reached this session.
+                // Limit periodic diagnostics to the first ~20 seconds of each ride.
+                if (expected.diagnosticReports < 10
+                    && (expected.diagnosticReports == 0 || now - expected.nextDiagnosticAt >= 0)) {
+                    expected.diagnosticReports++;
+                    expected.nextDiagnosticAt = now + 2_000_000_000L;
+                    System.out.println("[PogoTilt] " + id + " packets=" + expected.packets
+                        + " ClientMovement=" + expected.movementPackets
+                        + " wishMissing=" + expected.missingWish
+                        + " wishZero=" + expected.zeroWish + " wishActive=" + expected.activeWish
+                        + " kinds=" + expected.packetKinds + " ground=" + expected.description);
+                }
                 boolean freshWish = expected.wishAt != 0 && now - expected.wishAt <= 250_000_000L;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
                     expected.groundKnown && expected.onGround, now,
@@ -690,6 +707,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample sample = states.get(player.getUuid());
             if (sample == null) return false;
             synchronized (sample) {
+                sample.packets++;
+                if (sample.packetKinds.size() < 20) sample.packetKinds.add(packet.getClass().getSimpleName());
                 // Refuse slot changes server-side and correct the client's predicted selection
                 // on the next world tick. Also protect the temporary item from inventory moves.
                 if (packet instanceof SetActiveSlot slot) {
@@ -705,6 +724,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     return true;
                 }
                 if (packet instanceof ClientMovement movement) {
+                    sample.movementPackets++;
                     // This is the client's attempted movement, not its position/velocity.
                     var wish = movement.wishMovement;
                     sample.wishX = wish != null && Double.isFinite(wish.x) ? wish.x : 0.0;
@@ -712,6 +732,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     sample.wishAt = System.nanoTime();
                     String wishDescription = wish == null ? "missing"
                         : !PogoTiltControl.hasInput(sample.wishX, sample.wishZ) ? "zero" : "active";
+                    switch (wishDescription) {
+                        case "missing" -> sample.missingWish++;
+                        case "zero" -> sample.zeroWish++;
+                        default -> sample.activeWish++;
+                    }
                     if (!wishDescription.equals(sample.wishDescription)) {
                         sample.wishDescription = wishDescription;
                         System.out.println("[PogoTilt] " + player.getUuid() + " wishMovement="
