@@ -9,7 +9,9 @@ import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.math.shape.Box;
-import com.hypixel.hytale.protocol.ItemArmorSlot;
+import com.hypixel.hytale.protocol.PlayerSkinUpdate;
+import com.hypixel.hytale.protocol.PlayerSkin;
+import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
@@ -47,6 +49,8 @@ import javax.annotation.Nonnull;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.ArrayList;
+import java.util.List;
 
 /** PoC: the player remains unmounted; a separate pogo NPC follows the player's body. */
 public final class PogoAttachmentTest implements Component<EntityStore> {
@@ -66,7 +70,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                              ComponentAccessor<EntityStore> access, PlayerRef player) {
         ModelComponent model = access.getComponent(ref, ModelComponent.getComponentType());
         NetworkId id = access.getComponent(ref, NetworkId.getComponentType());
-        if (model == null || model.getModel() == null || id == null) return false;
+        PlayerSkinComponent skin = access.getComponent(ref, PlayerSkinComponent.getComponentType());
+        if (model == null || model.getModel() == null || id == null || skin == null || skin.getPlayerSkin() == null) return false;
         if (state.modelSent && state.lastClientModel == model) return true;
         com.hypixel.hytale.protocol.Model original = model.getModel().toPacket().clone();
         if (original.hitbox == null) return false;
@@ -76,17 +81,19 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         extended.hitbox.minY -= (float) FOOT_OFFSET;
         state.originalClientModel = original;
         state.lastClientModel = model;
-        sendModel(player, id.getId(), extended);
+        sendModel(player, id.getId(), extended, skin.getPlayerSkin());
         state.modelSent = true;
         System.out.println("[PogoAttach] Owner ModelUpdate: hitbox.minY "
             + original.hitbox.minY + " -> " + extended.hitbox.minY);
         return true;
     }
 
-    private static void sendModel(PlayerRef player, int networkId, com.hypixel.hytale.protocol.Model model) {
-        // This PoC assumes normal player entity scale (1). The model's intrinsic scale is unchanged.
-        EntityUpdate update = new EntityUpdate(networkId, new ComponentUpdateType[0],
-            new ComponentUpdate[] { new ModelUpdate(model, 1f) });
+    private static void sendModel(PlayerRef player, int networkId, com.hypixel.hytale.protocol.Model model, PlayerSkin skin) {
+        // Preserve the model hitbox while also restoring the separate cosmetic skin.
+        ComponentUpdate[] components = skin == null
+            ? new ComponentUpdate[] { new ModelUpdate(model, 1f) }
+            : new ComponentUpdate[] { new ModelUpdate(model, 1f), new PlayerSkinUpdate(skin) };
+        EntityUpdate update = new EntityUpdate(networkId, new ComponentUpdateType[0], components);
         player.getPacketHandler().writeNoCache(new EntityUpdates(new int[0], new EntityUpdate[] { update }));
     }
 
@@ -98,87 +105,16 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (id != null) {
             com.hypixel.hytale.protocol.Model original = current != null && current.getModel() != null
                 ? current.getModel().toPacket().clone() : state.originalClientModel;
-            sendModel(player, id.getId(), original);
+            PlayerSkinComponent skin = access.getComponent(ref, PlayerSkinComponent.getComponentType());
+            sendModel(player, id.getId(), original, skin == null ? null : skin.getPlayerSkin());
             System.out.println("[PogoAttach] Owner ModelUpdate: original hitbox restored.");
         }
         state.modelSent = false;
     }
-    private ItemStack originalLegs;
-    private short reservedSlot = -1;
-    private static final String JUMP_ARMOR = "PogoJump_InputArmor";
-    private static final short LEGS = (short) ItemArmorSlot.Legs.getValue();
-
-    private static boolean isInputArmor(ItemStack stack) {
-        return !ItemStack.isEmpty(stack) && JUMP_ARMOR.equals(stack.getItemId());
-    }
-
-    private static boolean equip(PogoAttachmentTest state, Ref<EntityStore> rider,
-                                 ComponentAccessor<EntityStore> access, PlayerRef player) {
-        var armor = access.getComponent(rider, InventoryComponent.Armor.getComponentType());
-        var storage = access.getComponent(rider, InventoryComponent.Storage.getComponentType());
-        if (armor == null || storage == null) {
-            message(player, "Missing armor or storage inventory.");
-            return false;
-        }
-        var a = armor.getInventory();
-        var s = storage.getInventory();
-        ItemStack original = a.getItemStack(LEGS);
-        if (isInputArmor(original)) {
-            message(player, "Temporary armor already equipped. Remove it before attaching again.");
-            return false;
-        }
-        state.originalLegs = ItemStack.isEmpty(original) ? ItemStack.EMPTY : original;
-        // Keep real equipment in the persistent inventory, not only in transient ECS state.
-        if (!ItemStack.isEmpty(original)) {
-            for (short i = 0; i < s.getCapacity(); i++) {
-                if (ItemStack.isEmpty(s.getItemStack(i))) {
-                    state.reservedSlot = i;
-                    break;
-                }
-            }
-            if (state.reservedSlot < 0) {
-                message(player, "Need one free inventory slot to keep your original leg armor safe.");
-                return false;
-            }
-            // Remove first; restore immediately if storing fails.
-            if (!a.setItemStackForSlot(LEGS, ItemStack.EMPTY, false).succeeded()) return false;
-            if (!s.setItemStackForSlot(state.reservedSlot, original, false).succeeded()) {
-                a.setItemStackForSlot(LEGS, original, false);
-                return false;
-            }
-        }
-        if (!a.setItemStackForSlot(LEGS, new ItemStack(JUMP_ARMOR, 1), false).succeeded()) {
-            restoreArmor(state, rider, access, player);
-            return false;
-        }
-        return true;
-    }
-
-    private static void restoreArmor(PogoAttachmentTest state, Ref<EntityStore> rider,
-                                     ComponentAccessor<EntityStore> access, PlayerRef player) {
-        var armor = access.getComponent(rider, InventoryComponent.Armor.getComponentType());
-        var storage = access.getComponent(rider, InventoryComponent.Storage.getComponentType());
-        if (armor == null) return;
-        var a = armor.getInventory();
-        ItemStack current = a.getItemStack(LEGS);
-        if (isInputArmor(current)) {
-            if (!a.setItemStackForSlot(LEGS, ItemStack.EMPTY, false).succeeded()) return;
-        } else if (!ItemStack.isEmpty(current)) {
-            message(player, "Leg slot changed; original armor remains in inventory.");
-            return;
-        }
-        if (state.reservedSlot < 0 || storage == null) return;
-        var s = storage.getInventory();
-        ItemStack saved = s.getItemStack(state.reservedSlot);
-        if (ItemStack.isEmpty(saved) || !saved.equals(state.originalLegs)) {
-            message(player, "Stored armor moved; not overwriting any inventory slots.");
-            return;
-        }
-        if (!s.setItemStackForSlot(state.reservedSlot, ItemStack.EMPTY, false).succeeded()) return;
-        if (!a.setItemStackForSlot(LEGS, saved, false).succeeded()) {
-            s.setItemStackForSlot(state.reservedSlot, saved, false);
-        }
-    }
+    private static final String INPUT_ITEM = "PogoJump_InputController";
+    private static final double TEST_JUMP_SPEED = 20;
+    private static final long LAUNCH_GUARD_NANOS = 300_000_000L;
+    private long lastLaunchNanos;
 
     private static void extendBox(BoundingBox bounding, Box original) {
         Box current = bounding.getBoundingBox();
@@ -229,11 +165,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (state == null || !state.playerSide) return;
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) {
-            restoreArmor(state, rider, access, player);
             restoreBox(state, rider, access);
             restoreClientHitbox(state, rider, access, player);
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
-            message(player, "Detached; armor, hitbox and movement restoration requested.");
+            message(player, "Detached; model, skin, hitbox and movement restoration requested.");
         }
         trace.deactivate(state.riderId);
     }
@@ -295,10 +230,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 return;
             }
             state.originalBox = bounding.getBoundingBox().clone();
-            if (!equip(state, rider, commands, player)) {
-                message(player, "Could not equip temporary jump armor.");
-                return;
-            }
             extendBox(bounding, state.originalBox);
             Rotation3f b = body.getRotation();
             Rotation3f h = head.getRotation();
@@ -315,7 +246,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
             trace.activate(player.getUuid());
-            message(player, "Attached. Testing local model hitbox and extra-jump cancellation. /pogolaunch to test; /pogodetach to leave.");
+            message(player, "Attached. Hold PogoJump_InputController. Left click or Ability1 to jump; /pogodetach to leave.");
         }
     }
 
@@ -360,9 +291,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 commands.removeComponent(other, type);
                 return;
             }
-            var armor = chunk.getComponent(index, InventoryComponent.Armor.getComponentType());
             BoundingBox bounding = chunk.getComponent(index, BoundingBox.getComponentType());
-            if (armor == null || !isInputArmor(armor.getInventory().getItemStack(LEGS)) || bounding == null) {
+            if (bounding == null) {
                 detach(self, state, type, trace, commands);
                 commands.removeComponent(self, type);
                 commands.removeComponent(other, type);
@@ -372,14 +302,27 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (lock(movement.getSettings())) movement.update(player.getPacketHandler());
             sendClientHitbox(state, self, commands, player);
 
-            InputTrace.Correction correction = trace.consumeCorrection(state.riderId);
-            if (correction != null) {
-                Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
-                if (velocity != null) {
-                    velocity.addInstruction(new Vector3d(correction.before()), new VelocityConfig(), ChangeVelocityType.Set);
-                    System.out.println("[PogoAttach] ExtraJump " + correction.jumpCount()
-                        + ": restore velocity " + correction.before() + " (reported at jump: "
-                        + correction.atJump() + ")");
+            List<InputTrace.Press> presses = trace.drainPresses(state.riderId);
+            if (!presses.isEmpty()) {
+                ItemStack held = InventoryComponent.getItemInHand(commands, self);
+                boolean controllerHeld = !ItemStack.isEmpty(held) && INPUT_ITEM.equals(held.getItemId());
+                for (InputTrace.Press press : presses) {
+                    if (!controllerHeld) {
+                        System.out.println("[PogoAttach] " + press.type() + ": ignored, test controller not held.");
+                        continue;
+                    }
+                    System.out.println("[PogoAttach] " + press.type() + " received; ground="
+                        + (press.groundKnown() ? Boolean.toString(press.onGround()) : "unknown"));
+                    long now = System.nanoTime();
+                    if (!press.groundKnown() || !press.onGround() || !trace.isGrounded(state.riderId)
+                        || now - press.time() > 250_000_000L
+                        || (state.lastLaunchNanos != 0 && now - state.lastLaunchNanos < LAUNCH_GUARD_NANOS)) continue;
+                    Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
+                    if (velocity != null) {
+                        velocity.addInstruction(new Vector3d(0, TEST_JUMP_SPEED, 0), new VelocityConfig(), ChangeVelocityType.Set);
+                        state.lastLaunchNanos = now;
+                        System.out.println("[PogoAttach] Test launch from " + press.type());
+                    }
                 }
             }
             Rotation3f r = body.getRotation();
@@ -427,91 +370,70 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Velocity velocity = store.getComponent(ref, Velocity.getComponentType());
             if (velocity == null) { message(player, "Missing Velocity component."); return; }
             velocity.addInstruction(new Vector3d(0, 20, 0), new VelocityConfig(), ChangeVelocityType.Set);
-            message(player, "Requested upward player velocity 20. Press Space in the air.");
+            message(player, "Requested upward player velocity 20. Test Primary/Ability1 in the air.");
         }
     }
 
-    /** Observes packets on the network thread; all velocity instructions execute on the world thread. */
+    /** Read-only packet diagnostics. No native extra jumps or velocity correction. */
     public static final class InputTrace implements PlayerPacketFilter {
-        private static final long MAX_SAMPLE_AGE = 250_000_000L;
         private final ConcurrentHashMap<UUID, Sample> states = new ConcurrentHashMap<>();
 
         private static final class Sample {
             String description = "";
             boolean groundKnown;
             boolean onGround;
-            int extraJumps;
-            Vector3d lastVelocity;
-            long lastVelocityTime;
-            Correction pending;
+            final ArrayList<Press> presses = new ArrayList<>();
         }
 
-        record Correction(int jumpCount, Vector3d before, Vector3d atJump, long time) {}
+        record Press(InteractionType type, boolean groundKnown, boolean onGround, long time) {}
 
         void activate(UUID id) { states.put(id, new Sample()); }
         void deactivate(UUID id) { if (id != null) states.remove(id); }
         public void clear() { states.clear(); }
 
-        Correction consumeCorrection(UUID id) {
+        List<Press> drainPresses(UUID id) {
             Sample sample = states.get(id);
-            if (sample == null) return null;
+            if (sample == null) return List.of();
             synchronized (sample) {
-                Correction correction = sample.pending;
-                sample.pending = null;
-                if (correction == null || sample.onGround
-                    || System.nanoTime() - correction.time() > MAX_SAMPLE_AGE) return null;
-                return correction;
+                List<Press> result = List.copyOf(sample.presses);
+                sample.presses.clear();
+                return result;
             }
         }
 
-        @Override public boolean test(@Nonnull PlayerRef player, @Nonnull Packet packet) {
-            UUID id = player.getUuid();
+        boolean isGrounded(UUID id) {
             Sample sample = states.get(id);
             if (sample == null) return false;
-            // Keep the temporary equipment in its slot during this isolated test.
-            if (packet.getClass().getPackageName().equals("com.hypixel.hytale.protocol.packets.inventory")
-                && !packet.getClass().getSimpleName().equals("SetActiveSlot")) return true;
-            if (packet instanceof ClientMovement movement) {
-                long now = System.nanoTime();
-                Vector3d current = movement.velocity == null ? null
-                    : new Vector3d(movement.velocity.x, movement.velocity.y, movement.velocity.z);
-                if (current != null && !current.isFinite()) current = null;
-                synchronized (sample) {
+            synchronized (sample) { return sample.groundKnown && sample.onGround; }
+        }
+
+        @Override public boolean test(@Nonnull PlayerRef player, @Nonnull Packet packet) {
+            Sample sample = states.get(player.getUuid());
+            if (sample == null) return false;
+            synchronized (sample) {
+                if (packet instanceof ClientMovement movement) {
                     MovementStates s = movement.movementStates;
                     if (s != null) {
                         String value = "ground=" + s.onGround + " jumping=" + s.jumping
-                            + " falling=" + s.falling + " extraJumpsUsed=" + s.extraJumpsUsed;
+                            + " falling=" + s.falling;
                         if (!sample.description.equals(value)) {
                             System.out.println("[PogoAttach] ClientMovement " + value);
                             sample.description = value;
                         }
-                        int count = s.extraJumpsUsed;
-                        if (sample.groundKnown && !sample.onGround && !s.onGround
-                            && count > sample.extraJumps) {
-                            if (sample.lastVelocity != null && now - sample.lastVelocityTime <= MAX_SAMPLE_AGE) {
-                                // Capture the previous packet's velocity before storing the current one.
-                                sample.pending = new Correction(count, new Vector3d(sample.lastVelocity), current, now);
-                            } else {
-                                System.out.println("[PogoAttach] ExtraJump " + count + ": no recent pre-jump velocity sample.");
-                            }
-                        }
-                        if (s.onGround) {
-                            sample.pending = null;
-                            sample.lastVelocity = null;
-                        }
                         sample.groundKnown = true;
                         sample.onGround = s.onGround;
-                        sample.extraJumps = count;
                     }
-                    if (current != null && sample.groundKnown && !sample.onGround) {
-                        sample.lastVelocity = current;
-                        sample.lastVelocityTime = now;
-                    }
-                }
-            } else if (packet instanceof SyncInteractionChains chains && chains.updates != null) {
-                for (var update : chains.updates) {
-                    if (update != null && update.initial)
+                } else if (packet instanceof SyncInteractionChains chains && chains.updates != null) {
+                    for (var update : chains.updates) {
+                        if (update == null || !update.initial) continue;
                         System.out.println("[PogoAttach] Interaction " + update.interactionType);
+                        if ((update.interactionType == InteractionType.Primary
+                            || update.interactionType == InteractionType.Ability1)
+                            && sample.presses.size() < 32) {
+                            sample.presses.add(new Press(update.interactionType, sample.groundKnown,
+                                sample.onGround, System.nanoTime()));
+                        }
+                    }
                 }
             }
             return false;

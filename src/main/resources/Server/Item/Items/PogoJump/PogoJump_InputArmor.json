@@ -7,9 +7,6 @@
   "MaxStack": 1,
   "DropOnDeath": false,
   "Armor": {
-    "ArmorSlot": "Legs",
-    "MovementSettings": {
-      "ExtraJumpCount": 100
-    }
+    "ArmorSlot": "Legs"
   }
 }
