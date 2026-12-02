@@ -646,6 +646,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             long packets, movementPackets, missingWish, zeroWish, activeWish;
             long nextDiagnosticAt;
             int diagnosticReports;
+            long heldUpdates, secondaryUpdates, directionSamples;
+            String lastDirectionReport = "";
             final java.util.Set<String> packetKinds = new java.util.LinkedHashSet<>();
             final ArrayList<Event> events = new ArrayList<>();
             int pendingPresses;
@@ -691,6 +693,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         + " ClientMovement=" + expected.movementPackets
                         + " wishMissing=" + expected.missingWish
                         + " wishZero=" + expected.zeroWish + " wishActive=" + expected.activeWish
+                        + " heldUpdates=" + expected.heldUpdates
+                        + " secondaryUpdates=" + expected.secondaryUpdates
+                        + " directionSamples=" + expected.directionSamples
                         + " kinds=" + expected.packetKinds + " ground=" + expected.description);
                 }
                 boolean freshWish = expected.wishAt != 0 && now - expected.wishAt <= 250_000_000L;
@@ -758,7 +763,27 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     }
                 } else if (packet instanceof SyncInteractionChains chains && chains.updates != null) {
                     for (var update : chains.updates) {
-                        if (update == null || !update.initial) continue;
+                        if (update == null) continue;
+                        if (update.interactionType == InteractionType.Held
+                            || update.interactionType == InteractionType.Secondary) {
+                            if (update.interactionType == InteractionType.Held) sample.heldUpdates++;
+                            else sample.secondaryUpdates++;
+                            // Inspect both initial and later sync updates. MovementCondition
+                            // explicitly asks the client to supply its movement direction.
+                            if (update.interactionData != null) {
+                                for (var data : update.interactionData) {
+                                    if (data == null) continue;
+                                    sample.directionSamples++;
+                                    String report = update.interactionType + " op=" + data.operationCounter
+                                        + " direction=" + data.movementDirection;
+                                    if (!report.equals(sample.lastDirectionReport)) {
+                                        sample.lastDirectionReport = report;
+                                        System.out.println("[PogoTilt] MovementCondition " + report);
+                                    }
+                                }
+                            }
+                        }
+                        if (!update.initial) continue;
                         System.out.println("[PogoAttach] Interaction " + update.interactionType);
                         if ((update.interactionType == InteractionType.Primary
                             || update.interactionType == InteractionType.Ability1)

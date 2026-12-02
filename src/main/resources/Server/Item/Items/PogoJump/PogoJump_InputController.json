@@ -28,6 +28,92 @@
           "RunTime": 0.05
         }
       ]
+    },
+    "Held": {
+      "Interactions": [
+        {
+          "Type": "MovementCondition",
+          "Failed": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Forward": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Back": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Left": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Right": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "ForwardLeft": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "ForwardRight": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "BackLeft": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "BackRight": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          }
+        }
+      ]
+    },
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "MovementCondition",
+          "Failed": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Forward": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Back": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Left": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "Right": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "ForwardLeft": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "ForwardRight": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "BackLeft": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          },
+          "BackRight": {
+            "Type": "Simple",
+            "RunTime": 0.1
+          }
+        }
+      ]
     }
   }
 }
