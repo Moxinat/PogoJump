@@ -175,7 +175,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (state.originalRideModel != null && current != null
             && current.getModel() == state.mountedRideModel) {
             access.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.originalRideModel));
+            markSkinDirty(rider, access);
         }
+    }
+
+    /** Vanilla model reset also marks the existing cosmetic skin dirty. Without this,
+     * the tracker can send a new model with no matching skin update to existing viewers. */
+    private static void markSkinDirty(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access) {
+        PlayerSkinComponent skin = access.getComponent(rider, PlayerSkinComponent.getComponentType());
+        if (skin != null) skin.setNetworkOutdated();
     }
 
     private static void hideProp(PogoAttachmentTest marker, Ref<EntityStore> prop,
@@ -223,12 +231,16 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     }
 
     private static void sendModel(PlayerRef player, int networkId, com.hypixel.hytale.protocol.Model model, PlayerSkin skin) {
-        // Preserve the model hitbox while also restoring the separate cosmetic skin.
-        ComponentUpdate[] components = skin == null
-            ? new ComponentUpdate[] { new ModelUpdate(model, 1f) }
-            : new ComponentUpdate[] { new ModelUpdate(model, 1f), new PlayerSkinUpdate(skin) };
-        EntityUpdate update = new EntityUpdate(networkId, new ComponentUpdateType[0], components);
+        // Apply the model first, then explicitly reapply the player's own cosmetic skin.
+        // Separate updates avoid relying on component ordering inside a single update.
+        EntityUpdate update = new EntityUpdate(networkId, new ComponentUpdateType[0],
+            new ComponentUpdate[] { new ModelUpdate(model, 1f) });
         player.getPacketHandler().writeNoCache(new EntityUpdates(new int[0], new EntityUpdate[] { update }));
+        if (skin != null) {
+            EntityUpdate skinUpdate = new EntityUpdate(networkId, new ComponentUpdateType[0],
+                new ComponentUpdate[] { new PlayerSkinUpdate(skin) });
+            player.getPacketHandler().writeNoCache(new EntityUpdates(new int[0], new EntityUpdate[] { skinUpdate }));
+        }
     }
 
     private static void restoreClientHitbox(PogoAttachmentTest state, Ref<EntityStore> ref,
@@ -556,6 +568,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             commands.addComponent(rider, type, state);
             commands.addComponent(pogo, type, marker);
             commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
+            markSkinDirty(rider, commands);
             hideProp(marker, pogo, commands);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
