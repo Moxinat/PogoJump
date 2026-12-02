@@ -23,6 +23,7 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new PogoAttachmentTest.FallDamageFilter(type));
         getEntityStoreRegistry().registerSystem(new PogoAttachmentTest.HideOccupiedPropSystem(type));
         getCommandRegistry().registerCommand(new PogoAttachmentTest.DetachCommand(type, inputTrace));
+        getCommandRegistry().registerCommand(new PogoAttachmentTest.RotationModeCommand(type));
         getCommandRegistry().registerCommand(new PogoAttachmentTest.LaunchCommand(type));
         inputFilter = PacketAdapters.registerInbound(inputTrace);
         System.out.println("[PogoTilt] WASD input diagnostics build 1: inbound filter registered");

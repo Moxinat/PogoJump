@@ -83,6 +83,12 @@ public final class PogoJumpTimingTest {
         eq(16, e.groundChanged(true, ms(420), true)); // base jump can be buffered too
         eq(0, e.groundChanged(true, ms(421), true)); // one launch only
         eq(16, b.nextForce());
+        PogoJumpTiming blocked = new PogoJumpTiming();
+        blocked.groundChanged(true, ms(10), true);
+        eq(16, blocked.press(ms(11), true));
+        blocked.rejectLaunch();
+        eq(16, blocked.nextForce());
+        eq(16, blocked.press(ms(12), true)); // no false takeoff lock
         System.out.println("PogoJumpTiming regression checks passed.");
     }
 }

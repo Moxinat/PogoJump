@@ -88,6 +88,13 @@ final class PogoJumpTiming {
         return launch(time);
     }
 
+    /** A swept collision rejected the requested takeoff. No combo is earned. */
+    void rejectLaunch() {
+        awaitingTakeoff = false;
+        windowOpen = false;
+        resetSeries();
+    }
+
     private double launch(long time) {
         double force = nextForce;
         nextForce += FORCE_INCREMENT;

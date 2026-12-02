@@ -11,6 +11,17 @@ import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.protocol.PlayerSkinUpdate;
 import com.hypixel.hytale.protocol.PlayerSkin;
+import com.hypixel.hytale.protocol.Direction;
+import com.hypixel.hytale.protocol.ClientCameraView;
+import com.hypixel.hytale.protocol.ServerCameraSettings;
+import com.hypixel.hytale.protocol.RotationType;
+import com.hypixel.hytale.protocol.MovementForceRotationType;
+import com.hypixel.hytale.protocol.ModelTransform;
+import com.hypixel.hytale.protocol.TransformUpdate;
+import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
+import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
+import com.hypixel.hytale.server.core.modules.collision.CollisionModule;
+import com.hypixel.hytale.server.core.modules.collision.CollisionResult;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -85,6 +96,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     // Authoritative requested body tilt, independent of client movement feedback.
     private Rotation3f desiredBodyRotation;
     private boolean wasdTiltActive;
+    private float rideYaw;
+    private boolean cameraLocked;
+    private boolean rotationOnly;
+    private Rotation3f lastSentTilt;
 
     static void setDesiredBodyRotation(ComponentAccessor<EntityStore> access,
                                        Ref<EntityStore> rider,
@@ -106,46 +121,94 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             .rotateX(grounded.pitch()).rotateZ(grounded.roll()).rotateY(rotation.yaw());
     }
 
-    /** Integrate movement intent, not the player's actual displacement. */
+    private static void lockCamera(PogoAttachmentTest state, PlayerRef player) {
+        ServerCameraSettings camera = new ServerCameraSettings();
+        camera.positionLerpSpeed = 1f;
+        camera.rotationLerpSpeed = 1f;
+        camera.distance = 6f;
+        camera.isFirstPerson = false;
+        camera.displayCursor = false;
+        camera.displayReticle = false;
+        camera.eyeOffset = true;
+        camera.allowPitchControls = false;
+        camera.rotationType = RotationType.Custom;
+        camera.rotation = new Direction(state.rideYaw, (float) Math.toRadians(-15), 0f);
+        camera.movementForceRotationType = MovementForceRotationType.Custom;
+        camera.movementForceRotation = new Direction(state.rideYaw, 0f, 0f);
+        camera.lookMultiplier = new org.joml.Vector2f(0f, 0f);
+        player.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, true, camera));
+        state.cameraLocked = true;
+    }
+
+    private static boolean teleportPending(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access) {
+        PendingTeleport pending = access.getComponent(rider, PendingTeleport.getComponentType());
+        return access.getComponent(rider, Teleport.getComponentType()) != null || (pending != null && !pending.isEmpty());
+    }
+
+    /** Native collision sweep for the first 50 ms of a proposed launch. Ignore floor
+     * contacts we move away from, but reject motion into a blocking surface. */
+    private static boolean launchBlocked(World world, Box box, Vector3d position, Vector3d velocity,
+                                         ComponentAccessor<EntityStore> access) {
+        Vector3d travel = new Vector3d(velocity).mul(0.05);
+        CollisionResult result = new CollisionResult(true, false);
+        CollisionModule.findCollisions(box, new Vector3d(position), travel, false, result, access);
+        for (int i = 0; i < result.getBlockCollisionCount(); i++) {
+            var hit = result.getBlockCollision(i);
+            if (hit.collisionStart > 1.0) continue;
+            if (hit.collisionNormal.dot(travel) < -1e-6) return true;
+            if (hit.overlapping && hit.collisionNormal.lengthSquared() < 1e-10) return true;
+        }
+        // Short-distance collisions can have no usable normal. Validate the endpoint too.
+        return CollisionModule.get().validatePosition(world, box,
+            new Vector3d(position).add(travel), new CollisionResult()) == CollisionModule.VALIDATE_INVALID;
+    }
+
+    /** Integrate camera-relative movement, keep the tilt after key release, and avoid
+     * sending a new teleport until the client acknowledges the previous one. */
     private static void updateWasdTilt(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
                                        Ref<EntityStore> rider, TransformComponent body, HeadRotation head,
                                        CommandBuffer<EntityStore> commands, boolean launchedThisTick) {
-        boolean hasInput = frame != null && head != null && frame.groundKnown()
-            && PogoTiltControl.hasInput(frame.localX(), frame.localZ());
-        if (!hasInput) {
-            // Release WASD's rotation override immediately on neutral or stale input.
-            // Do not request a reset teleport: the native camera/body controller takes over.
-            if (state.wasdTiltActive) {
-                state.wasdTiltActive = false;
-                state.desiredBodyRotation = null;
-            }
+        if (frame == null || head == null || !frame.groundKnown()) return;
+        Rotation3f actual = body.getRotation();
+        Rotation3f previous = state.desiredBodyRotation != null
+            ? state.desiredBodyRotation : new Rotation3f(0f, state.rideYaw, 0f);
+        boolean hasInput = PogoTiltControl.hasInput(frame.localX(), frame.localZ());
+        if (hasInput) state.wasdTiltActive = true;
+        PogoTiltControl.Angles angles = PogoTiltControl.step(previous.pitch(), previous.roll(),
+            frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
+        Rotation3f target = new Rotation3f(angles.pitch(), state.rideYaw, angles.roll());
+        state.desiredBodyRotation = target;
+
+        if (launchedThisTick || teleportPending(rider, commands)) return;
+        // Don't continually correct position on idle frames just because the client
+        // locally changed its body orientation. Send a new rotation when the target changes.
+        Rotation3f sent = state.lastSentTilt;
+        if (sent != null && !PogoTiltControl.differs(sent.pitch(), sent.yaw(), sent.roll(),
+            target.pitch(), target.yaw(), target.roll())) {
+            if (state.rotationOnly) body.setRotation(target);
             return;
         }
 
-        Rotation3f actual = body.getRotation();
-        // Start a new hold from the current native body orientation, not a stale target.
-        Rotation3f previous = state.wasdTiltActive && state.desiredBodyRotation != null
-            ? state.desiredBodyRotation : actual;
-        state.wasdTiltActive = true;
-        float yaw = head.getRotation().yaw();
-        // MovementCondition is already camera-relative; do not rotate its axes by yaw again.
-        PogoTiltControl.Angles angles = PogoTiltControl.step(
-            previous.pitch(), previous.roll(),
-            frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
-        Rotation3f target = new Rotation3f(angles.pitch(), yaw, angles.roll());
-        state.desiredBodyRotation = target;
-
-        // Use the same native owner-visible path as the existing tilt experiments.
-        // Try every world tick, but never replace a pending teleport or request one on the launch tick.
-        if (launchedThisTick || commands.getComponent(rider, Teleport.getComponentType()) != null) return;
-        if (!PogoTiltControl.differs(actual.pitch(), actual.yaw(), actual.roll(),
-                                      target.pitch(), target.yaw(), target.roll())) return;
-
-        Rotation3f h = head.getRotation();
-        Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target,
-            new Rotation3f(h.pitch(), h.yaw(), h.roll()));
-        tilt.withoutVelocityReset();
-        commands.addComponent(rider, Teleport.getComponentType(), tilt);
+        if (state.rotationOnly) {
+            // Experimental owner update: no position and no teleport acknowledgement.
+            // Vanilla only sends this update to other players; local acceptance needs testing.
+            PlayerRef player = commands.getComponent(rider, PlayerRef.getComponentType());
+            NetworkId id = commands.getComponent(rider, NetworkId.getComponentType());
+            if (player == null || id == null) return;
+            body.setRotation(target);
+            TransformUpdate rotation = new TransformUpdate(new ModelTransform(null,
+                new Direction(target.yaw(), target.pitch(), target.roll()), null));
+            EntityUpdate update = new EntityUpdate(id.getId(), new ComponentUpdateType[0],
+                new ComponentUpdate[] { rotation });
+            player.getPacketHandler().writeNoCache(new EntityUpdates(new int[0], new EntityUpdate[] { update }));
+        } else {
+            Rotation3f h = head.getRotation();
+            Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target,
+                new Rotation3f(h.pitch(), state.rideYaw, h.roll()));
+            tilt.withoutVelocityReset();
+            commands.addComponent(rider, Teleport.getComponentType(), tilt);
+        }
+        state.lastSentTilt = new Rotation3f(target.pitch(), target.yaw(), target.roll());
     }
 
     /** Preserve every original model property, add one attachment and extend the model's hitbox.
@@ -312,6 +375,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         }
         if (!isController(original)
             && !h.setItemStackForSlot(slot, new ItemStack(INPUT_ITEM, 1), false).succeeded()) {
+            if (state.cameraLocked) {
+                player.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, false, null));
+                state.cameraLocked = false;
+            }
             restoreController(state, rider, access, player);
             return false;
         }
@@ -414,7 +481,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             restoreClientHitbox(state, rider, access, player);
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
             // Restore an upright body without changing the camera or velocity.
-            if (state.wasdTiltActive && access.getComponent(rider, Teleport.getComponentType()) == null) {
+            if (state.wasdTiltActive && !teleportPending(rider, access)) {
                 TransformComponent body = access.getComponent(rider, TransformComponent.getComponentType());
                 HeadRotation head = access.getComponent(rider, HeadRotation.getComponentType());
                 if (body != null && head != null) {
@@ -546,6 +613,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 return;
             }
             state.originalBox = bounding.getBoundingBox().clone();
+            state.rideYaw = head.getRotation().yaw();
+            state.desiredBodyRotation = new Rotation3f(0f, state.rideYaw, 0f);
             if (!equipController(state, rider, commands, player)) {
                 message(player, "Could not equip pogo controller.");
                 return;
@@ -568,6 +637,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             commands.addComponent(pogo, type, marker);
             commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
             hideProp(marker, pogo, commands);
+            lockCamera(state, player);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
             message(player, "Attached. Left click or Ability1 to jump; /pogodetach to leave.");
@@ -696,11 +766,17 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         ? timing.groundChanged(input.onGround(), input.time(), canLaunch)
                         : timing.press(input.time(), canLaunch);
                     if (launch > 0) {
-                        launchedThisTick = true;
                         // Use the visible pogo axis at takeoff; never add a second vertical force.
                         Rotation3f launchRotation = state.desiredBodyRotation != null
                             ? state.desiredBodyRotation : body.getRotation();
                         Vector3d launchVelocity = jumpVelocity(launch, launchRotation);
+                        if (launchBlocked(store.getExternalData().getWorld(), bounding.getBoundingBox(),
+                            body.getPosition(), launchVelocity, commands)) {
+                            timing.rejectLaunch();
+                            logReset(state, "blocked takeoff");
+                            continue;
+                        }
+                        launchedThisTick = true;
                         velocity.addInstruction(launchVelocity, new VelocityConfig(), ChangeVelocityType.Set);
                         System.out.println("[PogoJump] " + state.riderId + " "
                             + (input.type() == null ? "buffered landing" : input.type())
@@ -726,6 +802,26 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // invisible logical anchor near its rider so detach restores it at that location.
             pogo.setPosition(new Vector3d(body.getPosition()).add(0, -FOOT_OFFSET, 0));
             pogo.setRotation(new Rotation3f(0f, r.yaw(), 0f));
+        }
+    }
+
+    /** Toggle the no-position owner TransformUpdate experiment per rider. */
+    public static final class RotationModeCommand extends AbstractPlayerCommand {
+        private final ComponentType<EntityStore, PogoAttachmentTest> type;
+        public RotationModeCommand(ComponentType<EntityStore, PogoAttachmentTest> type) {
+            super("pogorotation", "Toggle rotation-only packet experiment while riding");
+            this.type = type;
+        }
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            PogoAttachmentTest state = store.getComponent(ref, type);
+            if (state == null || !state.playerSide) {
+                message(player, "Mount a pogo first.");
+                return;
+            }
+            state.rotationOnly = !state.rotationOnly;
+            state.lastSentTilt = null;
+            message(player, "Rotation mode: " + (state.rotationOnly ? "rotation-only TransformUpdate" : "acknowledged teleport"));
         }
     }
 
