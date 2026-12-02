@@ -23,7 +23,6 @@
   "InteractionInstruction": {
     "Instructions": [
       {
-        "Continue": true,
         "Sensor": {
           "Type": "Any"
         },
@@ -33,20 +32,6 @@
             "Interactable": true,
             "Hint": "server.interactionHints.mount",
             "ShowPrompt": true
-          }
-        ]
-      },
-      {
-        "Sensor": {
-          "Type": "HasInteracted"
-        },
-        "Actions": [
-          {
-            "Type": "Mount",
-            "AnchorX": 0,
-            "AnchorY": 0.9,
-            "AnchorZ": 0,
-            "MovementConfig": "PogoStick_Movement"
           }
         ]
       }
