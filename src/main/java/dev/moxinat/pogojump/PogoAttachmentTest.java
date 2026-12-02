@@ -92,19 +92,28 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private static void updateWasdTilt(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
                                        Ref<EntityStore> rider, TransformComponent body, HeadRotation head,
                                        CommandBuffer<EntityStore> commands, boolean launchedThisTick) {
-        if (frame == null || head == null || !frame.groundKnown()) return;
+        boolean hasInput = frame != null && head != null && frame.groundKnown()
+            && PogoTiltControl.hasInput(frame.localX(), frame.localZ());
+        if (!hasInput) {
+            // Release WASD's rotation override immediately on neutral or stale input.
+            // Do not request a reset teleport: the native camera/body controller takes over.
+            if (state.wasdTiltActive) {
+                state.wasdTiltActive = false;
+                state.desiredBodyRotation = null;
+                state.lastTiltTeleportNanos = 0;
+            }
+            return;
+        }
 
-        boolean hasInput = PogoTiltControl.hasInput(frame.localX(), frame.localZ());
-        if (!state.wasdTiltActive && !hasInput) return;
-        state.wasdTiltActive = true;
-        Rotation3f previous = state.desiredBodyRotation;
         Rotation3f actual = body.getRotation();
-        float lookYaw = head.getRotation().yaw();
-        float yaw = hasInput ? lookYaw : previous == null ? actual.yaw() : previous.yaw();
+        // Start a new hold from the current native body orientation, not a stale target.
+        Rotation3f previous = state.wasdTiltActive && state.desiredBodyRotation != null
+            ? state.desiredBodyRotation : actual;
+        state.wasdTiltActive = true;
+        float yaw = head.getRotation().yaw();
         // MovementCondition is already camera-relative; do not rotate its axes by yaw again.
         PogoTiltControl.Angles angles = PogoTiltControl.step(
-            previous == null ? 0f : previous.pitch(),
-            previous == null ? 0f : previous.roll(),
+            previous.pitch(), previous.roll(),
             frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
         Rotation3f target = new Rotation3f(angles.pitch(), yaw, angles.roll());
         state.desiredBodyRotation = target;
@@ -577,10 +586,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 chunk.getComponent(index, HeadRotation.getComponentType()), commands, launchedThisTick);
             Rotation3f current = body.getRotation();
             Rotation3f desired = state.desiredBodyRotation;
-            // Do not recover pitch/roll from the native player transform: client input
-            // may have overwritten it before this system runs.
+            // While WASD owns rotation, follow its target. Otherwise follow the native
+            // body, including camera-driven yaw, without sending rotation teleports.
             Rotation3f r = desired != null
-                ? desired : new Rotation3f(0f, current.yaw(), 0f);
+                ? desired : new Rotation3f(current.pitch(), current.yaw(), current.roll());
             // The prop pivot is at its base. Position it under the player's feet.
             // This is a transform follower, not a native attachment or collision constraint.
             Vector3d offset = new Vector3d(0, -FOOT_OFFSET, 0)
