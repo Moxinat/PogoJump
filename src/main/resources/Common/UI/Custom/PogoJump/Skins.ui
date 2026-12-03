@@ -44,13 +44,15 @@ $C.@PageOverlay {
             Style: (FontSize: 14, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
           }
           Group {
-            FlexWeight: 1;
-            LayoutMode: MiddleCenter;
-            ItemPreviewComponent #SkinPreview {
-              Anchor: (Width: 290, Height: 290, Top: 24);
-              ItemScale: 0.45;
-              ItemId: "PogoStick";
-            }
+              FlexWeight: 1;
+              LayoutMode: MiddleCenter;
+              Padding: (Top: 60);
+
+              ItemPreviewComponent #SkinPreview {
+                  Anchor: (Width: 290, Height: 290);
+                  ItemScale: 0.45;
+                  ItemId: "PogoStick";
+              }
           }
           Label #SkinName {
             Anchor: (Height: 30);
