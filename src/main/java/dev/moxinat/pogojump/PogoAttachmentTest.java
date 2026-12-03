@@ -34,6 +34,8 @@ import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
+import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
+import com.hypixel.hytale.server.core.modules.entity.component.PersistentModel;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAttachment;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
@@ -98,7 +100,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private boolean removedInteractable;
     private boolean addedIntangible;
     private static final String ATTACHMENT_MODEL = "Items/PogoJump/PogoStick_Attachment.blockymodel";
-    private static final String ATTACHMENT_TEXTURE = "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png";
     private static final String RIDE_ANIMATIONS = "PogoJump";
     private static final long REST_ANIM_DELAY_NANOS = 700_000_000L;
     private static final long REST_CROUCH_ANIM_DELAY_NANOS = 330_000_000L;
@@ -230,11 +231,67 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     /** Preserve every original model property, add one attachment and extend the model's hitbox.
      * Never mutate the shared asset or its cached protocol packet. The native tracker replicates
      * the new ModelComponent to other viewers, including players who arrive later. */
-    private static Model createRideModel(Model original, PlayerSkin skin, UUID playerId) {
+    private static Model createRideModel(Model original, PlayerSkin skin, UUID playerId,
+                                         PogoSkinRegistry.Skin cosmetic) {
         Box box = original.getBoundingBox().clone();
         box.getMin().y -= FOOT_OFFSET;
-        return PogoRideSkin.build(original, skin, playerId, box,
-            new ModelAttachment(ATTACHMENT_MODEL, ATTACHMENT_TEXTURE, null, null, 1.0));
+        return PogoRideSkin.build(original, skin, playerId, cosmetic.id(), box,
+            new ModelAttachment(ATTACHMENT_MODEL, cosmetic.texture(), null, null, 1.0));
+    }
+
+    private static Model createPropSkin(PogoSkinRegistry.Skin skin, Model current) {
+        ModelAsset asset = ModelAsset.getAssetMap().getAsset(skin.propModelId());
+        return asset == null ? null : Model.createScaledModel(asset, current.getScale());
+    }
+
+    private static void applyPropSkin(Ref<EntityStore> prop, Model model, ComponentAccessor<EntityStore> access) {
+        access.putComponent(prop, ModelComponent.getComponentType(), new ModelComponent(model));
+        PersistentModel persistent = access.getComponent(prop, PersistentModel.getComponentType());
+        if (persistent != null) persistent.setModelReference(model.toReference());
+    }
+
+    /** Called on the world thread, only from the active ride's customization page. */
+    static boolean equipSkin(Ref<EntityStore> rider, Store<EntityStore> store,
+                             ComponentType<EntityStore, PogoAttachmentTest> type,
+                             PogoAttachmentTest expectedRide, String skinId) {
+        PogoAttachmentTest state = store.getComponent(rider, type);
+        PogoPlayerData data = store.getComponent(rider, PogoPlayerData.getComponentType());
+        var skin = PogoSkinRegistry.get(skinId).orElse(null);
+        if (state == null || state != expectedRide || !state.playerSide || data == null
+            || skin == null || !skin.isUnlocked(data.getHighScore())) return false;
+        Ref<EntityStore> prop = state.other;
+        if (prop == null || !prop.isValid() || prop.getStore() != store) return false;
+        PogoAttachmentTest marker = store.getComponent(prop, type);
+        if (marker == null || marker.playerSide || !rider.equals(marker.other)) return false;
+        PlayerRef player = store.getComponent(rider, PlayerRef.getComponentType());
+        PlayerSkinComponent playerSkin = store.getComponent(rider, PlayerSkinComponent.getComponentType());
+        ModelComponent current = store.getComponent(rider, ModelComponent.getComponentType());
+        ModelComponent propModel = store.getComponent(prop, ModelComponent.getComponentType());
+        if (player == null || playerSkin == null || playerSkin.getPlayerSkin() == null
+            || current == null || current.getModel() != state.mountedRideModel
+            || state.originalRideModel == null || propModel == null || propModel.getModel() == null
+            || !PogoSkinRegistry.isPogoModel(propModel.getModel().getModelAssetId())) return false;
+        if (skin.id().equals(data.getEquippedSkin().id())) return true;
+
+        // Prepare both models before changing any components or the saved selection.
+        Model nextRide;
+        Model nextProp;
+        try {
+            nextRide = createRideModel(state.originalRideModel, playerSkin.getPlayerSkin(), player.getUuid(), skin);
+            nextProp = createPropSkin(skin, propModel.getModel());
+        } catch (IllegalArgumentException ex) {
+            System.out.println("[PogoJump] Could not equip skin: " + ex);
+            return false;
+        }
+        if (nextProp == null) return false;
+        state.mountedRideModel = nextRide;
+        store.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(nextRide));
+        applyPropSkin(prop, nextProp, store);
+        data.equipSkin(skin.id());
+        // Owner needs the full model update; the tracker handles other viewers.
+        sendClientHitbox(state, rider, store, player);
+        if (state.rideAnimation != null) playRide(state, rider, state.rideAnimation, store);
+        return true;
     }
 
     private static void restoreRideModel(PogoAttachmentTest state, Ref<EntityStore> rider,
@@ -727,7 +784,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (commands.getComponent(pogo, com.hypixel.hytale.server.core.modules.entity.component.PropComponent.getComponentType()) == null) return;
             ModelComponent model = commands.getComponent(pogo, ModelComponent.getComponentType());
             if (model == null || model.getModel() == null
-                || !"PogoStick".equals(model.getModel().getModelAssetId())) return;
+                || !PogoSkinRegistry.isPogoModel(model.getModel().getModelAssetId())) return;
             PlayerRef player = commands.getComponent(rider, PlayerRef.getComponentType());
             MovementManager movement = commands.getComponent(rider, MovementManager.getComponentType());
             if (player == null || movement == null || movement.getSettings() == null) return;
@@ -783,8 +840,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 return;
             }
             state.originalRideModel = playerModel.getModel();
+            var cosmetic = PogoPlayerData.equippedOrDefault(commands.getComponent(rider, PogoPlayerData.getComponentType()));
+            Model selectedProp;
             try {
-                state.mountedRideModel = createRideModel(state.originalRideModel, playerSkin.getPlayerSkin(), player.getUuid());
+                selectedProp = createPropSkin(cosmetic, model.getModel());
+                if (selectedProp == null) {
+                    message(player, "Missing pogo skin model.");
+                    return;
+                }
+                state.mountedRideModel = createRideModel(state.originalRideModel, playerSkin.getPlayerSkin(), player.getUuid(), cosmetic);
             } catch (IllegalArgumentException ex) {
                 message(player, "Cannot build pogo skin: " + ex.getMessage());
                 return;
@@ -816,6 +880,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             commands.addComponent(rider, type, state);
             commands.addComponent(pogo, type, marker);
             commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
+            if (!cosmetic.propModelId().equals(model.getModel().getModelAssetId())) {
+                applyPropSkin(pogo, selectedProp, commands);
+            }
             hideProp(marker, pogo, commands);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());

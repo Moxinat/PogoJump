@@ -55,7 +55,8 @@ public final class SpawnPogoInteraction extends SimpleInstantInteraction {
         }
         PlayerRef player = commands.getComponent(user, PlayerRef.getComponentType());
         TransformComponent transform = commands.getComponent(user, TransformComponent.getComponentType());
-        ModelAsset asset = ModelAsset.getAssetMap().getAsset("PogoStick");
+        var skin = PogoPlayerData.equippedOrDefault(commands.getComponent(user, PogoPlayerData.getComponentType()));
+        ModelAsset asset = ModelAsset.getAssetMap().getAsset(skin.propModelId());
         if (player == null || transform == null || asset == null) {
             fail(context, player, "Missing player transform or PogoStick model.");
             return;

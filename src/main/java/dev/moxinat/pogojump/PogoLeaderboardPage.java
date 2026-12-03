@@ -31,7 +31,11 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             .add()
             .append(new KeyedCodec<>("Preview", Codec.STRING),
                 (data, skin) -> data.preview = skin, data -> data.preview)
+            .add()
+            .append(new KeyedCodec<>("Equip", Codec.STRING),
+                (data, skin) -> data.equip = skin, data -> data.equip)
             .add().build();
+        private String equip;
         private String tab;
         private String action;
         private String preview;
@@ -42,11 +46,16 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
     private static final String UI = "PogoJump/";
     private final List<PogoScoresCommand.ScoreRow> rows;
     private final String viewer;
+    private final ComponentType<EntityStore, PogoAttachmentTest> rideType;
+    private final PogoAttachmentTest ride;
 
-    private PogoLeaderboardPage(PlayerRef player, List<PogoScoresCommand.ScoreRow> rows) {
+    private PogoLeaderboardPage(PlayerRef player, List<PogoScoresCommand.ScoreRow> rows,
+        ComponentType<EntityStore, PogoAttachmentTest> rideType, PogoAttachmentTest ride) {
         super(player, CustomPageLifetime.CanDismiss, TabEvent.CODEC);
         this.rows = List.copyOf(rows);
         this.viewer = player.getUsername();
+        this.rideType = rideType;
+        this.ride = ride;
     }
 
     static void open(PlayerRef player, Ref<EntityStore> rider, Store<EntityStore> store,
@@ -58,7 +67,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             PogoScoresCommand.collect(world, rideType).thenAccept(rows -> world.execute(() -> {
                 if (!rider.isValid() || rider.getStore() != store || store.getComponent(rider, rideType) != ride) return;
                 Player entity = store.getComponent(rider, Player.getComponentType());
-                if (entity != null) entity.getPageManager().openCustomPage(rider, store, new PogoLeaderboardPage(player, rows));
+                if (entity != null) entity.getPageManager().openCustomPage(rider, store, new PogoLeaderboardPage(player, rows, rideType, ride));
             }));
         });
     }
@@ -100,12 +109,20 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         UIEventBuilder events, Store<EntityStore> store) {
         PogoPlayerData data = store.getComponent(ref, PogoPlayerData.getComponentType());
         int best = data == null ? 0 : data.getHighScore();
-        var equipped = PogoSkinRegistry.getDefault();
+        var equipped = PogoPlayerData.equippedOrDefault(data);
         var preview = PogoSkinRegistry.get(previewSkinId).orElse(equipped);
         cmd.set("#SkinName.Text", preview.displayName());
         cmd.set("#SkinPreview.ItemId", preview.previewItemId());
         cmd.set("#SkinStatus.Text", preview.id().equals(equipped.id()) ? "EQUIPPED"
             : preview.isUnlocked(best) ? "UNLOCKED - PREVIEW" : "LOCKED - PREVIEW");
+        boolean selected = preview.id().equals(equipped.id());
+        boolean unlocked = preview.isUnlocked(best);
+        boolean activeRide = store.getComponent(ref, rideType) == ride;
+        cmd.set("#EquipButton.Text", selected ? "Equipped" : !unlocked ? "Locked" : "Equip");
+        cmd.set("#EquipButton.Disabled", selected || !unlocked || !activeRide || data == null);
+        if (!selected && unlocked && activeRide && data != null) {
+            events.addEventBinding(CustomUIEventBindingType.Activating, "#EquipButton", EventData.of("Equip", preview.id()));
+        }
         int i = 0;
         for (var skin : PogoSkinRegistry.getAll()) {
             cmd.append("#SkinList", UI + "SkinCard.ui");
@@ -143,7 +160,14 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             // Rebuilding a native navigation can emit its initial selection again.
             if (nextSkins == skinsTab) return;
             skinsTab = nextSkins;
-            if (skinsTab) previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
+            if (skinsTab) previewSkinId = PogoPlayerData.equippedOrDefault(
+                store.getComponent(ref, PogoPlayerData.getComponentType())).id();
+        } else if (skinsTab && data.equip != null) {
+            if (data.equip.equals(previewSkinId) && PogoAttachmentTest.equipSkin(ref, store, rideType, ride, data.equip)) {
+                previewSkinId = data.equip;
+            } else {
+                playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Cannot equip this skin."));
+            }
         } else if (skinsTab && data.preview != null && PogoSkinRegistry.get(data.preview).isPresent()) {
             previewSkinId = data.preview;
         } else {

@@ -23,6 +23,10 @@ public final class PogoPlayerData implements Component<EntityStore> {
             (data, score) -> data.highScore = Math.max(0, score),
             data -> data.highScore)
         .add()
+        .append(new KeyedCodec<>("EquippedSkin", Codec.STRING),
+            (data, id) -> data.equippedSkinId = id,
+            data -> data.equippedSkinId)
+        .add()
         .build();
 
     private static ComponentType<EntityStore, PogoPlayerData> componentType;
@@ -36,6 +40,21 @@ public final class PogoPlayerData implements Component<EntityStore> {
     }
 
     private int highScore;
+    private String equippedSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
+
+    public PogoSkinRegistry.Skin getEquippedSkin() {
+        return PogoSkinRegistry.resolveSelection(equippedSkinId, highScore);
+    }
+
+    static PogoSkinRegistry.Skin equippedOrDefault(PogoPlayerData data) {
+        return data == null ? PogoSkinRegistry.getDefault() : data.getEquippedSkin();
+    }
+
+    boolean equipSkin(String id) {
+        if (!PogoSkinRegistry.isUnlocked(id, highScore)) return false;
+        equippedSkinId = id;
+        return true;
+    }
 
     public int getHighScore() {
         return highScore;
@@ -52,6 +71,7 @@ public final class PogoPlayerData implements Component<EntityStore> {
     @Override public PogoPlayerData clone() {
         PogoPlayerData copy = new PogoPlayerData();
         copy.highScore = highScore;
+        copy.equippedSkinId = equippedSkinId;
         return copy;
     }
 

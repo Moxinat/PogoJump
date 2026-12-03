@@ -63,6 +63,13 @@ $C.@PageOverlay {
             Text: "EQUIPPED";
             Style: (FontSize: 12, TextColor: #9dd7b0, HorizontalAlignment: Center, VerticalAlignment: Center);
           }
+          Group { Anchor: (Height: 6); }
+          TextButton #EquipButton {
+            Anchor: (Height: 38);
+            Text: "Equipped";
+            Style: $C.@DefaultTextButtonStyle;
+            Disabled: true;
+          }
         }
         Group { Anchor: (Width: 12); }
         Group #SkinList {

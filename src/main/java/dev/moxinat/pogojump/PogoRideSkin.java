@@ -70,7 +70,7 @@ final class PogoRideSkin {
         if (selection != null) list.add(resolve(part(parts, selection), selection).asAttachment());
     }
 
-    static Model build(Model original, PlayerSkin skin, UUID playerId, Box box, ModelAttachment pogo) {
+    static Model build(Model original, PlayerSkin skin, UUID playerId, String skinId, Box box, ModelAttachment pogo) {
         var registry = CosmeticsModule.get().getRegistry();
         Selection body = Selection.parse(skin.bodyCharacteristic);
         if (body == null) throw new IllegalArgumentException("Missing body characteristic");
@@ -116,7 +116,7 @@ final class PogoRideSkin {
         attachments.add(pogo);
 
         // A unique runtime model identity avoids selecting the special vanilla Player rendering path.
-        return new Model("PogoJump_Ride_" + playerId, original.getScale(), original.getRandomAttachmentIds(),
+        return new Model("PogoJump_Ride_" + playerId + "_" + skinId, original.getScale(), original.getRandomAttachmentIds(),
             attachments.toArray(ModelAttachment[]::new), box, base.model(), base.texture(),
             base.gradient(), base.color(), original.getEyeHeight(), original.getCrouchOffset(),
             original.getSittingOffset(), original.getSleepingOffset(), original.getAnimationSetMap(),

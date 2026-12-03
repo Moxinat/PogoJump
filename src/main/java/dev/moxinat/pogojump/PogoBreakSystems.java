@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class PogoBreakSystems {
     private static boolean isPogoProp(ModelComponent model) {
         return model != null && model.getModel() != null
-            && "PogoStick".equals(model.getModel().getModelAssetId());
+            && PogoSkinRegistry.isPogoModel(model.getModel().getModelAssetId());
     }
 
     /** Restore idle pogo interaction state on spawn or disk/chunk load.
@@ -46,7 +46,7 @@ final class PogoBreakSystems {
             @Nonnull Store<EntityStore> store) {
             PersistentModel saved = holder.getComponent(PersistentModel.getComponentType());
             if (saved == null || saved.getModelReference() == null
-                || !"PogoStick".equals(saved.getModelReference().getModelAssetId())) return;
+                || !PogoSkinRegistry.isPogoModel(saved.getModelReference().getModelAssetId())) return;
 
             // Interactable and Intangible are persisted, unlike the ride marker.
             // A pogo saved while occupied must reload as an ordinary idle prop.

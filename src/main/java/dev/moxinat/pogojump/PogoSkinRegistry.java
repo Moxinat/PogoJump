@@ -14,6 +14,10 @@ public final class PogoSkinRegistry {
             return DEFAULT_SKIN_ID.equals(id) ? "PogoStick" : "PogoJump_Preview_" + id;
         }
 
+        public String propModelId() {
+            return DEFAULT_SKIN_ID.equals(id) ? "PogoStick" : "PogoJump_Skin_" + id;
+        }
+
         public boolean isUnlocked(int highScore) {
             return highScore >= requiredScore;
         }
@@ -39,6 +43,10 @@ public final class PogoSkinRegistry {
 
     public static Optional<Skin> get(String id) {
         return SKINS.stream().filter(skin -> skin.id().equals(id)).findFirst();
+    }
+
+    public static boolean isPogoModel(String modelId) {
+        return SKINS.stream().anyMatch(skin -> skin.propModelId().equals(modelId));
     }
 
     public static Skin getDefault() {
