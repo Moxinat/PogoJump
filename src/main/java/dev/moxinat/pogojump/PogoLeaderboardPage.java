@@ -23,13 +23,17 @@ import java.util.List;
 final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardPage.TabEvent> {
     static final class TabEvent {
         static final BuilderCodec<TabEvent> CODEC = BuilderCodec.builder(TabEvent.class, TabEvent::new)
-            .append(new KeyedCodec<>("Tab", Codec.STRING),
+            .append(new KeyedCodec<>("SelectedTab", Codec.STRING),
                 (data, tab) -> data.tab = tab, data -> data.tab)
+            .add()
+            .append(new KeyedCodec<>("Action", Codec.STRING),
+                (data, action) -> data.action = action, data -> data.action)
             .add()
             .append(new KeyedCodec<>("Preview", Codec.STRING),
                 (data, skin) -> data.preview = skin, data -> data.preview)
             .add().build();
         private String tab;
+        private String action;
         private String preview;
     }
 
@@ -63,7 +67,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         @Nonnull UIEventBuilder events, @Nonnull Store<EntityStore> store) {
         cmd.append(UI + (skinsTab ? "Skins.ui" : "Leaderboard.ui"));
         events.addEventBinding(CustomUIEventBindingType.SelectedTabChanged, "#MenuTabs",
-            EventData.of("@Tab", "#MenuTabs.SelectedTab"));
+            EventData.of("Action", "SelectedTabChanged"), false);
         if (skinsTab) {
             buildSkins(ref, cmd, events, store);
             return;
@@ -132,13 +136,24 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
 
     @Override public void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store,
         @Nonnull TabEvent data) {
-        if ("skins".equals(data.tab)) {
-            skinsTab = true;
-            previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
-        } else if ("leaderboard".equals(data.tab)) skinsTab = false;
-        else if (skinsTab && data.preview != null && PogoSkinRegistry.get(data.preview).isPresent()) {
+        if (data.tab != null) {
+            System.out.println("[PogoJump] Native tab selected: " + data.tab);
+            if (!"skins".equals(data.tab) && !"leaderboard".equals(data.tab)) return;
+            boolean nextSkins = "skins".equals(data.tab);
+            // Rebuilding a native navigation can emit its initial selection again.
+            if (nextSkins == skinsTab) return;
+            skinsTab = nextSkins;
+            if (skinsTab) previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
+        } else if (skinsTab && data.preview != null && PogoSkinRegistry.get(data.preview).isPresent()) {
             previewSkinId = data.preview;
-        } else { sendUpdate(new UICommandBuilder(), new UIEventBuilder(), false); return; }
+        } else {
+            if ("SelectedTabChanged".equals(data.action)) {
+                System.out.println("[PogoJump] Native tab event missing SelectedTab");
+                return;
+            }
+            sendUpdate(new UICommandBuilder(), new UIEventBuilder(), false);
+            return;
+        }
         UICommandBuilder cmd = new UICommandBuilder();
         UIEventBuilder events = new UIEventBuilder();
         build(ref, cmd, events, store);
