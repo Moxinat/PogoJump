@@ -31,16 +31,17 @@ public final class PogoJumpTimingTest {
         a.groundChanged(true, ms(2200), true);
         eq(12, a.press(ms(2200), true));
         eq(16, a.nextForce());
-        eq(0, a.press(ms(2201), true));
+        eq(0, a.press(ms(2201), true)); // stale press resets timing, not just force
+        eq(125, a.windowMillis());
         a.groundChanged(false, ms(2210), true);
         a.groundChanged(true, ms(3000), true);
         eq(12.8, a.timeoutBounce(ms(3200), true));
         eq(12.8, a.nextForce());
-        eq(21, a.windowMillis());
+        eq(63, a.windowMillis());
         a.groundChanged(false, ms(3201), true);
         a.groundChanged(true, ms(4000), true);
         eq(10.24, a.timeoutBounce(ms(4100), true));
-        eq(15, a.windowMillis());
+        eq(31, a.windowMillis());
         a.groundChanged(false, ms(4101), true);
         a.groundChanged(true, ms(5000), true);
         eq(8.192, a.timeoutBounce(ms(5020), true));
