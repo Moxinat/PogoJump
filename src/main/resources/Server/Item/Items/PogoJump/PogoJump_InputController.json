@@ -75,6 +75,30 @@
         "Id": "PogoJump_Held",
         "Cooldown": 0
       }
+    },
+    "Use": {
+      "Interactions": [
+        {
+          "Type": "Simple",
+          "RunTime": 0.05
+        }
+      ],
+      "Cooldown": {
+        "Id": "PogoJump_Use",
+        "Cooldown": 0.25
+      }
+    },
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "Simple",
+          "RunTime": 0.05
+        }
+      ],
+      "Cooldown": {
+        "Id": "PogoJump_Use",
+        "Cooldown": 0.25
+      }
     }
   }
 }

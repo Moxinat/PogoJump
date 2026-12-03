@@ -20,6 +20,8 @@ import com.hypixel.hytale.server.core.modules.collision.CollisionResult;
 import com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
@@ -75,6 +77,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private static final double FOOT_OFFSET = 0.0;
     private static final long NATIVE_JUMP_ECHO_NANOS = 100_000_000L;
     private long lastPogoLaunchAt;
+    private long mountedAt;
+    private static final long DISMOUNT_GRACE_NANOS = 400_000_000L;
+    private static final ConcurrentHashMap<UUID, Long> RECENT_MOUNTS = new ConcurrentHashMap<>();
     private Ref<EntityStore> other;
     private UUID riderId;
     private boolean playerSide;
@@ -335,6 +340,72 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         player.getPacketHandler().writeNoCache(new SetActiveSlot(InventoryComponent.HOTBAR_SECTION_ID, slot));
     }
 
+    /** Remove temporary controller items only, never real inventory items. */
+    static int purgeControllers(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access) {
+        List<ItemContainer> containers = new ArrayList<>();
+        var hotbar = access.getComponent(rider, InventoryComponent.Hotbar.getComponentType());
+        var storage = access.getComponent(rider, InventoryComponent.Storage.getComponentType());
+        var backpack = access.getComponent(rider, InventoryComponent.Backpack.getComponentType());
+        var utility = access.getComponent(rider, InventoryComponent.Utility.getComponentType());
+        if (hotbar != null) containers.add(hotbar.getInventory());
+        if (storage != null) containers.add(storage.getInventory());
+        if (backpack != null) containers.add(backpack.getInventory());
+        if (utility != null) containers.add(utility.getInventory());
+        int removed = 0;
+        for (ItemContainer container : containers) {
+            if (container == null) continue;
+            for (short i = 0; i < container.getCapacity(); i++) {
+                if (isController(container.getItemStack(i))
+                    && container.setItemStackForSlot(i, ItemStack.EMPTY, false).succeeded()) removed++;
+            }
+        }
+        return removed;
+    }
+
+    /** Clean up controllers surviving a disconnect, crash or interrupted mount. */
+    public static final class ControllerSweep extends EntityTickingSystem<EntityStore> {
+        private final ComponentType<EntityStore, PogoAttachmentTest> type;
+        private final ConcurrentHashMap<Ref<EntityStore>, Long> lastCheck = new ConcurrentHashMap<>();
+        public ControllerSweep(ComponentType<EntityStore, PogoAttachmentTest> type) { this.type = type; }
+        @Nonnull @Override public Query<EntityStore> getQuery() {
+            return Query.and(PlayerRef.getComponentType(), InventoryComponent.Hotbar.getComponentType());
+        }
+        @Override public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk,
+            @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commands) {
+            Ref<EntityStore> rider = chunk.getReferenceTo(index);
+            long now = System.nanoTime();
+            Long last = lastCheck.get(rider);
+            if (last != null && now - last < 1_000_000_000L) return;
+            lastCheck.keySet().removeIf(ref -> !ref.isValid());
+            lastCheck.put(rider, now);
+            PogoAttachmentTest state = commands.getComponent(rider, type);
+            if (state != null && state.playerSide) return;
+            PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (player == null) return;
+            Long mounted = RECENT_MOUNTS.get(player.getUuid());
+            if (mounted != null && now - mounted < 3_000_000_000L) return;
+            RECENT_MOUNTS.entrySet().removeIf(e -> now - e.getValue() >= 3_000_000_000L);
+            int removed = purgeControllers(rider, commands);
+            if (removed > 0) System.out.println("[PogoJump] removed " + removed + " stale controller slots");
+        }
+    }
+
+    private static void pickUp(Ref<EntityStore> pogo, Ref<EntityStore> rider,
+                               CommandBuffer<EntityStore> commands, PlayerRef player) {
+        ItemStack item = new ItemStack("PogoStick", 1);
+        var hotbar = commands.getComponent(rider, InventoryComponent.Hotbar.getComponentType());
+        boolean added = hotbar != null && hotbar.getInventory().addItemStack(item).succeeded();
+        if (!added) {
+            var storage = commands.getComponent(rider, InventoryComponent.Storage.getComponentType());
+            added = storage != null && storage.getInventory().addItemStack(item).succeeded();
+        }
+        if (!added) {
+            message(player, "No room in your inventory to pick up the pogo.");
+            return;
+        }
+        commands.removeEntity(pogo, RemoveReason.REMOVE);
+    }
+
     private static boolean equipController(PogoAttachmentTest state, Ref<EntityStore> rider,
                                            ComponentAccessor<EntityStore> access, PlayerRef player) {
         var hotbar = access.getComponent(rider, InventoryComponent.Hotbar.getComponentType());
@@ -545,6 +616,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (player != null) {
             stopRideAnimation(rider, access);
             restoreController(state, rider, access, player);
+            purgeControllers(rider, access);
             restoreRideModel(state, rider, access);
             restoreBox(state, rider, access);
             restoreClientHitbox(state, rider, access, player);
@@ -639,6 +711,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     message(player, "Detach your current pogo first.");
                     return;
                 }
+                if (System.nanoTime() - existing.mountedAt < DISMOUNT_GRACE_NANOS) return;
                 detach(rider, existing, type, trace, commands);
                 commands.removeComponent(rider, type);
                 PogoAttachmentTest marker = commands.getComponent(pogo, type);
@@ -647,6 +720,13 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             }
             if (commands.getComponent(pogo, type) != null) {
                 message(player, "This pogo already has a rider.");
+                return;
+            }
+
+            MovementStatesComponent movementStates = commands.getComponent(rider, MovementStatesComponent.getComponentType());
+            MovementStates nativeStates = movementStates == null ? null : movementStates.getMovementStates();
+            if (nativeStates != null && (nativeStates.crouching || nativeStates.forcedCrouching)) {
+                pickUp(pogo, rider, commands, player);
                 return;
             }
 
@@ -700,7 +780,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             marker.other = rider;
             marker.riderId = player.getUuid();
             marker.jumpTiming = new PogoJumpTiming();
+            state.mountedAt = System.nanoTime();
+            RECENT_MOUNTS.put(player.getUuid(), state.mountedAt);
             state.inputSession = trace.activate(player.getUuid(), state.controllerSlot);
+            if (nativeStates != null) state.inputSession.shift = nativeStates.sprinting;
             marker.inputSession = state.inputSession;
             commands.addComponent(rider, type, state);
             commands.addComponent(pogo, type, marker);
@@ -708,7 +791,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             hideProp(marker, pogo, commands);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
-            message(player, "Attached. Space, left click or Ability1 to jump; /pogodetach to leave.");
+            message(player, "On the pogo! Space / left click to bounce, time the landing to go higher. WASD to lean, Ctrl to stop, Shift / right click to get off, F for customization (coming soon).");
         }
     }
 
@@ -843,6 +926,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // Use the pogo marker, not a global/player-wide jump force.
             PogoJumpTiming timing = reciprocal.jumpTiming;
             InputTrace.Frame frame = trace.drainEvents(state.riderId, state.inputSession);
+            if (frame != null) {
+                if (frame.dismountPressed() && frame.capturedAt() - state.mountedAt >= DISMOUNT_GRACE_NANOS) {
+                    detach(self, state, type, trace, commands);
+                    commands.removeComponent(self, type);
+                    commands.removeComponent(other, type);
+                    return;
+                }
+                if (frame.usePressed()) message(player, "Pogo customization menu coming soon. Shift or right click to get off.");
+            }
             boolean launchedThisTick = false;
             boolean landedThisTick = false;
             if (timing != null && frame != null) {
@@ -858,7 +950,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         if (input.crouchChange()) logReset(state, "crouch stop");
                         continue;
                     }
-                    if (timing.expire(input.time())) logReset(state, "timing or takeoff timeout");
+                    if (timing.expire(input.time())) System.out.println("[PogoJump] timing expired; next=" + timing.nextForce());
                     if (input.space() && (launchedThisTick || timing.isAwaitingTakeoff()
                         || (state.lastPogoLaunchAt != 0L
                             && input.time() - state.lastPogoLaunchAt <= NATIVE_JUMP_ECHO_NANOS))) {
@@ -897,7 +989,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         logReset(state, "early press");
                     }
                 }
-                if (timing.expire(frame.capturedAt())) logReset(state, "timing or takeoff timeout");
+                if (timing.expire(frame.capturedAt())) System.out.println("[PogoJump] timing expired; next=" + timing.nextForce());
                 double beforeTimeout = timing.nextForce();
                 double penalty = timing.timeoutBounce(frame.capturedAt(), canLaunch && !launchedThisTick);
                 if (penalty > 0) {
@@ -996,6 +1088,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             boolean onGround;
             boolean crouching;
             boolean jumping;
+            boolean shift;
+            boolean dismountPressed;
+            boolean usePressed;
             long lastPressAt;
             boolean lastPressSpace;
             double localX;
@@ -1045,7 +1140,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         }
         record TiltPulse(double x, double z, boolean grounded, float seconds) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
-                     long capturedAt, double localX, double localZ, List<TiltPulse> pulses) {}
+                     long capturedAt, double localX, double localZ, List<TiltPulse> pulses,
+                     boolean dismountPressed, boolean usePressed) {}
 
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
@@ -1081,7 +1177,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
                     expected.groundKnown && expected.onGround, now,
                     freshDirection ? expected.localX : 0.0, freshDirection ? expected.localZ : 0.0,
-                    List.copyOf(expected.pulses));
+                    List.copyOf(expected.pulses), expected.dismountPressed, expected.usePressed);
+                expected.dismountPressed = false;
+                expected.usePressed = false;
                 if (expected.groundKnown) {
                     if (freshDirection && PogoTiltControl.hasInput(expected.localX, expected.localZ))
                         expected.directionConsumed = true;
@@ -1134,6 +1232,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                             sample.description = value;
                         }
                         long now = System.nanoTime();
+                        if (s.sprinting && !sample.shift) sample.dismountPressed = true;
+                        sample.shift = s.sprinting;
                         if (sample.crouching != s.crouching) {
                             sample.crouching = s.crouching;
                             sample.events.add(new Event(null, s.onGround, now, s.crouching));
@@ -1220,6 +1320,15 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                             continue;
                         }
                         if (!update.initial) continue;
+                        if (update.itemInHandId != null && !INPUT_ITEM.equals(update.itemInHandId)) continue;
+                        if (update.interactionType == InteractionType.Secondary) {
+                            sample.dismountPressed = true;
+                            continue;
+                        }
+                        if (update.interactionType == InteractionType.Use) {
+                            sample.usePressed = true;
+                            continue;
+                        }
                         System.out.println("[PogoAttach] Interaction " + update.interactionType);
                         if (update.interactionType == InteractionType.Primary
                             || update.interactionType == InteractionType.Ability1) {

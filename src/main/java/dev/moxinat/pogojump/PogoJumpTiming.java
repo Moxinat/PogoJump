@@ -4,9 +4,9 @@ package dev.moxinat.pogojump;
 final class PogoJumpTiming {
     static final double BASE_FORCE = 16.0;
     static final double FORCE_INCREMENT = 4.0;
-    static final double BASE_WINDOW_MS = 250.0;
+    static final double BASE_WINDOW_MS = 125.0;
     static final double WINDOW_MULTIPLIER = 0.70;
-    static final double MIN_WINDOW_MS = 30.0;
+    static final double MIN_WINDOW_MS = 15.0;
     static final double BASE_BUFFER_MS = 400.0;
     static final double MIN_BUFFER_MS = 120.0;
     static final double BUFFER_MULTIPLIER = 0.95;
@@ -75,7 +75,8 @@ final class PogoJumpTiming {
     boolean expire(long time) {
         if (buffered && time - bufferedAt > Math.round(bufferMs * 1_000_000.0)) {
             buffered = false;
-            return resetSeries();
+            nextForce *= 0.5;
+            return true;
         }
         if (awaitingTakeoff && time - launchedAt >= TAKEOFF_TIMEOUT_NANOS) {
             awaitingTakeoff = false;
@@ -86,20 +87,20 @@ final class PogoJumpTiming {
         return false;
     }
 
-    /** A missed ground window spends half of the currently scheduled jump force.
+    /** A missed ground window spends 80% of the currently scheduled jump force.
      * Carry the reduced force into the next landing, so missed bounces decay to rest.
      * The deadline is consumed exactly once, even when no launch is possible. */
     double timeoutBounce(long time, boolean canLaunch) {
         if (crouching || stopRequested || !grounded || awaitingTakeoff || !windowOpen
             || time - landedAt < Math.round(windowMs * 1_000_000.0)) return 0;
         windowOpen = false;
-        double force = nextForce * 0.5;
+        double force = nextForce * 0.8;
         if (!canLaunch || force <= BASE_FORCE * 0.5) {
             resetSeries();
             return 0;
         }
         nextForce = force;
-        windowMs = BASE_WINDOW_MS;
+        windowMs = Math.max(MIN_WINDOW_MS, windowMs * 0.5);
         bufferMs = BASE_BUFFER_MS;
         buffered = false;
         awaitingTakeoff = true;
@@ -140,7 +141,7 @@ final class PogoJumpTiming {
     }
 
     private double launch(long time) {
-        double force = Math.max(BASE_FORCE, nextForce);
+        double force = nextForce;
         nextForce = force + FORCE_INCREMENT;
         windowMs = Math.max(MIN_WINDOW_MS, windowMs * WINDOW_MULTIPLIER);
         bufferMs = Math.max(MIN_BUFFER_MS, bufferMs * BUFFER_MULTIPLIER);
