@@ -48,7 +48,7 @@ $C.@PageOverlay {
             LayoutMode: MiddleCenter;
             ItemPreviewComponent #SkinPreview {
               Anchor: (Width: 290, Height: 290);
-              ItemScale: 0.30;
+              ItemScale: 0.45;
               ItemId: "PogoStick";
             }
           }
