@@ -9,6 +9,11 @@ public final class PogoSkinRegistry {
     public static final String DEFAULT_SKIN_ID = "candy_cane";
 
     public record Skin(String id, String displayName, String texture, int requiredScore) {
+        /** UI-only item variants reuse the gameplay model with their own texture. */
+        public String previewItemId() {
+            return DEFAULT_SKIN_ID.equals(id) ? "PogoStick" : "PogoJump_Preview_" + id;
+        }
+
         public boolean isUnlocked(int highScore) {
             return highScore >= requiredScore;
         }

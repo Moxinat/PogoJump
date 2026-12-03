@@ -1,5 +1,12 @@
 $C = "../Common.ui";
 
+@TabBase = TabStyleState(Anchor: (Width: 315, Height: 36), Background: #203141, LabelStyle: (FontSize: 16, TextColor: #b7cad9, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center));
+@PogoTabs = TabNavigationStyle(
+  TabStyle: (Default: @TabBase, Hovered: (...@TabBase, Background: #314b62), Pressed: (...@TabBase, Background: #152638)),
+  SelectedTabStyle: (Default: (...@TabBase, Background: #41576a, LabelStyle: (FontSize: 16, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))),
+  SeparatorAnchor: (Width: 6, Height: 36)
+);
+
 $C.@PageOverlay {
   LayoutMode: MiddleCenter;
   $C.@DecoratedContainer {
@@ -12,56 +19,87 @@ $C.@PageOverlay {
     #Content {
       LayoutMode: Top;
       Padding: (Horizontal: 20, Vertical: 12);
-      Group {
+      TabNavigation #MenuTabs {
         Anchor: (Height: 40);
-        LayoutMode: Left;
-        TextButton #LeaderboardTab {
-          FlexWeight: 1;
-          Anchor: (Height: 38);
-          Text: "Leaderboard";
-          Style: $C.@DefaultTextButtonStyle;
-          Disabled: false;
-        }
-        Group { Anchor: (Width: 8); }
-        TextButton #SkinsTab {
-          FlexWeight: 1;
-          Anchor: (Height: 38);
-          Text: "Skins";
-          Style: $C.@DefaultTextButtonStyle;
-          Disabled: true;
-        }
+        SelectedTab: "skins";
+        AllowUnselection: false;
+        Style: @PogoTabs;
+        Tabs: [
+          (Id: "leaderboard", Text: "Leaderboard"),
+          (Id: "skins", Text: "Skins")
+        ];
       }
       Group { Anchor: (Height: 10); }
-      Label {
-        Anchor: (Height: 26);
-        Text: "CURRENT SKIN";
-        Style: (FontSize: 17, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
-      }
       Group {
         FlexWeight: 1;
-        LayoutMode: MiddleCenter;
-        Background: #152638;
-        ItemPreviewComponent #SkinPreview {
-          Anchor: (Width: 360, Height: 280);
-          ItemScale: 0.7;
-          ItemId: "PogoStick";
+        LayoutMode: Left;
+        Group {
+          Anchor: (Width: 245);
+          LayoutMode: Top;
+          Background: #152638;
+          Padding: (Full: 8);
+          Label {
+            Anchor: (Height: 24);
+            Text: "SKIN PREVIEW";
+            Style: (FontSize: 14, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          Group {
+            FlexWeight: 1;
+            LayoutMode: MiddleCenter;
+            ItemPreviewComponent #SkinPreview {
+              Anchor: (Width: 216, Height: 184);
+              ItemScale: 0.30;
+              ItemId: "PogoStick";
+            }
+          }
+          Label #SkinName {
+            Anchor: (Height: 30);
+            Text: "Candy Cane";
+            Style: (FontSize: 21, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          Label #SkinStatus {
+            Anchor: (Height: 22);
+            Text: "EQUIPPED";
+            Style: (FontSize: 12, TextColor: #9dd7b0, HorizontalAlignment: Center, VerticalAlignment: Center);
+          }
+        }
+        Group { Anchor: (Width: 12); }
+        Group #SkinList {
+          FlexWeight: 1;
+          LayoutMode: TopScrolling;
+          ScrollbarStyle: $C.@DefaultScrollbarStyle;
         }
       }
-      Group { Anchor: (Height: 10); }
-      Label #SkinName {
-        Anchor: (Height: 36);
-        Text: "Candy Cane";
-        Style: (FontSize: 25, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+      Group { Anchor: (Height: 12); }
+      Group {
+        Anchor: (Height: 66);
+        LayoutMode: Top;
+        Background: #152638;
+        Padding: (Horizontal: 10, Vertical: 6);
+        Group {
+          Anchor: (Height: 26);
+          LayoutMode: Left;
+          Label #NextUnlock {
+            FlexWeight: 1;
+            Text: "Next unlock";
+            Style: (FontSize: 14, TextColor: #ebd39b, VerticalAlignment: Center, RenderBold: true);
+          }
+          Label #ProgressText {
+            Anchor: (Width: 230, Height: 26);
+            Text: "0 / 50";
+            Style: (FontSize: 13, TextColor: #b7cad9, HorizontalAlignment: End, VerticalAlignment: Center);
+          }
+        }
+        ProgressBar #UnlockProgress {
+          Anchor: (Height: 14, Top: 4);
+          Background: PatchStyle(Color: #0c1722);
+          Bar: PatchStyle(Color: #c6a567);
+          Value: 0;
+        }
       }
+      Group { Anchor: (Height: 6); }
       Label {
-        Anchor: (Height: 22);
-        Text: "EQUIPPED";
-        Style: (FontSize: 13, TextColor: #9dd7b0, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
-      }
-      Group { Anchor: (Height: 10); }
-      Group { Anchor: (Height: 1); Background: #2b3542; }
-      Label {
-        Anchor: (Height: 30);
+        Anchor: (Height: 20);
         Text: "ESC to close";
         Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center);
       }

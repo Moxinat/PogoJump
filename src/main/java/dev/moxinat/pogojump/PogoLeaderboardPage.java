@@ -25,11 +25,16 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         static final BuilderCodec<TabEvent> CODEC = BuilderCodec.builder(TabEvent.class, TabEvent::new)
             .append(new KeyedCodec<>("Tab", Codec.STRING),
                 (data, tab) -> data.tab = tab, data -> data.tab)
+            .add()
+            .append(new KeyedCodec<>("Preview", Codec.STRING),
+                (data, skin) -> data.preview = skin, data -> data.preview)
             .add().build();
         private String tab;
+        private String preview;
     }
 
     private boolean skinsTab;
+    private String previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
     private static final String UI = "PogoJump/";
     private final List<PogoScoresCommand.ScoreRow> rows;
     private final String viewer;
@@ -56,18 +61,13 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
 
     @Override public void build(@Nonnull Ref<EntityStore> ref, @Nonnull UICommandBuilder cmd,
         @Nonnull UIEventBuilder events, @Nonnull Store<EntityStore> store) {
+        cmd.append(UI + (skinsTab ? "Skins.ui" : "Leaderboard.ui"));
+        events.addEventBinding(CustomUIEventBindingType.SelectedTabChanged, "#MenuTabs",
+            EventData.of("@Tab", "#MenuTabs.SelectedTab"));
         if (skinsTab) {
-            cmd.append(UI + "Skins.ui");
-            // Currently the equipped pogo always uses the default texture.
-            cmd.set("#SkinName.Text", PogoSkinRegistry.getDefault().displayName());
-            cmd.set("#SkinPreview.ItemId", "PogoStick");
-            events.addEventBinding(CustomUIEventBindingType.Activating, "#LeaderboardTab",
-                EventData.of("Tab", "leaderboard"));
+            buildSkins(ref, cmd, events, store);
             return;
         }
-        cmd.append(UI + "Leaderboard.ui");
-        events.addEventBinding(CustomUIEventBindingType.Activating, "#SkinsTab",
-            EventData.of("Tab", "skins"));
         cmd.set("#OnlineCount.Text", rows.size() + " players online");
         int ownRank = 0, ownBest = 0, ownCurrent = 0;
         for (int i = 0; i < rows.size(); i++) {
@@ -92,11 +92,53 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         cmd.set("#Empty.Visible", rows.isEmpty());
     }
 
+    private void buildSkins(Ref<EntityStore> ref, UICommandBuilder cmd,
+        UIEventBuilder events, Store<EntityStore> store) {
+        PogoPlayerData data = store.getComponent(ref, PogoPlayerData.getComponentType());
+        int best = data == null ? 0 : data.getHighScore();
+        var equipped = PogoSkinRegistry.getDefault();
+        var preview = PogoSkinRegistry.get(previewSkinId).orElse(equipped);
+        cmd.set("#SkinName.Text", preview.displayName());
+        cmd.set("#SkinPreview.ItemId", preview.previewItemId());
+        cmd.set("#SkinStatus.Text", preview.id().equals(equipped.id()) ? "EQUIPPED"
+            : preview.isUnlocked(best) ? "UNLOCKED - PREVIEW" : "LOCKED - PREVIEW");
+        int i = 0;
+        for (var skin : PogoSkinRegistry.getAll()) {
+            cmd.append("#SkinList", UI + "SkinCard.ui");
+            String at = "#SkinList[" + i++ + "] ";
+            cmd.set(at + "#CardPreview.ItemId", skin.previewItemId());
+            cmd.set(at + "#CardName.Text", skin.displayName());
+            cmd.set(at + "#CardStatus.Text", skin.id().equals(equipped.id()) ? "Equipped"
+                : skin.isUnlocked(best) ? "Unlocked" : skin.requiredScore() + " points required");
+            cmd.set(at + "#PreviewButton.Text", skin.id().equals(preview.id()) ? "Viewing" : "Preview");
+            cmd.set(at + "#PreviewButton.Disabled", skin.id().equals(preview.id()));
+            events.addEventBinding(CustomUIEventBindingType.Activating, at + "#PreviewButton",
+                EventData.of("Preview", skin.id()));
+        }
+        var next = PogoSkinRegistry.getAll().stream()
+            .filter(skin -> !skin.isUnlocked(best))
+            .min(java.util.Comparator.comparingInt(PogoSkinRegistry.Skin::requiredScore));
+        if (next.isPresent()) {
+            var skin = next.get();
+            cmd.set("#NextUnlock.Text", "Next unlock: " + skin.displayName());
+            cmd.set("#ProgressText.Text", best + " / " + skin.requiredScore() + "  -  " + (skin.requiredScore() - best) + " to go");
+            cmd.set("#UnlockProgress.Value", Math.min(1f, (float) best / skin.requiredScore()));
+        } else {
+            cmd.set("#NextUnlock.Text", "All skins unlocked");
+            cmd.set("#ProgressText.Text", "Personal best: " + best);
+            cmd.set("#UnlockProgress.Value", 1f);
+        }
+    }
+
     @Override public void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store,
         @Nonnull TabEvent data) {
-        if ("skins".equals(data.tab)) skinsTab = true;
-        else if ("leaderboard".equals(data.tab)) skinsTab = false;
-        else { sendUpdate(new UICommandBuilder(), new UIEventBuilder(), false); return; }
+        if ("skins".equals(data.tab)) {
+            skinsTab = true;
+            previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
+        } else if ("leaderboard".equals(data.tab)) skinsTab = false;
+        else if (skinsTab && data.preview != null && PogoSkinRegistry.get(data.preview).isPresent()) {
+            previewSkinId = data.preview;
+        } else { sendUpdate(new UICommandBuilder(), new UIEventBuilder(), false); return; }
         UICommandBuilder cmd = new UICommandBuilder();
         UIEventBuilder events = new UIEventBuilder();
         build(ref, cmd, events, store);

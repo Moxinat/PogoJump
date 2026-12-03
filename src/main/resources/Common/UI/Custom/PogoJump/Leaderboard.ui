@@ -1,5 +1,12 @@
 $C = "../Common.ui";
 
+@TabBase = TabStyleState(Anchor: (Width: 315, Height: 36), Background: #203141, LabelStyle: (FontSize: 16, TextColor: #b7cad9, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center));
+@PogoTabs = TabNavigationStyle(
+  TabStyle: (Default: @TabBase, Hovered: (...@TabBase, Background: #314b62), Pressed: (...@TabBase, Background: #152638)),
+  SelectedTabStyle: (Default: (...@TabBase, Background: #41576a, LabelStyle: (FontSize: 16, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))),
+  SeparatorAnchor: (Width: 6, Height: 36)
+);
+
 $C.@PageOverlay {
   LayoutMode: MiddleCenter;
   $C.@DecoratedContainer {
@@ -12,24 +19,15 @@ $C.@PageOverlay {
     #Content {
       LayoutMode: Top;
       Padding: (Horizontal: 20, Vertical: 12);
-      Group {
+      TabNavigation #MenuTabs {
         Anchor: (Height: 40);
-        LayoutMode: Left;
-        TextButton #LeaderboardTab {
-          FlexWeight: 1;
-          Anchor: (Height: 38);
-          Text: "Leaderboard";
-          Style: $C.@DefaultTextButtonStyle;
-          Disabled: true;
-        }
-        Group { Anchor: (Width: 8); }
-        TextButton #SkinsTab {
-          FlexWeight: 1;
-          Anchor: (Height: 38);
-          Text: "Skins";
-          Style: $C.@DefaultTextButtonStyle;
-          Disabled: false;
-        }
+        SelectedTab: "leaderboard";
+        AllowUnselection: false;
+        Style: @PogoTabs;
+        Tabs: [
+          (Id: "leaderboard", Text: "Leaderboard"),
+          (Id: "skins", Text: "Skins")
+        ];
       }
       Group { Anchor: (Height: 10); }
       Group {
