@@ -46,6 +46,13 @@ final class PogoTiltControl {
         return new Angles((float) p, (float) r);
     }
 
+    /** Match the combined pitch/roll ground clamp, with only a floating-point tolerance.
+     * Full revolutions wrap to upright; yaw does not affect a landing. */
+    static boolean outsideGroundLimit(float pitch, float roll) {
+        return !Float.isFinite(pitch) || !Float.isFinite(roll)
+            || Math.hypot(wrap(pitch), wrap(roll)) > GROUND_LIMIT + 1e-6;
+    }
+
     /** Del's radial, time-based return to zero pitch and roll. */
     static Angles settleUpright(float pitch, float roll, float dt) {
         double p = wrap(pitch);

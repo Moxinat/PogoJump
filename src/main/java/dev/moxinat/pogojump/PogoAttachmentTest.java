@@ -950,6 +950,25 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         if (input.crouchChange()) logReset(state, "crouch stop");
                         continue;
                     }
+                    // Inspect the authoritative airborne tilt before any ground clamp or
+                    // buffered/automatic bounce can turn an unsafe landing into a valid one.
+                    if (input.type() == null && input.onGround() && timing.isAirborne()) {
+                        Rotation3f landingRotation = state.desiredBodyRotation != null
+                            ? state.desiredBodyRotation : body.getRotation();
+                        if (PogoTiltControl.outsideGroundLimit(landingRotation.pitch(), landingRotation.roll())) {
+                            timing.rejectLaunch();
+                            // Leave the actual placed pogo at the impact point, not at
+                            // the previous airborne follow-system position.
+                            pogo.setPosition(new Vector3d(body.getPosition()).add(0, -FOOT_OFFSET, 0));
+                            pogo.setRotation(new Rotation3f(0f, landingRotation.yaw(), 0f));
+                            state.wasdTiltActive = true;
+                            detach(self, state, type, trace, commands);
+                            commands.removeComponent(self, type);
+                            commands.removeComponent(other, type);
+                            message(player, "Crash landing! Stay within 45 degrees of upright when landing.");
+                            return;
+                        }
+                    }
                     if (timing.expire(input.time())) System.out.println("[PogoJump] timing expired; next=" + timing.nextForce());
                     if (input.space() && (launchedThisTick || timing.isAwaitingTakeoff()
                         || (state.lastPogoLaunchAt != 0L
