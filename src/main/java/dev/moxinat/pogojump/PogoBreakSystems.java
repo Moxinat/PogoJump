@@ -5,6 +5,8 @@ import com.hypixel.hytale.component.dependency.*;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.HolderSystem;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.modules.interaction.Interactions;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.*;
@@ -23,17 +25,42 @@ final class PogoBreakSystems {
             && "PogoStick".equals(model.getModel().getModelAssetId());
     }
 
-    static final class EnsureHittable extends HolderSystem<EntityStore> {
+    /** Restore idle pogo interaction state on spawn or disk/chunk load.
+     * Identify by the saved model reference: the rendered ModelComponent is
+     * reconstructed by vanilla later in the holder lifecycle. */
+    static final class EnsurePogoInteractions extends HolderSystem<EntityStore> {
+        private final ComponentType<EntityStore, PogoAttachmentTest> markerType;
+
+        EnsurePogoInteractions(ComponentType<EntityStore, PogoAttachmentTest> markerType) {
+            this.markerType = markerType;
+        }
+
         @Nonnull @Override public Query<EntityStore> getQuery() {
-            return Archetype.of(PropComponent.getComponentType(), ModelComponent.getComponentType());
+            return Query.and(PropComponent.getComponentType(), PersistentModel.getComponentType(),
+                Query.not(markerType));
         }
         @Nonnull @Override public Set<Dependency<EntityStore>> getDependencies() {
             return RootDependency.firstSet();
         }
         @Override public void onEntityAdd(@Nonnull Holder<EntityStore> holder, @Nonnull AddReason reason,
             @Nonnull Store<EntityStore> store) {
-            if (isPogoProp(holder.getComponent(ModelComponent.getComponentType())))
-                holder.ensureComponent(RespondToHit.getComponentType());
+            PersistentModel saved = holder.getComponent(PersistentModel.getComponentType());
+            if (saved == null || saved.getModelReference() == null
+                || !"PogoStick".equals(saved.getModelReference().getModelAssetId())) return;
+
+            // Interactable and Intangible are persisted, unlike the ride marker.
+            // A pogo saved while occupied must reload as an ordinary idle prop.
+            holder.ensureComponent(Interactable.getComponentType());
+            holder.ensureComponent(RespondToHit.getComponentType());
+            holder.tryRemoveComponent(Intangible.getComponentType());
+
+            Interactions interactions = holder.getComponent(Interactions.getComponentType());
+            if (interactions == null) {
+                interactions = new Interactions();
+                holder.addComponent(Interactions.getComponentType(), interactions);
+            }
+            interactions.setInteractionHint("server.interactionHints.mount");
+            interactions.setInteractionId(InteractionType.Use, "PogoJump_UseEntity");
         }
         @Override public void onEntityRemoved(@Nonnull Holder<EntityStore> holder, @Nonnull RemoveReason reason,
             @Nonnull Store<EntityStore> store) {}
