@@ -4,6 +4,7 @@ package dev.moxinat.pogojump;
 final class PogoTiltControl {
     static final double ROTATION_SPEED = Math.toRadians(180.0);
     static final double GROUND_LIMIT = Math.toRadians(45.0);
+    private static final double UPRIGHT_SPEED = Math.toRadians(150.0);
     private static final double DEAD_ZONE = 1e-5;
     private static final double SYNC_EPSILON = Math.toRadians(0.5);
 
@@ -43,6 +44,18 @@ final class PogoTiltControl {
             }
         }
         return new Angles((float) p, (float) r);
+    }
+
+    /** Del's radial, time-based return to zero pitch and roll. */
+    static Angles settleUpright(float pitch, float roll, float dt) {
+        double p = wrap(pitch);
+        double r = wrap(roll);
+        if (!Float.isFinite(dt) || dt <= 0f) return new Angles((float) p, (float) r);
+        double length = Math.hypot(p, r);
+        double step = UPRIGHT_SPEED * Math.min(dt, 0.1f);
+        if (length <= step) return new Angles(0f, 0f);
+        double scale = (length - step) / length;
+        return new Angles((float) (p * scale), (float) (r * scale));
     }
 
     static boolean differs(float p1, float y1, float r1, float p2, float y2, float r2) {

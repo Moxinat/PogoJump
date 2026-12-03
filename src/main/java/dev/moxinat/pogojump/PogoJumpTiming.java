@@ -25,6 +25,9 @@ final class PogoJumpTiming {
     private boolean buffered;
     private long bufferedAt;
 
+    /** Rest only after the ground timing window has closed and no takeoff is pending. */
+    boolean isResting() { return groundKnown && grounded && !awaitingTakeoff && !windowOpen; }
+
     double nextForce() { return nextForce; }
     long windowMillis() { return Math.round(windowMs); }
     long bufferMillis() { return Math.round(bufferMs); }

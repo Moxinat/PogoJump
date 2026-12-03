@@ -144,23 +144,29 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
      * sending a new teleport until the client acknowledges the previous one. */
     private static void updateWasdTilt(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
                                        Ref<EntityStore> rider, TransformComponent body, HeadRotation head,
-                                       CommandBuffer<EntityStore> commands, boolean launchedThisTick) {
+                                       CommandBuffer<EntityStore> commands, boolean launchedThisTick, boolean resting) {
         if (frame == null || head == null || !frame.groundKnown()) return;
         Rotation3f actual = body.getRotation();
         Rotation3f previous = state.desiredBodyRotation != null
             ? state.desiredBodyRotation : new Rotation3f(0f, state.rideYaw, 0f);
         // A press and release may both arrive before the next world tick. Replay
         // those completed, previously unconsumed direction segments before the held input.
-        boolean hasInput = !frame.pulses().isEmpty()
-            || PogoTiltControl.hasInput(frame.localX(), frame.localZ());
+        boolean hasInput = !resting && (!frame.pulses().isEmpty()
+            || PogoTiltControl.hasInput(frame.localX(), frame.localZ()));
         if (hasInput) state.wasdTiltActive = true;
         PogoTiltControl.Angles angles = new PogoTiltControl.Angles(previous.pitch(), previous.roll());
-        for (InputTrace.TiltPulse pulse : frame.pulses()) {
-            angles = PogoTiltControl.step(angles.pitch(), angles.roll(), pulse.x(), pulse.z(),
-                0f, pulse.grounded(), pulse.seconds());
+        if (resting) {
+            // Idle animations expect an upright character; don't let held WASD
+            // compete with recovery while the pogo is at rest.
+            angles = PogoTiltControl.settleUpright(angles.pitch(), angles.roll(), dt);
+        } else {
+            for (InputTrace.TiltPulse pulse : frame.pulses()) {
+                angles = PogoTiltControl.step(angles.pitch(), angles.roll(), pulse.x(), pulse.z(),
+                    0f, pulse.grounded(), pulse.seconds());
+            }
+            angles = PogoTiltControl.step(angles.pitch(), angles.roll(),
+                frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
         }
-        angles = PogoTiltControl.step(angles.pitch(), angles.roll(),
-            frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
         // Free native camera: aim WASD tilt relative to the current view, but do not
         // force the camera or send yaw-only corrections while the keys are released.
         state.rideYaw = hasInput ? head.getRotation().yaw() : actual.yaw();
@@ -171,7 +177,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         // Don't continually correct position on idle frames just because the client
         // locally changed its body orientation. Send a new rotation when the target changes.
         Rotation3f sent = state.lastSentTilt;
-        if (sent != null && !PogoTiltControl.differs(sent.pitch(), hasInput ? sent.yaw() : target.yaw(), sent.roll(),
+        // Send the final exact upright pose once, even below the usual sync threshold.
+        boolean finalUpright = resting && target.pitch() == 0f && target.roll() == 0f
+            && sent != null && (sent.pitch() != 0f || sent.roll() != 0f);
+        if (sent != null && !finalUpright && !PogoTiltControl.differs(sent.pitch(), hasInput ? sent.yaw() : target.yaw(), sent.roll(),
             target.pitch(), target.yaw(), target.roll())) {
             if (state.rotationOnly) body.setRotation(target);
             return;
@@ -773,8 +782,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 }
                 if (timing.expire(frame.capturedAt())) logReset(state, "timing or takeoff timeout");
             }
+            boolean resting = timing != null && timing.isResting() && !launchedThisTick;
             updateWasdTilt(state, frame, dt, self, body,
-                chunk.getComponent(index, HeadRotation.getComponentType()), commands, launchedThisTick);
+                chunk.getComponent(index, HeadRotation.getComponentType()), commands, launchedThisTick, resting);
             Rotation3f current = body.getRotation();
             Rotation3f desired = state.desiredBodyRotation;
             // While WASD owns rotation, follow its target. Otherwise follow the native
