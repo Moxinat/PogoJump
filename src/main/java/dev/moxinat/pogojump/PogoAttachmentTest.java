@@ -100,6 +100,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private int mouseBusyTicks;
     private int mouseSentTicks;
     private Quaterniond mouseOrientation;
+    private static final double MOUSE_ROTATION_SPEED = Math.toRadians(360.0);
+    private static final double MOUSE_DEAD_ZONE_DEGREES = 1.5;
+    private static final double MOUSE_FULL_SPEED_DEGREES = 18.0;
 
     static void setDesiredBodyRotation(ComponentAccessor<EntityStore> access,
                                        Ref<EntityStore> rider,
@@ -164,7 +167,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private static double mouseAxis(double angle) {
         double degrees = Math.toDegrees(angle);
         double magnitude = Math.abs(degrees);
-        return Math.copySign(Math.min(1.0, Math.max(0.0, (magnitude - 3.0) / 32.0)), degrees);
+        return Math.copySign(Math.min(1.0, Math.max(0.0,
+            (magnitude - MOUSE_DEAD_ZONE_DEGREES) / (MOUSE_FULL_SPEED_DEGREES - MOUSE_DEAD_ZONE_DEGREES))), degrees);
     }
 
     private static double wrapAngle(double angle) {
@@ -196,7 +200,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // Pre-multiplication keeps steering camera-relative even when already upside down.
             Vector3d axis = new Vector3d(-forward / strength, 0, -right / strength)
                 .rotateY(frame.anchorYaw());
-            double angle = PogoTiltControl.ROTATION_SPEED * Math.min(1.0, strength)
+            double angle = MOUSE_ROTATION_SPEED * Math.min(1.0, strength)
                 * Math.max(0.0, Math.min(dt, 0.1));
             state.mouseOrientation.premul(new Quaterniond().rotationAxis(angle, axis.x, axis.y, axis.z))
                 .normalize();
@@ -247,8 +251,13 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             player.getPacketHandler().writeNoCache(new EntityUpdates(new int[0], new EntityUpdate[] { update }));
         } else {
             Rotation3f h = head.getRotation();
-            Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target,
-                new Rotation3f(h.pitch(), h.yaw(), h.roll()));
+            // The packet filter sees the latest look before the world-thread input
+            // queue updates HeadRotation. Reusing the older ECS look can pull the
+            // camera backwards, especially while a teleport acknowledgement is pending.
+            Rotation3f view = frame.lookKnown()
+                ? new Rotation3f(frame.lookPitch(), frame.lookYaw(), frame.lookRoll())
+                : new Rotation3f(h.pitch(), h.yaw(), h.roll());
+            Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target, view);
             tilt.withoutVelocityReset();
             commands.addComponent(rider, Teleport.getComponentType(), tilt);
         }
@@ -919,6 +928,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             boolean lookKnown;
             float lookPitch;
             float lookYaw;
+            float lookRoll;
             long movementAt;
             boolean mouseHeld;
             int mouseChain;
@@ -937,8 +947,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         // Null type denotes a ground-state transition; otherwise this is a fresh press.
         record Event(InteractionType type, boolean onGround, long time) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
-                     long capturedAt, boolean mouseHeld, boolean lookFresh,
-                     float lookPitch, float lookYaw, float anchorPitch, float anchorYaw) {}
+                     long capturedAt, boolean mouseHeld, boolean lookFresh, boolean lookKnown,
+                     float lookPitch, float lookYaw, float lookRoll, float anchorPitch, float anchorYaw) {}
 
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
@@ -969,7 +979,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     && now - expected.movementAt <= 500_000_000L;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
                     expected.groundKnown && expected.onGround, now, expected.mouseHeld,
-                    freshLook, expected.lookPitch, expected.lookYaw, expected.anchorPitch, expected.anchorYaw);
+                    freshLook, expected.lookKnown, expected.lookPitch, expected.lookYaw, expected.lookRoll,
+                    expected.anchorPitch, expected.anchorYaw);
                 if (expected.mouseHeld && now - expected.lookDiagnosticAt >= 1_000_000_000L) {
                     double avgMs = expected.lookSamples == 0 ? 0
                         : expected.lookGapSum / (double) expected.lookSamples / 1e6;
@@ -1020,6 +1031,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         sample.lookKnown = true;
                         sample.lookPitch = look.pitch;
                         sample.lookYaw = look.yaw;
+                        sample.lookRoll = Float.isFinite(look.roll) ? look.roll : 0f;
                         if (sample.mouseHeld && !sample.anchorKnown) {
                             sample.anchorKnown = true;
                             sample.anchorPitch = look.pitch;
