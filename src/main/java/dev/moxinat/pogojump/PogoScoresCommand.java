@@ -25,10 +25,10 @@ final class PogoScoresCommand extends AbstractPlayerCommand {
         this.rideType = rideType;
     }
 
-    private record ScoreRow(String name, int current, int best) {}
+    record ScoreRow(String name, int current, int best) {}
 
-    @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
-        @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+    static CompletableFuture<List<ScoreRow>> collect(World world,
+        ComponentType<EntityStore, PogoAttachmentTest> rideType) {
         List<CompletableFuture<ScoreRow>> pending = new ArrayList<>();
         for (PlayerRef target : Universe.get().getPlayers()) {
             var worldId = target.getWorldUuid();
@@ -36,7 +36,7 @@ final class PogoScoresCommand extends AbstractPlayerCommand {
             World targetWorld = Universe.get().getWorld(worldId);
             if (targetWorld == null) continue;
             CompletableFuture<ScoreRow> row = new CompletableFuture<>();
-            pending.add(row);
+            pending.add(row.completeOnTimeout(null, 2, java.util.concurrent.TimeUnit.SECONDS));
             Runnable read = () -> {
                 try {
                     Ref<EntityStore> targetRef = target.getReference();
@@ -61,12 +61,17 @@ final class PogoScoresCommand extends AbstractPlayerCommand {
                 catch (RuntimeException ex) { row.complete(null); }
             }
         }
-        CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).thenRun(() -> {
-            List<ScoreRow> rows = pending.stream().map(CompletableFuture::join)
+        return CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).thenApply(ignored ->
+            pending.stream().map(CompletableFuture::join)
                 .filter(java.util.Objects::nonNull)
                 .sorted(Comparator.comparingInt(ScoreRow::best).reversed()
                     .thenComparing(Comparator.comparingInt(ScoreRow::current).reversed())
-                    .thenComparing(ScoreRow::name)).toList();
+                    .thenComparing(ScoreRow::name)).toList());
+    }
+
+    @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+        @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+        collect(world, rideType).thenAccept(rows -> {
             world.execute(() -> {
                 if (!ref.isValid()) return;
                 player.sendMessage(Message.raw("[PogoJump] Online scores (" + rows.size() + " players)"));

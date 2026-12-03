@@ -819,7 +819,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             hideProp(marker, pogo, commands);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
-            message(player, "On the pogo! Space / left click to bounce, time the landing to go higher. WASD to lean, Ctrl to stop, Shift / right click to get off, F for customization (coming soon).");
+            message(player, "On the pogo! Space / left click to bounce, time the landing to go higher. WASD to lean, Ctrl to stop, Shift / right click to get off, F for the leaderboard.");
         }
     }
 
@@ -965,7 +965,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     commands.removeComponent(other, type);
                     return;
                 }
-                if (frame.usePressed()) message(player, "Pogo customization menu coming soon. Shift or right click to get off.");
+                if (frame.usePressed()) PogoLeaderboardPage.open(player, self, store, type, state);
             }
             boolean launchedThisTick = false;
             boolean landedThisTick = false;

@@ -1,0 +1,10 @@
+Group {
+  Anchor: (Height: 42, Bottom: 4);
+  LayoutMode: Left;
+  Background: #203141;
+  Padding: (Horizontal: 10);
+  Label #Rank { Anchor: (Width: 64, Height: 42); Text: "#1"; Style: (FontSize: 17, TextColor: #a9bac8, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
+  Label #Name { FlexWeight: 1; Text: "Player"; Style: (FontSize: 16, TextColor: #e2e8ef, VerticalAlignment: Center, RenderBold: true); }
+  Label #Best { Anchor: (Width: 124, Height: 42); Text: "0"; Style: (FontSize: 19, TextColor: #e2e8ef, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
+  Label #Current { Anchor: (Width: 110, Height: 42); Text: "0"; Style: (FontSize: 16, TextColor: #b7cad9, HorizontalAlignment: Center, VerticalAlignment: Center); }
+}
