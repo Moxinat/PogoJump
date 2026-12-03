@@ -85,6 +85,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private boolean playerSide;
     // Only the pogo-side marker owns the active jump series.
     private PogoJumpTiming jumpTiming;
+    // Runtime score follows the rider, never the persistent player data.
+    private final PogoScoreTracker scoreTracker = new PogoScoreTracker();
+
+    public int getCurrentScore() { return scoreTracker.currentScore(); }
     private InputTrace.Sample inputSession;
     private MovementSettings saved;
     private Box originalBox;
@@ -608,10 +612,34 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         player.sendMessage(Message.raw("[PogoAttach] " + text));
     }
 
+    private static void finishScore(Ref<EntityStore> rider, PogoAttachmentTest state,
+                                    ComponentAccessor<EntityStore> access, String reason) {
+        if (!state.scoreTracker.isActive()) return;
+        int score = state.scoreTracker.finish();
+        var dataType = PogoPlayerData.getComponentType();
+        if (dataType == null) return;
+        PogoPlayerData data = access.getComponent(rider, dataType);
+        if (data == null) {
+            data = new PogoPlayerData();
+            access.addComponent(rider, dataType, data);
+        }
+        boolean record = data.recordScore(score);
+        PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
+        if (player != null && score > 0) {
+            message(player, "Score: " + score + (record ? " - New high score!" : " | Best: " + data.getHighScore()));
+        }
+        System.out.println("[PogoJump] Score series ended (" + reason + "): " + score);
+    }
+
+    private static Rotation3f scoreRotation(PogoAttachmentTest state, TransformComponent body) {
+        return state.desiredBodyRotation != null ? state.desiredBodyRotation : body.getRotation();
+    }
+
     private static void detach(Ref<EntityStore> rider, PogoAttachmentTest state,
                                ComponentType<EntityStore, PogoAttachmentTest> type,
                                InputTrace trace, ComponentAccessor<EntityStore> access) {
         if (state == null || !state.playerSide) return;
+        finishScore(rider, state, access, "dismount");
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) {
             stopRideAnimation(rider, access);
@@ -926,6 +954,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // Use the pogo marker, not a global/player-wide jump force.
             PogoJumpTiming timing = reciprocal.jumpTiming;
             InputTrace.Frame frame = trace.drainEvents(state.riderId, state.inputSession);
+            // Capture the last airborne height/rotation before handling crash, crouch
+            // or dismount. This never changes the movement state.
+            state.scoreTracker.sampleHeight(store.getExternalData().getWorld(), body.getPosition());
+            state.scoreTracker.sampleRotation(scoreRotation(state, body));
             if (frame != null) {
                 if (frame.dismountPressed() && frame.capturedAt() - state.mountedAt >= DISMOUNT_GRACE_NANOS) {
                     detach(self, state, type, trace, commands);
@@ -947,7 +979,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     // same packet, so landing cannot accidentally consume a buffered jump.
                     if (input.crouchChange() != null) {
                         timing.crouchChanged(input.crouchChange());
-                        if (input.crouchChange()) logReset(state, "crouch stop");
+                        if (input.crouchChange()) {
+                            finishScore(self, state, commands, "crouch");
+                            logReset(state, "crouch stop");
+                        }
                         continue;
                     }
                     // Inspect the authoritative airborne tilt before any ground clamp or
@@ -956,6 +991,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         Rotation3f landingRotation = state.desiredBodyRotation != null
                             ? state.desiredBodyRotation : body.getRotation();
                         if (PogoTiltControl.outsideGroundLimit(landingRotation.pitch(), landingRotation.roll())) {
+                            finishScore(self, state, commands, "crash");
                             timing.rejectLaunch();
                             // Leave the actual placed pogo at the impact point, not at
                             // the previous airborne follow-system position.
@@ -969,7 +1005,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                             return;
                         }
                     }
-                    if (timing.expire(input.time())) System.out.println("[PogoJump] timing expired; next=" + timing.nextForce());
+                    if (timing.expire(input.time())) {
+                        finishScore(self, state, commands, "timing expired");
+                        System.out.println("[PogoJump] timing expired; next=" + timing.nextForce());
+                    }
                     if (input.space() && (launchedThisTick || timing.isAwaitingTakeoff()
                         || (state.lastPogoLaunchAt != 0L
                             && input.time() - state.lastPogoLaunchAt <= NATIVE_JUMP_ECHO_NANOS))) {
@@ -987,41 +1026,59 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     double penalty = timing.timeoutBounce(input.time(),
                         eventCanLaunch && !launchedThisTick && stillGrounded);
                     if (penalty > 0) {
+                        finishScore(self, state, commands, "missed timing");
                         launchedThisTick = applyTimedLaunch(state, timing, penalty, "missed timing",
                             body, bounding, velocity, commands, store);
                     } else if (timing.nextForce() != beforeTimeout) {
+                        finishScore(self, state, commands, "bounce series ended");
                         logReset(state, "bounce series ended");
                     }
                     if (input.type() != null && (!controllerHeld || launchedThisTick || penalty > 0)) continue;
                     double before = timing.nextForce();
                     if (input.type() == null && input.onGround() && timing.isAirborne()) {
                         landedThisTick = true;
+                        state.scoreTracker.land();
                     }
                     double launch = input.type() == null
                         ? timing.groundChanged(input.onGround(), input.time(), canLaunch && !launchedThisTick)
                         : timing.press(input.time(), eventCanLaunch && !launchedThisTick);
+                    if (input.type() == null && !input.onGround() && timing.isAirborne()) {
+                        state.scoreTracker.takeoff(scoreRotation(state, body));
+                    }
                     if (launch > 0) {
                         launchedThisTick = applyTimedLaunch(state, timing, launch,
                             input.type() == null ? "buffered landing" : input.space() ? "Space" : input.type().toString(),
                             body, bounding, velocity, commands, store);
+                        if (launchedThisTick) state.scoreTracker.launch(scoreRotation(state, body));
+                        else finishScore(self, state, commands, "blocked takeoff");
                     } else if (timing.nextForce() < before) {
+                        finishScore(self, state, commands, "early press");
                         logReset(state, "early press");
                     }
                 }
-                if (timing.expire(frame.capturedAt())) System.out.println("[PogoJump] timing expired; next=" + timing.nextForce());
+                if (timing.expire(frame.capturedAt())) {
+                    finishScore(self, state, commands, "timing expired");
+                    System.out.println("[PogoJump] timing expired; next=" + timing.nextForce());
+                }
                 double beforeTimeout = timing.nextForce();
                 double penalty = timing.timeoutBounce(frame.capturedAt(), canLaunch && !launchedThisTick);
                 if (penalty > 0) {
+                    finishScore(self, state, commands, "missed timing");
                     launchedThisTick = applyTimedLaunch(state, timing, penalty, "missed timing",
                         body, bounding, velocity, commands, store);
                 } else if (timing.nextForce() != beforeTimeout) {
+                    finishScore(self, state, commands, "bounce series ended");
                     logReset(state, "bounce series ended");
                 }
             }
             boolean resting = timing != null && timing.isResting() && !launchedThisTick;
+            if (resting) finishScore(self, state, commands, "rest");
             updateRideAnimation(state, timing, frame, self, launchedThisTick, landedThisTick, resting, commands);
             updateWasdTilt(state, frame, dt, self, body,
                 chunk.getComponent(index, HeadRotation.getComponentType()), commands, launchedThisTick, resting);
+            if (timing != null && timing.isAirborne()) {
+                state.scoreTracker.sampleRotation(scoreRotation(state, body));
+            }
             Rotation3f current = body.getRotation();
             Rotation3f desired = state.desiredBodyRotation;
             // While WASD owns rotation, follow its target. Otherwise follow the native

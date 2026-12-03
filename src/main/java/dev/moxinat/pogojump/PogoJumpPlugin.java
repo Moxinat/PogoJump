@@ -19,6 +19,7 @@ public final class PogoJumpPlugin extends JavaPlugin {
             .register("PogoJump_SpawnEntity", SpawnPogoInteraction.class, SpawnPogoInteraction.CODEC);
         var playerDataType = getEntityStoreRegistry().registerComponent(
             PogoPlayerData.class, "PogoJump_PlayerData", PogoPlayerData.CODEC);
+        PogoPlayerData.setComponentType(playerDataType);
         getEntityStoreRegistry().registerSystem(new PogoPlayerData.EnsurePlayerData(playerDataType));
         var type = getEntityStoreRegistry().registerComponent(
             PogoAttachmentTest.class, PogoAttachmentTest::new);

@@ -25,6 +25,16 @@ public final class PogoPlayerData implements Component<EntityStore> {
         .add()
         .build();
 
+    private static ComponentType<EntityStore, PogoPlayerData> componentType;
+
+    static void setComponentType(ComponentType<EntityStore, PogoPlayerData> type) {
+        componentType = type;
+    }
+
+    public static ComponentType<EntityStore, PogoPlayerData> getComponentType() {
+        return componentType;
+    }
+
     private int highScore;
 
     public int getHighScore() {
