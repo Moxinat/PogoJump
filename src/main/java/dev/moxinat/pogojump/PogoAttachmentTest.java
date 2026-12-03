@@ -670,6 +670,28 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         }
     }
 
+    /** Manual, buffered and automatic jumps share the same collision and velocity path. */
+    private static boolean applyTimedLaunch(PogoAttachmentTest state, PogoJumpTiming timing,
+                                             double force, String reason, TransformComponent body,
+                                             BoundingBox bounding, Velocity velocity,
+                                             CommandBuffer<EntityStore> commands, Store<EntityStore> store) {
+        Rotation3f launchRotation = state.desiredBodyRotation != null
+            ? state.desiredBodyRotation : body.getRotation();
+        Vector3d launchVelocity = jumpVelocity(force, launchRotation);
+        if (launchBlocked(store.getExternalData().getWorld(), bounding.getBoundingBox(),
+            body.getPosition(), launchVelocity, commands)) {
+            timing.rejectLaunch();
+            logReset(state, "blocked takeoff");
+            return false;
+        }
+        velocity.addInstruction(launchVelocity, new VelocityConfig(), ChangeVelocityType.Set);
+        System.out.println("[PogoJump] " + state.riderId + " " + reason
+            + " launch=" + force + " velocity=" + launchVelocity
+            + " next=" + timing.nextForce() + " window=" + timing.windowMillis() + "ms"
+            + " buffer=" + timing.bufferMillis() + "ms");
+        return true;
+    }
+
     public static final class FollowSystem extends EntityTickingSystem<EntityStore> {
         private final ComponentType<EntityStore, PogoAttachmentTest> type;
         private final InputTrace trace;
@@ -752,35 +774,40 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 boolean canLaunch = controllerHeld && frame.grounded() && velocity != null;
                 for (InputTrace.Event input : frame.events()) {
                     if (timing.expire(input.time())) logReset(state, "timing or takeoff timeout");
-                    if (input.type() != null && !controllerHeld) continue;
+                    // Evaluate a missed deadline before a late press. Ground transitions
+                    // to airborne must never cause an automatic midair launch.
+                    boolean stillGrounded = input.type() != null || input.onGround();
+                    double beforeTimeout = timing.nextForce();
+                    double penalty = timing.timeoutBounce(input.time(),
+                        canLaunch && !launchedThisTick && stillGrounded);
+                    if (penalty > 0) {
+                        launchedThisTick = applyTimedLaunch(state, timing, penalty, "missed timing",
+                            body, bounding, velocity, commands, store);
+                    } else if (timing.nextForce() != beforeTimeout) {
+                        logReset(state, "bounce series ended");
+                    }
+                    if (input.type() != null && (!controllerHeld || launchedThisTick || penalty > 0)) continue;
                     double before = timing.nextForce();
                     double launch = input.type() == null
-                        ? timing.groundChanged(input.onGround(), input.time(), canLaunch)
-                        : timing.press(input.time(), canLaunch);
+                        ? timing.groundChanged(input.onGround(), input.time(), canLaunch && !launchedThisTick)
+                        : timing.press(input.time(), canLaunch && !launchedThisTick);
                     if (launch > 0) {
-                        // Use the visible pogo axis at takeoff; never add a second vertical force.
-                        Rotation3f launchRotation = state.desiredBodyRotation != null
-                            ? state.desiredBodyRotation : body.getRotation();
-                        Vector3d launchVelocity = jumpVelocity(launch, launchRotation);
-                        if (launchBlocked(store.getExternalData().getWorld(), bounding.getBoundingBox(),
-                            body.getPosition(), launchVelocity, commands)) {
-                            timing.rejectLaunch();
-                            logReset(state, "blocked takeoff");
-                            continue;
-                        }
-                        launchedThisTick = true;
-                        velocity.addInstruction(launchVelocity, new VelocityConfig(), ChangeVelocityType.Set);
-                        System.out.println("[PogoJump] " + state.riderId + " "
-                            + (input.type() == null ? "buffered landing" : input.type())
-                            + " launch=" + launch + " velocity=" + launchVelocity
-                            + " next=" + timing.nextForce()
-                            + " window=" + timing.windowMillis() + "ms"
-                            + " buffer=" + timing.bufferMillis() + "ms");
+                        launchedThisTick = applyTimedLaunch(state, timing, launch,
+                            input.type() == null ? "buffered landing" : input.type().toString(),
+                            body, bounding, velocity, commands, store);
                     } else if (timing.nextForce() < before) {
                         logReset(state, "early press");
                     }
                 }
                 if (timing.expire(frame.capturedAt())) logReset(state, "timing or takeoff timeout");
+                double beforeTimeout = timing.nextForce();
+                double penalty = timing.timeoutBounce(frame.capturedAt(), canLaunch && !launchedThisTick);
+                if (penalty > 0) {
+                    launchedThisTick = applyTimedLaunch(state, timing, penalty, "missed timing",
+                        body, bounding, velocity, commands, store);
+                } else if (timing.nextForce() != beforeTimeout) {
+                    logReset(state, "bounce series ended");
+                }
             }
             boolean resting = timing != null && timing.isResting() && !launchedThisTick;
             updateWasdTilt(state, frame, dt, self, body,
