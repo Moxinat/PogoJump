@@ -37,15 +37,6 @@ import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.InteractionState;
-import com.hypixel.hytale.protocol.ClientCameraView;
-import com.hypixel.hytale.protocol.ServerCameraSettings;
-import com.hypixel.hytale.protocol.RotationType;
-import com.hypixel.hytale.protocol.MouseButtonType;
-import com.hypixel.hytale.protocol.MouseButtonState;
-import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
-import com.hypixel.hytale.protocol.packets.player.MouseInteraction;
-import org.joml.Quaterniond;
-import org.joml.Vector2f;
 import com.hypixel.hytale.protocol.MovementSettings;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.Packet;
@@ -71,6 +62,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.joml.Vector3d;
+import org.joml.Quaterniond;
 import javax.annotation.Nonnull;
 import java.util.Set;
 import java.util.UUID;
@@ -107,11 +99,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private long mouseDiagnosticAt;
     private int mouseBusyTicks;
     private int mouseSentTicks;
-    private boolean cameraLocked;
-    private float lockedCameraYaw;
-    private float lockedCameraPitch;
     private Quaterniond mouseOrientation;
-    private static final double MOUSE_RADIANS_PER_COUNT = Math.toRadians(0.35);
 
     static void setDesiredBodyRotation(ComponentAccessor<EntityStore> access,
                                        Ref<EntityStore> rider,
@@ -119,6 +107,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                        Rotation3f body) {
         PogoAttachmentTest state = access.getComponent(rider, type);
         if (state == null || !state.playerSide) return;
+        // External debug rotation invalidates the accumulated mouse orientation.
+        state.mouseOrientation = null;
         // A neutral tilt releases yaw back to the normal player controller.
         state.desiredBodyRotation = body.pitch() == 0f && body.roll() == 0f
             ? null : new Rotation3f(body.pitch(), body.yaw(), body.roll());
@@ -168,69 +158,50 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             new Vector3d(position).add(travel), new CollisionResult()) == CollisionModule.VALIDATE_INVALID;
     }
 
-    /** Freeze only the camera orientation, not its position or the character physics.
-     * Raw MouseInteraction.relativeMotion supplies mouse movement without turning the view. */
-    private static void updateCameraLock(PogoAttachmentTest state, InputTrace.Frame frame,
-                                         PlayerRef player, HeadRotation head) {
-        if (frame == null || head == null || frame.mouseHeld() == state.cameraLocked) return;
-        if (!frame.mouseHeld()) {
-            unlockCamera(state, player);
-            return;
-        }
-        Rotation3f h = head.getRotation();
-        state.lockedCameraYaw = frame.anchorKnown() ? frame.anchorYaw() : h.yaw();
-        state.lockedCameraPitch = frame.anchorKnown() ? frame.anchorPitch() : h.pitch();
-        ServerCameraSettings camera = new ServerCameraSettings();
-        camera.rotationType = RotationType.Custom;
-        camera.rotation = new Direction(state.lockedCameraYaw, state.lockedCameraPitch, 0f);
-        camera.rotationLerpSpeed = 1f;
-        camera.positionLerpSpeed = 1f;
-        camera.isFirstPerson = false;
-        camera.distance = 5f;
-        camera.eyeOffset = true;
-        camera.allowPitchControls = false;
-        camera.lookMultiplier = new Vector2f(0f, 0f);
-        camera.sendMouseMotion = true;
-        camera.displayCursor = false;
-        camera.displayReticle = false;
-        camera.skipCharacterPhysics = false;
-        player.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, true, camera));
-        state.cameraLocked = true;
-        System.out.println("[PogoMouse] camera locked; raw mouse motion requested");
+    /** Relative look deflection acts as an analog rotation-rate control while RMB is held.
+     * Keep the native camera free, and leave the last requested tilt unchanged on release.
+     * Pitch/roll can wrap freely in the air; the original ground limit still applies. */
+    private static double mouseAxis(double angle) {
+        double degrees = Math.toDegrees(angle);
+        double magnitude = Math.abs(degrees);
+        return Math.copySign(Math.min(1.0, Math.max(0.0, (magnitude - 3.0) / 32.0)), degrees);
     }
 
-    private static void unlockCamera(PogoAttachmentTest state, PlayerRef player) {
-        if (!state.cameraLocked) return;
-        player.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, false, null));
-        state.cameraLocked = false;
-        System.out.println("[PogoMouse] camera unlocked");
+    private static double wrapAngle(double angle) {
+        return Math.atan2(Math.sin(angle), Math.cos(angle));
     }
 
-    /** Apply each mouse displacement about the fixed camera's horizontal world axes.
-     * Positive X tilts right; positive screen Y tilts back. Quaternion composition
-     * keeps these controls consistent even after a flip or a change of viewing yaw. */
-    private static void updateMouseTarget(PogoAttachmentTest state, InputTrace.Frame frame,
+    private static void updateMouseTarget(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
                                           TransformComponent body) {
         if (frame == null || !frame.groundKnown()) return;
-        double dx = frame.mouseDx(), dy = frame.mouseDy();
-        double length = Math.hypot(dx, dy);
-        boolean moving = length > 0;
+        // Hytale yaw increases toward the left (lookAt uses atan2(-x,-z)).
+        // Pitch increases toward the sky. Screen right/up are therefore -yaw/+pitch.
+        boolean steering = frame.mouseHeld() && frame.lookFresh();
+        double right = steering ? -mouseAxis(wrapAngle(frame.lookYaw() - frame.anchorYaw())) : 0.0;
+        double forward = steering ? mouseAxis(frame.lookPitch() - frame.anchorPitch()) : 0.0;
+        double strength = Math.hypot(right, forward);
+        boolean moving = strength > 1e-5;
         if (!moving && !state.mouseTiltActive) return;
         if (state.mouseOrientation == null) {
             Rotation3f previous = state.desiredBodyRotation != null
                 ? state.desiredBodyRotation : body.getRotation();
-            // The very first gesture starts aligned with the view rather than a stale body yaw.
             state.mouseOrientation = new Quaterniond().rotationYXZ(
-                state.mouseTiltActive ? previous.yaw() : state.lockedCameraYaw,
+                state.mouseTiltActive ? previous.yaw() : frame.anchorYaw(),
                 previous.pitch(), previous.roll());
         }
         if (moving) {
             state.mouseTiltActive = true;
-            Vector3d axis = new Vector3d(dy / length, 0, -dx / length).rotateY(state.lockedCameraYaw);
-            double angle = Math.min(Math.PI, length * MOUSE_RADIANS_PER_COUNT);
-            state.mouseOrientation.premul(new Quaterniond().rotationAxis(angle, axis.x, axis.y, axis.z)).normalize();
+            // World-space axis in the camera basis captured at RMB down:
+            // negative X leans toward screen forward; negative Z leans toward screen right.
+            // Pre-multiplication keeps steering camera-relative even when already upside down.
+            Vector3d axis = new Vector3d(-forward / strength, 0, -right / strength)
+                .rotateY(frame.anchorYaw());
+            double angle = PogoTiltControl.ROTATION_SPEED * Math.min(1.0, strength)
+                * Math.max(0.0, Math.min(dt, 0.1));
+            state.mouseOrientation.premul(new Quaterniond().rotationAxis(angle, axis.x, axis.y, axis.z))
+                .normalize();
         }
-        if (frame.grounded()) clampGroundTilt(state.mouseOrientation, state.lockedCameraYaw);
+        if (frame.grounded()) clampGroundTilt(state.mouseOrientation, frame.anchorYaw());
         Vector3d euler = state.mouseOrientation.getEulerAnglesYXZ(new Vector3d());
         state.desiredBodyRotation = new Rotation3f((float)euler.x, (float)euler.y, (float)euler.z);
     }
@@ -245,8 +216,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         long now = frame.capturedAt();
         if (frame.mouseHeld() && now - state.mouseDiagnosticAt >= 1_000_000_000L) {
             System.out.printf(java.util.Locale.ROOT,
-                "[PogoMouse] dx=%.1f dy=%.1f targetPitch=%.1f targetRoll=%.1f busyTicks=%d sent=%d%n",
-                frame.mouseDx(), frame.mouseDy(),
+                "[PogoMouse] lookPitch=%.1f lookYaw=%.1f targetPitch=%.1f targetRoll=%.1f busyTicks=%d sent=%d%n",
+                Math.toDegrees(frame.lookPitch() - frame.anchorPitch()),
+                Math.toDegrees(wrapAngle(frame.lookYaw() - frame.anchorYaw())),
                 Math.toDegrees(target.pitch()), Math.toDegrees(target.roll()),
                 state.mouseBusyTicks, state.mouseSentTicks);
             state.mouseDiagnosticAt = now;
@@ -275,10 +247,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             player.getPacketHandler().writeNoCache(new EntityUpdates(new int[0], new EntityUpdate[] { update }));
         } else {
             Rotation3f h = head.getRotation();
-            Rotation3f view = state.cameraLocked
-                ? new Rotation3f(state.lockedCameraPitch, state.lockedCameraYaw, 0f)
-                : new Rotation3f(h.pitch(), h.yaw(), h.roll());
-            Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target, view);
+            Teleport tilt = Teleport.createExact(new Vector3d(body.getPosition()), target,
+                new Rotation3f(h.pitch(), h.yaw(), h.roll()));
             tilt.withoutVelocityReset();
             commands.addComponent(rider, Teleport.getComponentType(), tilt);
         }
@@ -546,7 +516,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (state == null || !state.playerSide) return;
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) {
-            unlockCamera(state, player);
             restoreController(state, rider, access, player);
             restoreRideModel(state, rider, access);
             restoreBox(state, rider, access);
@@ -823,8 +792,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // Use the pogo marker, not a global/player-wide jump force.
             PogoJumpTiming timing = reciprocal.jumpTiming;
             InputTrace.Frame frame = trace.drainEvents(state.riderId, state.inputSession);
-            updateCameraLock(state, frame, player, chunk.getComponent(index, HeadRotation.getComponentType()));
-            updateMouseTarget(state, frame, body);
+            updateMouseTarget(state, frame, dt, body);
             boolean launchedThisTick = false;
             if (timing != null && frame != null) {
                 ItemStack held = InventoryComponent.getItemInHand(commands, self);
@@ -951,15 +919,17 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             boolean lookKnown;
             float lookPitch;
             float lookYaw;
+            long movementAt;
             boolean mouseHeld;
             int mouseChain;
             boolean anchorKnown;
             float anchorPitch;
             float anchorYaw;
-            double mouseDx;
-            double mouseDy;
-            long rawSamples;
-            long rawDiagnosticAt;
+            long lookSamples;
+            long lookGapSum;
+            long lookMaxGap;
+            long lastLookAt;
+            long lookDiagnosticAt;
             final ArrayList<Event> events = new ArrayList<>();
             int pendingPresses;
         }
@@ -967,8 +937,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         // Null type denotes a ground-state transition; otherwise this is a fresh press.
         record Event(InteractionType type, boolean onGround, long time) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
-                     long capturedAt, boolean mouseHeld, boolean anchorKnown,
-                     float anchorPitch, float anchorYaw, double mouseDx, double mouseDy) {}
+                     long capturedAt, boolean mouseHeld, boolean lookFresh,
+                     float lookPitch, float lookYaw, float anchorPitch, float anchorYaw) {}
 
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
@@ -995,16 +965,21 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (id == null || expected == null || states.get(id) != expected) return null;
             synchronized (expected) {
                 long now = System.nanoTime();
+                boolean freshLook = expected.lookKnown && expected.anchorKnown
+                    && now - expected.movementAt <= 500_000_000L;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
                     expected.groundKnown && expected.onGround, now, expected.mouseHeld,
-                    expected.anchorKnown, expected.anchorPitch, expected.anchorYaw, expected.mouseDx, expected.mouseDy);
-                expected.mouseDx = 0;
-                expected.mouseDy = 0;
-                if (expected.mouseHeld && now - expected.rawDiagnosticAt >= 1_000_000_000L) {
+                    freshLook, expected.lookPitch, expected.lookYaw, expected.anchorPitch, expected.anchorYaw);
+                if (expected.mouseHeld && now - expected.lookDiagnosticAt >= 1_000_000_000L) {
+                    double avgMs = expected.lookSamples == 0 ? 0
+                        : expected.lookGapSum / (double) expected.lookSamples / 1e6;
                     System.out.printf(java.util.Locale.ROOT,
-                        "[PogoMouse] %s rawMotionPackets=%d%n", id, expected.rawSamples);
-                    expected.rawDiagnosticAt = now;
-                    expected.rawSamples = 0;
+                        "[PogoMouse] %s lookSamples=%d avgGap=%.1fms maxGap=%.1fms fresh=%s%n",
+                        id, expected.lookSamples, avgMs, expected.lookMaxGap / 1e6, freshLook);
+                    expected.lookDiagnosticAt = now;
+                    expected.lookSamples = 0;
+                    expected.lookGapSum = 0;
+                    expected.lookMaxGap = 0;
                 }
                 expected.events.clear();
                 expected.pendingPresses = 0;
@@ -1030,27 +1005,26 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     sample.slotResync = true;
                     return true;
                 }
-                if (packet instanceof MouseInteraction mouse) {
-                    if (sample.mouseHeld && mouse.mouseMotion != null && mouse.mouseMotion.relativeMotion != null) {
-                        var motion = mouse.mouseMotion.relativeMotion;
-                        // Bound per-frame accumulation to avoid pathological input spikes.
-                        sample.mouseDx = Math.max(-4096, Math.min(4096, sample.mouseDx + motion.x));
-                        sample.mouseDy = Math.max(-4096, Math.min(4096, sample.mouseDy + motion.y));
-                        sample.rawSamples++;
-                    }
-                    // Custom camera mode can send a raw release instead of a charging-chain update.
-                    if (sample.mouseHeld && mouse.mouseButton != null
-                        && mouse.mouseButton.mouseButtonType == MouseButtonType.Right
-                        && mouse.mouseButton.state == MouseButtonState.Released) {
-                        sample.mouseHeld = false;
-                        System.out.println("[PogoMouse] RMB up (raw button)");
-                    }
-                } else if (packet instanceof ClientMovement movement) {
+                if (packet instanceof ClientMovement movement) {
+                    long now = System.nanoTime();
+                    sample.movementAt = now;
                     Direction look = movement.lookOrientation;
                     if (look != null && Float.isFinite(look.pitch) && Float.isFinite(look.yaw)) {
+                        if (sample.mouseHeld && sample.lastLookAt != 0) {
+                            long gap = Math.max(0, now - sample.lastLookAt);
+                            sample.lookSamples++;
+                            sample.lookGapSum += gap;
+                            sample.lookMaxGap = Math.max(sample.lookMaxGap, gap);
+                        }
+                        sample.lastLookAt = now;
                         sample.lookKnown = true;
                         sample.lookPitch = look.pitch;
                         sample.lookYaw = look.yaw;
+                        if (sample.mouseHeld && !sample.anchorKnown) {
+                            sample.anchorKnown = true;
+                            sample.anchorPitch = look.pitch;
+                            sample.anchorYaw = look.yaw;
+                        }
                     }
                     MovementStates s = movement.movementStates;
                     if (s != null) {
@@ -1077,10 +1051,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                 sample.anchorKnown = sample.lookKnown;
                                 sample.anchorPitch = sample.lookPitch;
                                 sample.anchorYaw = sample.lookYaw;
-                                sample.mouseDx = 0;
-                                sample.mouseDy = 0;
-                                sample.rawSamples = 0;
-                                sample.rawDiagnosticAt = System.nanoTime();
+                                sample.lastLookAt = 0;
+                                sample.lookSamples = 0;
+                                sample.lookGapSum = 0;
+                                sample.lookMaxGap = 0;
+                                sample.lookDiagnosticAt = System.nanoTime();
                                 System.out.println("[PogoMouse] RMB down chain=" + update.chainId);
                             }
                             if (!sample.mouseHeld || sample.mouseChain != update.chainId) continue;
