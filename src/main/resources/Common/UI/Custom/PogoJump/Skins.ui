@@ -1,6 +1,6 @@
 $C = "../Common.ui";
 
-@TabBase = TabStyleState(Anchor: (Width: 315, Height: 36), Background: #203141, LabelStyle: (FontSize: 16, TextColor: #b7cad9, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center));
+@TabBase = TabStyleState(Anchor: (Width: 420, Height: 36), Background: #203141, LabelStyle: (FontSize: 16, TextColor: #b7cad9, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center));
 @PogoTabs = TabNavigationStyle(
   TabStyle: (Default: @TabBase, Hovered: (...@TabBase, Background: #314b62), Pressed: (...@TabBase, Background: #152638)),
   SelectedTabStyle: (Default: (...@TabBase, Background: #41576a, LabelStyle: (FontSize: 16, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))),
@@ -10,7 +10,7 @@ $C = "../Common.ui";
 $C.@PageOverlay {
   LayoutMode: MiddleCenter;
   $C.@DecoratedContainer {
-    Anchor: (Width: 720, Height: 540);
+    Anchor: (Width: 940, Height: 680);
     #Title {
       Group {
         $C.@Title { @Text = "POGOJUMP"; }
@@ -34,7 +34,7 @@ $C.@PageOverlay {
         FlexWeight: 1;
         LayoutMode: Left;
         Group {
-          Anchor: (Width: 245);
+          Anchor: (Width: 320);
           LayoutMode: Top;
           Background: #152638;
           Padding: (Full: 8);
@@ -47,7 +47,7 @@ $C.@PageOverlay {
             FlexWeight: 1;
             LayoutMode: MiddleCenter;
             ItemPreviewComponent #SkinPreview {
-              Anchor: (Width: 216, Height: 184);
+              Anchor: (Width: 290, Height: 290);
               ItemScale: 0.30;
               ItemId: "PogoStick";
             }
