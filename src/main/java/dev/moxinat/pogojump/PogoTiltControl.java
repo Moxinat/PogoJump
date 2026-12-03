@@ -2,7 +2,7 @@ package dev.moxinat.pogojump;
 
 /** Pure WASD-to-tilt integration. Angles are radians; input is horizontal intent; yaw 0 for camera-relative input. */
 final class PogoTiltControl {
-    static final double ROTATION_SPEED = Math.toRadians(180.0);
+    static final double ROTATION_SPEED = Math.toRadians(270.0);
     static final double GROUND_LIMIT = Math.toRadians(45.0);
     private static final double UPRIGHT_SPEED = Math.toRadians(150.0);
     private static final double DEAD_ZONE = 1e-5;
