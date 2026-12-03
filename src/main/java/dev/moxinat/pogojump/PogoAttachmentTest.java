@@ -36,6 +36,7 @@ import com.hypixel.hytale.server.core.asset.type.model.config.ModelAttachment;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.MovementSettings;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.Packet;
@@ -90,10 +91,13 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private boolean modelSent;
     // Authoritative requested body tilt, independent of client movement feedback.
     private Rotation3f desiredBodyRotation;
-    private boolean wasdTiltActive;
+    private boolean mouseTiltActive;
     private float rideYaw;
     private boolean rotationOnly;
     private Rotation3f lastSentTilt;
+    private long mouseDiagnosticAt;
+    private int mouseBusyTicks;
+    private int mouseSentTicks;
 
     static void setDesiredBodyRotation(ComponentAccessor<EntityStore> access,
                                        Ref<EntityStore> rider,
@@ -140,38 +144,63 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             new Vector3d(position).add(travel), new CollisionResult()) == CollisionModule.VALIDATE_INVALID;
     }
 
-    /** Integrate camera-relative movement, keep the tilt after key release, and avoid
-     * sending a new teleport until the client acknowledges the previous one. */
-    private static void updateWasdTilt(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
-                                       Ref<EntityStore> rider, TransformComponent body, HeadRotation head,
-                                       CommandBuffer<EntityStore> commands, boolean launchedThisTick) {
-        if (frame == null || head == null || !frame.groundKnown()) return;
-        Rotation3f actual = body.getRotation();
-        Rotation3f previous = state.desiredBodyRotation != null
-            ? state.desiredBodyRotation : new Rotation3f(0f, state.rideYaw, 0f);
-        // A press and release may both arrive before the next world tick. Replay
-        // those completed, previously unconsumed direction segments before the held input.
-        boolean hasInput = !frame.pulses().isEmpty()
-            || PogoTiltControl.hasInput(frame.localX(), frame.localZ());
-        if (hasInput) state.wasdTiltActive = true;
-        PogoTiltControl.Angles angles = new PogoTiltControl.Angles(previous.pitch(), previous.roll());
-        for (InputTrace.TiltPulse pulse : frame.pulses()) {
-            angles = PogoTiltControl.step(angles.pitch(), angles.roll(), pulse.x(), pulse.z(),
-                0f, pulse.grounded(), pulse.seconds());
-        }
-        angles = PogoTiltControl.step(angles.pitch(), angles.roll(),
-            frame.localX(), frame.localZ(), 0f, frame.grounded(), dt);
-        // Free native camera: aim WASD tilt relative to the current view, but do not
-        // force the camera or send yaw-only corrections while the keys are released.
-        state.rideYaw = hasInput ? head.getRotation().yaw() : actual.yaw();
-        Rotation3f target = new Rotation3f(angles.pitch(), state.rideYaw, angles.roll());
-        state.desiredBodyRotation = target;
+    /** Relative look deflection acts as an analog rotation-rate control while RMB is held.
+     * Keep the native camera free, and leave the last requested tilt unchanged on release.
+     * Pitch/roll can wrap freely in the air; the original ground limit still applies. */
+    private static double mouseAxis(double angle) {
+        double degrees = Math.toDegrees(angle);
+        double magnitude = Math.abs(degrees);
+        return Math.copySign(Math.min(1.0, Math.max(0.0, (magnitude - 3.0) / 32.0)), degrees);
+    }
 
-        if (launchedThisTick || teleportPending(rider, commands)) return;
-        // Don't continually correct position on idle frames just because the client
-        // locally changed its body orientation. Send a new rotation when the target changes.
+    private static double wrapAngle(double angle) {
+        return Math.atan2(Math.sin(angle), Math.cos(angle));
+    }
+
+    private static void updateMouseTarget(PogoAttachmentTest state, InputTrace.Frame frame, float dt,
+                                          TransformComponent body) {
+        if (frame == null || !frame.groundKnown()) return;
+        Rotation3f previous = state.desiredBodyRotation != null
+            ? state.desiredBodyRotation : new Rotation3f(0f, body.getRotation().yaw(), 0f);
+        double x = frame.mouseHeld() && frame.lookFresh() ? mouseAxis(wrapAngle(frame.lookYaw() - frame.anchorYaw())) : 0.0;
+        double z = frame.mouseHeld() && frame.lookFresh() ? -mouseAxis(frame.lookPitch() - frame.anchorPitch()) : 0.0;
+        boolean moving = PogoTiltControl.hasInput(x, z);
+        if (!moving && !state.mouseTiltActive) return;
+        if (moving && !state.mouseTiltActive) {
+            state.mouseTiltActive = true;
+            state.rideYaw = frame.anchorYaw();
+        }
+        // Retain the world-space tilt across camera turns and map the new camera-relative
+        // controls into that fixed body basis. The radial magnitude controls angular speed.
+        float relativeYaw = (float) wrapAngle(state.rideYaw - frame.anchorYaw());
+        float scaledDt = (float) (dt * Math.min(1.0, Math.hypot(x, z)));
+        PogoTiltControl.Angles angles = PogoTiltControl.step(previous.pitch(), previous.roll(),
+            x, z, relativeYaw, frame.grounded(), scaledDt);
+        state.desiredBodyRotation = new Rotation3f(angles.pitch(), state.rideYaw, angles.roll());
+    }
+
+    private static void syncMouseTilt(PogoAttachmentTest state, InputTrace.Frame frame,
+                                      Ref<EntityStore> rider, TransformComponent body, HeadRotation head,
+                                      CommandBuffer<EntityStore> commands, boolean launchedThisTick) {
+        if (frame == null || head == null || !state.mouseTiltActive || state.desiredBodyRotation == null) return;
+        Rotation3f target = state.desiredBodyRotation;
+        boolean busy = launchedThisTick || teleportPending(rider, commands);
+        if (busy) state.mouseBusyTicks++;
+        long now = frame.capturedAt();
+        if (frame.mouseHeld() && now - state.mouseDiagnosticAt >= 1_000_000_000L) {
+            System.out.printf(java.util.Locale.ROOT,
+                "[PogoMouse] lookPitch=%.1f lookYaw=%.1f targetPitch=%.1f targetRoll=%.1f busyTicks=%d sent=%d%n",
+                Math.toDegrees(frame.lookPitch() - frame.anchorPitch()),
+                Math.toDegrees(wrapAngle(frame.lookYaw() - frame.anchorYaw())),
+                Math.toDegrees(target.pitch()), Math.toDegrees(target.roll()),
+                state.mouseBusyTicks, state.mouseSentTicks);
+            state.mouseDiagnosticAt = now;
+            state.mouseBusyTicks = 0;
+            state.mouseSentTicks = 0;
+        }
+        if (busy) return;
         Rotation3f sent = state.lastSentTilt;
-        if (sent != null && !PogoTiltControl.differs(sent.pitch(), hasInput ? sent.yaw() : target.yaw(), sent.roll(),
+        if (sent != null && !PogoTiltControl.differs(sent.pitch(), sent.yaw(), sent.roll(),
             target.pitch(), target.yaw(), target.roll())) {
             if (state.rotationOnly) body.setRotation(target);
             return;
@@ -197,6 +226,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             commands.addComponent(rider, Teleport.getComponentType(), tilt);
         }
         state.lastSentTilt = new Rotation3f(target.pitch(), target.yaw(), target.roll());
+        state.mouseSentTicks++;
     }
 
     /** Preserve every original model property, add one attachment and extend the model's hitbox.
@@ -465,7 +495,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             restoreClientHitbox(state, rider, access, player);
             restore(state, access.getComponent(rider, MovementManager.getComponentType()), player);
             // Restore an upright body without changing the camera or velocity.
-            if (state.wasdTiltActive && !teleportPending(rider, access)) {
+            if (state.mouseTiltActive && !teleportPending(rider, access)) {
                 TransformComponent body = access.getComponent(rider, TransformComponent.getComponentType());
                 HeadRotation head = access.getComponent(rider, HeadRotation.getComponentType());
                 if (body != null && head != null) {
@@ -735,6 +765,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             // Use the pogo marker, not a global/player-wide jump force.
             PogoJumpTiming timing = reciprocal.jumpTiming;
             InputTrace.Frame frame = trace.drainEvents(state.riderId, state.inputSession);
+            updateMouseTarget(state, frame, dt, body);
             boolean launchedThisTick = false;
             if (timing != null && frame != null) {
                 ItemStack held = InventoryComponent.getItemInHand(commands, self);
@@ -773,11 +804,11 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 }
                 if (timing.expire(frame.capturedAt())) logReset(state, "timing or takeoff timeout");
             }
-            updateWasdTilt(state, frame, dt, self, body,
+            syncMouseTilt(state, frame, self, body,
                 chunk.getComponent(index, HeadRotation.getComponentType()), commands, launchedThisTick);
             Rotation3f current = body.getRotation();
             Rotation3f desired = state.desiredBodyRotation;
-            // While WASD owns rotation, follow its target. Otherwise follow the native
+            // While mouse tilt owns rotation, follow its target. Otherwise follow the native
             // body, including camera-driven yaw, without sending rotation teleports.
             Rotation3f r = desired != null
                 ? desired : new Rotation3f(current.pitch(), current.yaw(), current.roll());
@@ -858,34 +889,34 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample(byte lockedSlot) { this.lockedSlot = lockedSlot; }
             boolean groundKnown;
             boolean onGround;
-            double localX;
-            double localZ;
-            long directionAt;
-            boolean directionKnown;
-            long directionStartedAt;
-            boolean directionConsumed;
-            boolean directionGrounded;
-            final ArrayList<TiltPulse> pulses = new ArrayList<>();
-            long diagnosticStart;
-            long diagnosticSamples;
-            long diagnosticGapSum;
-            long diagnosticMaxGap;
-            long diagnosticTaps;
-            String lastDirectionReport = "";
+            boolean lookKnown;
+            float lookPitch;
+            float lookYaw;
+            long movementAt;
+            boolean mouseHeld;
+            int mouseChain;
+            boolean anchorKnown;
+            float anchorPitch;
+            float anchorYaw;
+            long lookSamples;
+            long lookGapSum;
+            long lookMaxGap;
+            long lastLookAt;
+            long lookDiagnosticAt;
             final ArrayList<Event> events = new ArrayList<>();
             int pendingPresses;
         }
 
         // Null type denotes a ground-state transition; otherwise this is a fresh press.
         record Event(InteractionType type, boolean onGround, long time) {}
-        record TiltPulse(double x, double z, boolean grounded, float seconds) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
-                     long capturedAt, double localX, double localZ, List<TiltPulse> pulses) {}
+                     long capturedAt, boolean mouseHeld, boolean lookFresh,
+                     float lookPitch, float lookYaw, float anchorPitch, float anchorYaw) {}
 
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
             states.put(id, sample);
-            System.out.println("[PogoTilt] Input session activated for " + id);
+            System.out.println("[PogoMouse] Input session activated for " + id);
             return sample;
         }
 
@@ -907,29 +938,21 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (id == null || expected == null || states.get(id) != expected) return null;
             synchronized (expected) {
                 long now = System.nanoTime();
-                // Held has no deliberate runtime delay. Stop rotating if updates cease.
-                boolean freshDirection = expected.directionKnown
-                    && now - expected.directionAt <= 400_000_000L;
+                boolean freshLook = expected.lookKnown && expected.anchorKnown
+                    && now - expected.movementAt <= 500_000_000L;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
-                    expected.groundKnown && expected.onGround, now,
-                    freshDirection ? expected.localX : 0.0, freshDirection ? expected.localZ : 0.0,
-                    List.copyOf(expected.pulses));
-                if (expected.groundKnown) {
-                    if (freshDirection && PogoTiltControl.hasInput(expected.localX, expected.localZ))
-                        expected.directionConsumed = true;
-                    expected.pulses.clear();
-                }
-                if (expected.diagnosticStart != 0 && now - expected.diagnosticStart >= 2_000_000_000L) {
-                    long count = expected.diagnosticSamples;
-                    double avgMs = count == 0 ? 0 : expected.diagnosticGapSum / (double) count / 1e6;
+                    expected.groundKnown && expected.onGround, now, expected.mouseHeld,
+                    freshLook, expected.lookPitch, expected.lookYaw, expected.anchorPitch, expected.anchorYaw);
+                if (expected.mouseHeld && now - expected.lookDiagnosticAt >= 1_000_000_000L) {
+                    double avgMs = expected.lookSamples == 0 ? 0
+                        : expected.lookGapSum / (double) expected.lookSamples / 1e6;
                     System.out.printf(java.util.Locale.ROOT,
-                        "[PogoTilt] %s input samples=%d avgGap=%.1fms maxGap=%.1fms savedTaps=%d%n",
-                        id, count, avgMs, expected.diagnosticMaxGap / 1e6, expected.diagnosticTaps);
-                    expected.diagnosticStart = now;
-                    expected.diagnosticSamples = 0;
-                    expected.diagnosticGapSum = 0;
-                    expected.diagnosticMaxGap = 0;
-                    expected.diagnosticTaps = 0;
+                        "[PogoMouse] %s lookSamples=%d avgGap=%.1fms maxGap=%.1fms fresh=%s%n",
+                        id, expected.lookSamples, avgMs, expected.lookMaxGap / 1e6, freshLook);
+                    expected.lookDiagnosticAt = now;
+                    expected.lookSamples = 0;
+                    expected.lookGapSum = 0;
+                    expected.lookMaxGap = 0;
                 }
                 expected.events.clear();
                 expected.pendingPresses = 0;
@@ -956,6 +979,26 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     return true;
                 }
                 if (packet instanceof ClientMovement movement) {
+                    long now = System.nanoTime();
+                    sample.movementAt = now;
+                    Direction look = movement.lookOrientation;
+                    if (look != null && Float.isFinite(look.pitch) && Float.isFinite(look.yaw)) {
+                        if (sample.mouseHeld && sample.lastLookAt != 0) {
+                            long gap = Math.max(0, now - sample.lastLookAt);
+                            sample.lookSamples++;
+                            sample.lookGapSum += gap;
+                            sample.lookMaxGap = Math.max(sample.lookMaxGap, gap);
+                        }
+                        sample.lastLookAt = now;
+                        sample.lookKnown = true;
+                        sample.lookPitch = look.pitch;
+                        sample.lookYaw = look.yaw;
+                        if (sample.mouseHeld && !sample.anchorKnown) {
+                            sample.anchorKnown = true;
+                            sample.anchorPitch = look.pitch;
+                            sample.anchorYaw = look.yaw;
+                        }
+                    }
                     MovementStates s = movement.movementStates;
                     if (s != null) {
                         String value = "ground=" + s.onGround + " jumping=" + s.jumping
@@ -973,63 +1016,35 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 } else if (packet instanceof SyncInteractionChains chains && chains.updates != null) {
                     for (var update : chains.updates) {
                         if (update == null) continue;
-                        if (update.interactionType == InteractionType.Held) {
+                        if (update.interactionType == InteractionType.Secondary) {
                             if (update.itemInHandId != null && !INPUT_ITEM.equals(update.itemInHandId)) continue;
+                            if (update.initial) {
+                                sample.mouseHeld = true;
+                                sample.mouseChain = update.chainId;
+                                sample.anchorKnown = sample.lookKnown;
+                                sample.anchorPitch = sample.lookPitch;
+                                sample.anchorYaw = sample.lookYaw;
+                                sample.lastLookAt = 0;
+                                sample.lookSamples = 0;
+                                sample.lookGapSum = 0;
+                                sample.lookMaxGap = 0;
+                                sample.lookDiagnosticAt = System.nanoTime();
+                                System.out.println("[PogoMouse] RMB down chain=" + update.chainId);
+                            }
+                            if (!sample.mouseHeld || sample.mouseChain != update.chainId) continue;
+                            boolean released = !update.initial && update.state != InteractionState.NotFinished;
                             if (update.interactionData != null) {
                                 for (var data : update.interactionData) {
-                                    // Only the MovementCondition operation carries valid direction.
-                                    // Later Simple/branch operations default to None.
-                                    if (data == null || data.operationCounter != 0
-                                        || data.movementDirection == null) continue;
-                                    var direction = data.movementDirection;
-                                    double x = switch (direction) {
-                                        case Left, ForwardLeft, BackLeft -> -1.0;
-                                        case Right, ForwardRight, BackRight -> 1.0;
-                                        default -> 0.0;
-                                    };
-                                    double z = switch (direction) {
-                                        case Forward, ForwardLeft, ForwardRight -> -1.0;
-                                        case Back, BackLeft, BackRight -> 1.0;
-                                        default -> 0.0;
-                                    };
-                                    long now = System.nanoTime();
-                                    if (sample.diagnosticStart == 0) sample.diagnosticStart = now;
-                                    if (sample.directionKnown) {
-                                        long gap = Math.max(0, now - sample.directionAt);
-                                        sample.diagnosticSamples++;
-                                        sample.diagnosticGapSum += gap;
-                                        sample.diagnosticMaxGap = Math.max(sample.diagnosticMaxGap, gap);
-                                    }
-                                    if (!sample.directionKnown || x != sample.localX || z != sample.localZ) {
-                                        if (sample.directionKnown && !sample.directionConsumed
-                                            && PogoTiltControl.hasInput(sample.localX, sample.localZ)
-                                            && sample.pulses.size() < 32) {
-                                            // Preserve a quick tap even when network batching gives
-                                            // press and release effectively identical timestamps.
-                                            float duration = (float) Math.max(1.0 / 60.0,
-                                                Math.min(0.1, (now - sample.directionStartedAt) / 1e9));
-                                            sample.pulses.add(new TiltPulse(sample.localX, sample.localZ,
-                                                sample.directionGrounded, duration));
-                                            sample.diagnosticTaps++;
-                                            System.out.printf(java.util.Locale.ROOT,
-                                                "[PogoTilt] %s preserved short input %s (%.1fms)%n",
-                                                player.getUuid(), sample.lastDirectionReport, duration * 1000);
-                                        }
-                                        sample.directionStartedAt = now;
-                                        sample.directionConsumed = false;
-                                        sample.directionGrounded = sample.onGround;
-                                        sample.localX = x;
-                                        sample.localZ = z;
-                                    }
-                                    sample.directionAt = now;
-                                    sample.directionKnown = true;
-                                    String report = direction.name();
-                                    if (!report.equals(sample.lastDirectionReport)) {
-                                        sample.lastDirectionReport = report;
-                                        System.out.println("[PogoTilt] " + player.getUuid()
-                                            + " direction=" + report);
+                                    if (data == null || data.operationCounter != 0) continue;
+                                    if (data.chargeValue != -1.0f || data.state == InteractionState.Failed
+                                        || data.state == InteractionState.ItemChanged || data.state == InteractionState.Skip) {
+                                        released = true;
                                     }
                                 }
+                            }
+                            if (released) {
+                                sample.mouseHeld = false;
+                                System.out.println("[PogoMouse] RMB up chain=" + update.chainId);
                             }
                             continue;
                         }

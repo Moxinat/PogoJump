@@ -19,7 +19,13 @@
           "Type": "Simple",
           "RunTime": 0.05
         }
-      ]
+      ],
+      "Rules": {
+        "BlockedBy": [
+          "Primary",
+          "Ability1"
+        ]
+      }
     },
     "Ability1": {
       "Interactions": [
@@ -27,47 +33,35 @@
           "Type": "Simple",
           "RunTime": 0.05
         }
-      ]
+      ],
+      "Rules": {
+        "BlockedBy": [
+          "Primary",
+          "Ability1"
+        ]
+      }
     },
-    "Held": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Cooldown": {
+        "Cooldown": 0
+      },
+      "Rules": {
+        "BlockedBy": [
+          "Secondary"
+        ]
+      },
       "Interactions": [
         {
-          "Type": "MovementCondition",
-          "Failed": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Forward": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Back": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Left": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "Right": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "ForwardLeft": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "ForwardRight": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "BackLeft": {
-            "Type": "Simple",
-            "RunTime": 0
-          },
-          "BackRight": {
-            "Type": "Simple",
-            "RunTime": 0
+          "Type": "Charging",
+          "AllowIndefiniteHold": true,
+          "CancelOnOtherClick": false,
+          "DisplayProgress": false,
+          "Next": {
+            "0": {
+              "Type": "Simple",
+              "RunTime": 0
+            }
           }
         }
       ]
