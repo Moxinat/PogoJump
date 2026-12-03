@@ -91,6 +91,14 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private final PogoScoreTracker scoreTracker = new PogoScoreTracker();
 
     public int getCurrentScore() { return scoreTracker.currentScore(); }
+    boolean isRider() { return playerSide; }
+    boolean hasActiveScore() { return scoreTracker.isActive(); }
+    private int finishedScore;
+    private long scoreFinishedAt;
+    private boolean finishedNewRecord;
+    int getFinishedScore() { return finishedScore; }
+    long getScoreFinishedAt() { return scoreFinishedAt; }
+    boolean isFinishedNewRecord() { return finishedNewRecord; }
     private InputTrace.Sample inputSession;
     private MovementSettings saved;
     private Box originalBox;
@@ -681,6 +689,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             access.addComponent(rider, dataType, data);
         }
         boolean record = data.recordScore(score);
+        state.finishedScore = score;
+        state.scoreFinishedAt = System.nanoTime();
+        state.finishedNewRecord = record;
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null && score > 0) {
             message(player, "Score: " + score + (record ? " - New high score!" : " | Best: " + data.getHighScore()));
