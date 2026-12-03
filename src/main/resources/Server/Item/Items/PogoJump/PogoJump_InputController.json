@@ -70,7 +70,11 @@
             "RunTime": 0
           }
         }
-      ]
+      ],
+      "Cooldown": {
+        "Id": "PogoJump_Held",
+        "Cooldown": 0
+      }
     }
   }
 }
