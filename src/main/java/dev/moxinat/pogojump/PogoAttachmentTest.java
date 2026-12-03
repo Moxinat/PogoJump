@@ -73,6 +73,8 @@ import java.util.List;
 /** The placed prop is a hidden logical ride anchor; the ridden pogo is a native player model attachment. */
 public final class PogoAttachmentTest implements Component<EntityStore> {
     private static final double FOOT_OFFSET = 0.0;
+    private static final long NATIVE_JUMP_ECHO_NANOS = 100_000_000L;
+    private long lastPogoLaunchAt;
     private Ref<EntityStore> other;
     private UUID riderId;
     private boolean playerSide;
@@ -442,12 +444,17 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     @Nonnull @Override public PogoAttachmentTest clone() { return new PogoAttachmentTest(); }
 
     private static boolean lock(MovementSettings s) {
-        boolean changed = s.baseSpeed != 0 || s.jumpForce != 0
-            || s.airControlMinMultiplier != 0 || s.airControlMaxMultiplier != 0;
+        boolean changed = s.baseSpeed != 0 || s.jumpForce != 0.5f
+            || s.airControlMinMultiplier != 0 || s.airControlMaxMultiplier != 0
+            || s.jumpBufferDuration != 0.3f || s.jumpBufferMaxYVelocity != 1000f;
         s.baseSpeed = 0;
-        s.jumpForce = 0;
+        // Keep native jumping enabled so ClientMovement can report the jump state.
+        // The real pogo impulse still comes from our timing/collision system.
+        s.jumpForce = 0.5f;
         s.airControlMinMultiplier = 0;
         s.airControlMaxMultiplier = 0;
+        s.jumpBufferDuration = 0.3f;
+        s.jumpBufferMaxYVelocity = 1000f;
         return changed;
     }
 
@@ -456,6 +463,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         MovementSettings s = movement.getSettings();
         s.baseSpeed = state.saved.baseSpeed;
         s.jumpForce = state.saved.jumpForce;
+        s.jumpBufferDuration = state.saved.jumpBufferDuration;
+        s.jumpBufferMaxYVelocity = state.saved.jumpBufferMaxYVelocity;
         s.airControlMinMultiplier = state.saved.airControlMinMultiplier;
         s.airControlMaxMultiplier = state.saved.airControlMaxMultiplier;
         movement.update(rider.getPacketHandler());
@@ -699,7 +708,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             hideProp(marker, pogo, commands);
             lock(movement.getSettings());
             movement.update(player.getPacketHandler());
-            message(player, "Attached. Left click or Ability1 to jump; /pogodetach to leave.");
+            message(player, "Attached. Space, left click or Ability1 to jump; /pogodetach to leave.");
         }
     }
 
@@ -752,6 +761,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             return false;
         }
         velocity.addInstruction(launchVelocity, new VelocityConfig(), ChangeVelocityType.Set);
+        state.lastPogoLaunchAt = System.nanoTime();
         System.out.println("[PogoJump] " + state.riderId + " " + reason
             + " launch=" + force + " velocity=" + launchVelocity
             + " next=" + timing.nextForce() + " window=" + timing.windowMillis() + "ms"
@@ -849,12 +859,22 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         continue;
                     }
                     if (timing.expire(input.time())) logReset(state, "timing or takeoff timeout");
+                    if (input.space() && (launchedThisTick || timing.isAwaitingTakeoff()
+                        || (state.lastPogoLaunchAt != 0L
+                            && input.time() - state.lastPogoLaunchAt <= NATIVE_JUMP_ECHO_NANOS))) {
+                        System.out.println("[PogoJump] ignored native jump echo");
+                        continue;
+                    }
+                    // A tiny native hop can report jumping and departure in the same packet.
+                    // Accept the press against the preceding ground state, never as a midair boost.
+                    boolean eventCanLaunch = canLaunch || (input.space() && input.onGround()
+                        && controllerHeld && velocity != null && !timing.isAirborne());
                     // Evaluate a missed deadline before a late press. Ground transitions
                     // to airborne must never cause an automatic midair launch.
                     boolean stillGrounded = input.type() != null || input.onGround();
                     double beforeTimeout = timing.nextForce();
                     double penalty = timing.timeoutBounce(input.time(),
-                        canLaunch && !launchedThisTick && stillGrounded);
+                        eventCanLaunch && !launchedThisTick && stillGrounded);
                     if (penalty > 0) {
                         launchedThisTick = applyTimedLaunch(state, timing, penalty, "missed timing",
                             body, bounding, velocity, commands, store);
@@ -868,10 +888,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     }
                     double launch = input.type() == null
                         ? timing.groundChanged(input.onGround(), input.time(), canLaunch && !launchedThisTick)
-                        : timing.press(input.time(), canLaunch && !launchedThisTick);
+                        : timing.press(input.time(), eventCanLaunch && !launchedThisTick);
                     if (launch > 0) {
                         launchedThisTick = applyTimedLaunch(state, timing, launch,
-                            input.type() == null ? "buffered landing" : input.type().toString(),
+                            input.type() == null ? "buffered landing" : input.space() ? "Space" : input.type().toString(),
                             body, bounding, velocity, commands, store);
                     } else if (timing.nextForce() < before) {
                         logReset(state, "early press");
@@ -975,6 +995,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             boolean groundKnown;
             boolean onGround;
             boolean crouching;
+            boolean jumping;
+            long lastPressAt;
+            boolean lastPressSpace;
             double localX;
             double localZ;
             long directionAt;
@@ -996,10 +1019,29 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         }
 
         // Crouch events take precedence; otherwise null type denotes a ground transition.
-        record Event(InteractionType type, boolean onGround, long time, Boolean crouchChange) {
+        record Event(InteractionType type, boolean onGround, long time, Boolean crouchChange, boolean space) {
             Event(InteractionType type, boolean onGround, long time) {
-                this(type, onGround, time, null);
+                this(type, onGround, time, null, false);
             }
+            Event(InteractionType type, boolean onGround, long time, Boolean crouchChange) {
+                this(type, onGround, time, crouchChange, false);
+            }
+        }
+
+        /** Coalesce a native jump and an interaction report of the same press.
+         * Do not throttle repeated presses from the same source. */
+        private static void queuePress(Sample sample, InteractionType type, boolean onGround, long now, boolean space) {
+            if (sample.pendingPresses >= 32) return;
+            if (sample.lastPressAt != 0L && sample.lastPressSpace != space
+                && now - sample.lastPressAt < 75_000_000L) {
+                System.out.println("[PogoJump] ignored duplicate jump input");
+                return;
+            }
+            sample.events.add(new Event(type, onGround, now, null, space));
+            sample.pendingPresses++;
+            sample.lastPressAt = now;
+            sample.lastPressSpace = space;
+            if (space) System.out.println("[PogoJump] Space edge; ground=" + onGround);
         }
         record TiltPulse(double x, double z, boolean grounded, float seconds) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
@@ -1096,11 +1138,21 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                             sample.crouching = s.crouching;
                             sample.events.add(new Event(null, s.onGround, now, s.crouching));
                         }
+                        boolean spaceEdge = s.jumping && !sample.jumping;
+                        boolean nativeDeparture = spaceEdge && sample.groundKnown
+                            && sample.onGround && !s.onGround;
+                        // Preserve the last grounded instant if the small native jump
+                        // already caused departure in this movement packet.
+                        if (nativeDeparture) queuePress(sample, InteractionType.Primary, true, now, true);
                         if (!sample.groundKnown || sample.onGround != s.onGround) {
                             sample.events.add(new Event(null, s.onGround, now));
                         }
                         sample.groundKnown = true;
                         sample.onGround = s.onGround;
+                        if (spaceEdge && !nativeDeparture) {
+                            queuePress(sample, InteractionType.Primary, s.onGround, now, true);
+                        }
+                        sample.jumping = s.jumping;
                     }
                 } else if (packet instanceof SyncInteractionChains chains && chains.updates != null) {
                     for (var update : chains.updates) {
@@ -1169,12 +1221,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                         }
                         if (!update.initial) continue;
                         System.out.println("[PogoAttach] Interaction " + update.interactionType);
-                        if ((update.interactionType == InteractionType.Primary
-                            || update.interactionType == InteractionType.Ability1)
-                            && sample.pendingPresses < 32) {
-                            sample.events.add(new Event(update.interactionType,
-                                sample.onGround, System.nanoTime()));
-                            sample.pendingPresses++;
+                        if (update.interactionType == InteractionType.Primary
+                            || update.interactionType == InteractionType.Ability1) {
+                            queuePress(sample, update.interactionType,
+                                sample.onGround, System.nanoTime(), false);
                         }
                     }
                 }

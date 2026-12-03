@@ -43,6 +43,7 @@ final class PogoJumpTiming {
     }
 
     boolean isAirborne() { return groundKnown && !grounded; }
+    boolean isAwaitingTakeoff() { return awaitingTakeoff; }
     boolean isCrouching() { return crouching; }
 
     double nextForce() { return nextForce; }
