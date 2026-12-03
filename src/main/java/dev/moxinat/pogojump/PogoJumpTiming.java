@@ -18,6 +18,7 @@ final class PogoJumpTiming {
     private boolean groundKnown;
     private boolean grounded;
     private boolean awaitingTakeoff;
+    private boolean penaltyTakeoff;
     private boolean windowOpen;
     private long landedAt;
     private long launchedAt;
@@ -37,6 +38,7 @@ final class PogoJumpTiming {
         grounded = onGround;
         if (!onGround) {
             awaitingTakeoff = false;
+            penaltyTakeoff = false;
             windowOpen = false;
         } else if (!awaitingTakeoff) {
             landedAt = time;
@@ -49,7 +51,7 @@ final class PogoJumpTiming {
         return 0;
     }
 
-    /** Expire the earned bonus, not the ability to perform a normal jump. */
+    /** Expire air buffers and recover failed takeoffs. Ground deadlines are handled by timeoutBounce. */
     boolean expire(long time) {
         if (buffered && time - bufferedAt > Math.round(bufferMs * 1_000_000.0)) {
             buffered = false;
@@ -57,14 +59,33 @@ final class PogoJumpTiming {
         }
         if (awaitingTakeoff && time - launchedAt >= TAKEOFF_TIMEOUT_NANOS) {
             awaitingTakeoff = false;
-            windowOpen = false;
-            return resetSeries();
-        }
-        if (windowOpen && time - landedAt >= Math.round(windowMs * 1_000_000.0)) {
+            penaltyTakeoff = false;
             windowOpen = false;
             return resetSeries();
         }
         return false;
+    }
+
+    /** A missed ground window spends half of the currently scheduled jump force.
+     * Carry the reduced force into the next landing, so missed bounces decay to rest.
+     * The deadline is consumed exactly once, even when no launch is possible. */
+    double timeoutBounce(long time, boolean canLaunch) {
+        if (!grounded || awaitingTakeoff || !windowOpen
+            || time - landedAt < Math.round(windowMs * 1_000_000.0)) return 0;
+        windowOpen = false;
+        double force = nextForce * 0.5;
+        if (!canLaunch || force <= BASE_FORCE * 0.5) {
+            resetSeries();
+            return 0;
+        }
+        nextForce = force;
+        windowMs = BASE_WINDOW_MS;
+        bufferMs = BASE_BUFFER_MS;
+        buffered = false;
+        awaitingTakeoff = true;
+        penaltyTakeoff = true;
+        launchedAt = time;
+        return force;
     }
 
     /** A fresh press returns the velocity to apply, or zero when no jump is permitted. */
@@ -73,7 +94,7 @@ final class PogoJumpTiming {
         if (!groundKnown) return 0;
         if (awaitingTakeoff) {
             // Stale onGround after launch must never permit a second launch.
-            resetSeries();
+            if (!penaltyTakeoff) resetSeries();
             return 0;
         }
         if (!grounded) {
@@ -91,18 +112,20 @@ final class PogoJumpTiming {
     /** A swept collision rejected the requested takeoff. No combo is earned. */
     void rejectLaunch() {
         awaitingTakeoff = false;
+        penaltyTakeoff = false;
         windowOpen = false;
         resetSeries();
     }
 
     private double launch(long time) {
-        double force = nextForce;
-        nextForce += FORCE_INCREMENT;
+        double force = Math.max(BASE_FORCE, nextForce);
+        nextForce = force + FORCE_INCREMENT;
         windowMs = Math.max(MIN_WINDOW_MS, windowMs * WINDOW_MULTIPLIER);
         bufferMs = Math.max(MIN_BUFFER_MS, bufferMs * BUFFER_MULTIPLIER);
         buffered = false;
         windowOpen = false;
         awaitingTakeoff = true;
+        penaltyTakeoff = false;
         launchedAt = time;
         return force;
     }

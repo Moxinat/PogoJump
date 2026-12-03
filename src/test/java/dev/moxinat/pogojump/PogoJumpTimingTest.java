@@ -41,12 +41,16 @@ public final class PogoJumpTimingTest {
         eq(16, a.press(ms(3001), true));
         a.groundChanged(false, ms(3010), true);
         a.groundChanged(true, ms(4000), true);
-        a.expire(ms(4175));
+        eq(10, a.timeoutBounce(ms(4175), true)); // missed window halves the scheduled force
+        eq(10, a.nextForce());
+        a.groundChanged(false, ms(4176), true);
+        a.groundChanged(true, ms(4400), true);
+        eq(0, a.timeoutBounce(ms(4650), true)); // 5 <= half base force: stop
         eq(16, a.nextForce());
-        eq(16, a.press(ms(4400), true)); // late input starts a new series
-        a.expire(ms(5150)); // failed takeoff recovers
+        eq(16, a.press(ms(4651), true)); // manual jump restarts at base force
+        a.expire(ms(5401)); // failed takeoff recovers
         eq(16, a.nextForce());
-        eq(16, a.press(ms(5151), true));
+        eq(16, a.press(ms(5402), true));
         PogoJumpTiming c = new PogoJumpTiming();
         long t = 0;
         c.groundChanged(true, ms(t), true);
