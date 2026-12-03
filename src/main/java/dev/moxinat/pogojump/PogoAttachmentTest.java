@@ -863,6 +863,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             long directionAt;
             boolean directionKnown;
             long directionStartedAt;
+            // Exponential moving average of the Held sample interval, in nanos.
+            double gapEma = 350_000_000.0;
             boolean directionConsumed;
             boolean directionGrounded;
             final ArrayList<TiltPulse> pulses = new ArrayList<>();
@@ -907,9 +909,12 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             if (id == null || expected == null || states.get(id) != expected) return null;
             synchronized (expected) {
                 long now = System.nanoTime();
-                // Held has no deliberate runtime delay. Stop rotating if updates cease.
+                // Allow roughly 1.6 sample intervals before treating the direction as stale.
+                // Matches Del's adaptive 70–400 ms hold window.
+                long holdWindow = (long) Math.max(70_000_000.0,
+                    Math.min(400_000_000.0, expected.gapEma * 1.6));
                 boolean freshDirection = expected.directionKnown
-                    && now - expected.directionAt <= 400_000_000L;
+                    && now - expected.directionAt <= holdWindow;
                 Frame frame = new Frame(List.copyOf(expected.events), expected.groundKnown,
                     expected.groundKnown && expected.onGround, now,
                     freshDirection ? expected.localX : 0.0, freshDirection ? expected.localZ : 0.0,
@@ -923,8 +928,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     long count = expected.diagnosticSamples;
                     double avgMs = count == 0 ? 0 : expected.diagnosticGapSum / (double) count / 1e6;
                     System.out.printf(java.util.Locale.ROOT,
-                        "[PogoTilt] %s input samples=%d avgGap=%.1fms maxGap=%.1fms savedTaps=%d%n",
-                        id, count, avgMs, expected.diagnosticMaxGap / 1e6, expected.diagnosticTaps);
+                        "[PogoTilt] %s input samples=%d avgGap=%.1fms maxGap=%.1fms savedTaps=%d holdWindow=%dms%n",
+                        id, count, avgMs, expected.diagnosticMaxGap / 1e6, expected.diagnosticTaps,
+                        holdWindow / 1_000_000L);
                     expected.diagnosticStart = now;
                     expected.diagnosticSamples = 0;
                     expected.diagnosticGapSum = 0;
@@ -999,6 +1005,8 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                         sample.diagnosticSamples++;
                                         sample.diagnosticGapSum += gap;
                                         sample.diagnosticMaxGap = Math.max(sample.diagnosticMaxGap, gap);
+                                        sample.gapEma = sample.gapEma * 0.8
+                                            + Math.min(gap, 1_000_000_000L) * 0.2;
                                     }
                                     if (!sample.directionKnown || x != sample.localX || z != sample.localZ) {
                                         if (sample.directionKnown && !sample.directionConsumed
