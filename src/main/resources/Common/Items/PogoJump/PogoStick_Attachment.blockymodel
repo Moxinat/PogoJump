@@ -1,4 +1,6 @@
 {
+  "format": "prop",
+  "lod": "auto",
   "nodes": [
     {
       "id": "99999",
@@ -41,8 +43,8 @@
           "name": "PogoStick",
           "position": {
             "x": 0,
-            "y": -57.6,
-            "z": 0
+            "y": 38.0,
+            "z": 0.15476
           },
           "orientation": {
             "x": 0,
@@ -77,8 +79,8 @@
               "name": "PogoPiston",
               "position": {
                 "x": 0,
-                "y": 0,
-                "z": 0
+                "y": -38,
+                "z": -0.15476
               },
               "orientation": {
                 "x": 0,
@@ -185,7 +187,7 @@
                   "name": "PogoSpring",
                   "position": {
                     "x": 0,
-                    "y": -29,
+                    "y": -26,
                     "z": 0
                   },
                   "orientation": {
@@ -195,93 +197,21 @@
                     "w": 1
                   },
                   "shape": {
-                    "type": "box",
+                    "type": "none",
                     "offset": {
                       "x": 0,
-                      "y": 10.01,
+                      "y": 0,
                       "z": 0
                     },
                     "stretch": {
-                      "x": 0.4,
-                      "y": 0.442,
-                      "z": 0.4
+                      "x": 1,
+                      "y": 1,
+                      "z": 1
                     },
                     "settings": {
-                      "isPiece": false,
-                      "size": {
-                        "x": 12,
-                        "y": 32,
-                        "z": 12
-                      }
+                      "isPiece": false
                     },
-                    "textureLayout": {
-                      "back": {
-                        "offset": {
-                          "x": 0,
-                          "y": 58
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 0
-                      },
-                      "right": {
-                        "offset": {
-                          "x": 12,
-                          "y": 60
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 0
-                      },
-                      "front": {
-                        "offset": {
-                          "x": 24,
-                          "y": 62
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 0
-                      },
-                      "left": {
-                        "offset": {
-                          "x": 36,
-                          "y": 64
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 0
-                      },
-                      "top": {
-                        "offset": {
-                          "x": 51,
-                          "y": 96
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 0
-                      },
-                      "bottom": {
-                        "offset": {
-                          "x": 51,
-                          "y": 108
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 0
-                      }
-                    },
+                    "textureLayout": {},
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
@@ -290,10 +220,10 @@
                   "children": [
                     {
                       "id": "4",
-                      "name": "PogoSpring2--C1",
+                      "name": "PogoSpring1",
                       "position": {
                         "x": 0,
-                        "y": -10.01,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -306,7 +236,116 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 10.11,
+                          "y": 7.01,
+                          "z": 0
+                        },
+                        "stretch": {
+                          "x": 0.4,
+                          "y": 0.442,
+                          "z": 0.4
+                        },
+                        "settings": {
+                          "isPiece": false,
+                          "size": {
+                            "x": 12,
+                            "y": 32,
+                            "z": 12
+                          }
+                        },
+                        "textureLayout": {
+                          "back": {
+                            "offset": {
+                              "x": 0,
+                              "y": 58
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "right": {
+                            "offset": {
+                              "x": 12,
+                              "y": 60
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "front": {
+                            "offset": {
+                              "x": 24,
+                              "y": 62
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "left": {
+                            "offset": {
+                              "x": 36,
+                              "y": 64
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "top": {
+                            "offset": {
+                              "x": 51,
+                              "y": 96
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "bottom": {
+                            "offset": {
+                              "x": 51,
+                              "y": 108
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          }
+                        },
+                        "unwrapMode": "custom",
+                        "visible": true,
+                        "doubleSided": false,
+                        "shadingMode": "flat"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "5",
+                      "name": "PogoSpring2",
+                      "position": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 0
+                      },
+                      "orientation": {
+                        "x": 0,
+                        "y": 0,
+                        "z": 0,
+                        "w": 1
+                      },
+                      "shape": {
+                        "type": "box",
+                        "offset": {
+                          "x": 0,
+                          "y": 7.11,
                           "z": 0
                         },
                         "stretch": {
@@ -320,8 +359,7 @@
                             "x": 12,
                             "y": 32,
                             "z": 12
-                          },
-                          "isStaticBox": true
+                          }
                         },
                         "textureLayout": {
                           "back": {
@@ -395,14 +433,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "5",
-                      "name": "PogoSpring3--C2",
+                      "id": "6",
+                      "name": "PogoSpring3",
                       "position": {
                         "x": 0,
-                        "y": -10.01,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -415,7 +454,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 10.31,
+                          "y": 7.31,
                           "z": 0
                         },
                         "stretch": {
@@ -429,8 +468,7 @@
                             "x": 12,
                             "y": 32,
                             "z": 12
-                          },
-                          "isStaticBox": true
+                          }
                         },
                         "textureLayout": {
                           "back": {
@@ -504,16 +542,17 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     }
                   ]
                 },
                 {
-                  "id": "6",
-                  "name": "PogoSpringEndBottom--C1",
+                  "id": "7",
+                  "name": "PogoSpringShaftShadow",
                   "position": {
                     "x": 0,
-                    "y": -29,
+                    "y": 0,
                     "z": 0
                   },
                   "orientation": {
@@ -526,7 +565,116 @@
                     "type": "box",
                     "offset": {
                       "x": 0,
-                      "y": 2.4,
+                      "y": -7,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.81,
+                      "y": 1,
+                      "z": 0.81
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 4,
+                        "y": 14,
+                        "z": 4
+                      }
+                    },
+                    "textureLayout": {
+                      "back": {
+                        "offset": {
+                          "x": 68,
+                          "y": 76
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "right": {
+                        "offset": {
+                          "x": 68,
+                          "y": 76
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 68,
+                          "y": 76
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 68,
+                          "y": 76
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "top": {
+                        "offset": {
+                          "x": 68,
+                          "y": 72
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "bottom": {
+                        "offset": {
+                          "x": 68,
+                          "y": 90
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "8",
+                  "name": "PogoSpringEndBottom--C1",
+                  "position": {
+                    "x": 0,
+                    "y": -26.6,
+                    "z": 0
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1
+                  },
+                  "shape": {
+                    "type": "box",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
                       "z": 0
                     },
                     "stretch": {
@@ -615,10 +763,11 @@
                     "visible": true,
                     "doubleSided": false,
                     "shadingMode": "flat"
-                  }
+                  },
+                  "children": []
                 },
                 {
-                  "id": "7",
+                  "id": "9",
                   "name": "PogoBottom--C2",
                   "position": {
                     "x": 0,
@@ -724,17 +873,18 @@
                     "visible": true,
                     "doubleSided": false,
                     "shadingMode": "flat"
-                  }
+                  },
+                  "children": []
                 }
               ]
             },
             {
-              "id": "8",
+              "id": "10",
               "name": "PogoMain",
               "position": {
                 "x": 0,
-                "y": 0,
-                "z": 0
+                "y": -20.9,
+                "z": 0.15476
               },
               "orientation": {
                 "x": 0,
@@ -765,12 +915,12 @@
               },
               "children": [
                 {
-                  "id": "9",
+                  "id": "11",
                   "name": "PogoBody",
                   "position": {
                     "x": 0,
-                    "y": 0,
-                    "z": 0
+                    "y": 36.92857,
+                    "z": 0.61905
                   },
                   "orientation": {
                     "x": 0,
@@ -782,8 +932,8 @@
                     "type": "box",
                     "offset": {
                       "x": 0,
-                      "y": 17.6,
-                      "z": 0
+                      "y": -36.42857,
+                      "z": -0.92857
                     },
                     "stretch": {
                       "x": 1,
@@ -801,47 +951,47 @@
                     "textureLayout": {
                       "back": {
                         "offset": {
-                          "x": 56,
+                          "x": 58,
                           "y": 72
                         },
                         "mirror": {
-                          "x": false,
+                          "x": true,
                           "y": false
                         },
-                        "angle": 270
+                        "angle": 90
                       },
                       "right": {
                         "offset": {
-                          "x": 56,
+                          "x": 58,
                           "y": 78
                         },
                         "mirror": {
-                          "x": false,
+                          "x": true,
                           "y": false
                         },
-                        "angle": 270
+                        "angle": 90
                       },
                       "front": {
                         "offset": {
-                          "x": 56,
+                          "x": 58,
                           "y": 84
                         },
                         "mirror": {
-                          "x": false,
+                          "x": true,
                           "y": false
                         },
-                        "angle": 270
+                        "angle": 90
                       },
                       "left": {
                         "offset": {
-                          "x": 56,
+                          "x": 58,
                           "y": 90
                         },
                         "mirror": {
-                          "x": false,
+                          "x": true,
                           "y": false
                         },
-                        "angle": 270
+                        "angle": 90
                       },
                       "top": {
                         "offset": {
@@ -873,11 +1023,11 @@
                   },
                   "children": [
                     {
-                      "id": "10",
+                      "id": "12",
                       "name": "PogoSpringEndTopInside--C1",
                       "position": {
                         "x": 0,
-                        "y": -17.6,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -890,7 +1040,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 17.6,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -957,14 +1107,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "11",
+                      "id": "13",
                       "name": "PogoMainBody--C2",
                       "position": {
                         "x": 0,
-                        "y": -17.6,
+                        "y": 25.4,
                         "z": 0
                       },
                       "orientation": {
@@ -977,7 +1128,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 43,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -1066,14 +1217,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "12",
+                      "id": "14",
                       "name": "PogoTopBody--C3",
                       "position": {
                         "x": 0,
-                        "y": -17.6,
+                        "y": 57.4,
                         "z": 0
                       },
                       "orientation": {
@@ -1086,7 +1238,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 75,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -1107,13 +1259,13 @@
                           "back": {
                             "offset": {
                               "x": 107,
-                              "y": 98
+                              "y": 118
                             },
                             "mirror": {
                               "x": false,
-                              "y": false
+                              "y": true
                             },
-                            "angle": 270
+                            "angle": 90
                           },
                           "right": {
                             "offset": {
@@ -1140,13 +1292,13 @@
                           "left": {
                             "offset": {
                               "x": 107,
-                              "y": 128
+                              "y": 88
                             },
                             "mirror": {
                               "x": false,
-                              "y": false
+                              "y": true
                             },
-                            "angle": 270
+                            "angle": 90
                           },
                           "top": {
                             "offset": {
@@ -1175,14 +1327,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "13",
+                      "id": "15",
                       "name": "PogoTopDetailTop--C4",
                       "position": {
                         "x": 0,
-                        "y": -17.6,
+                        "y": 57.4,
                         "z": 0
                       },
                       "orientation": {
@@ -1195,7 +1348,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 75,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -1284,14 +1437,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "14",
+                      "id": "16",
                       "name": "PogoTopDetailFrontBack--C5",
                       "position": {
                         "x": 0,
-                        "y": -17.6,
+                        "y": 57.4,
                         "z": 0
                       },
                       "orientation": {
@@ -1304,7 +1458,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 75,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -1393,15 +1547,16 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "15",
+                      "id": "17",
                       "name": "PogoTopDetailLight--C6",
                       "position": {
                         "x": 0,
-                        "y": -17.6,
-                        "z": 0
+                        "y": 57.4,
+                        "z": 6.5
                       },
                       "orientation": {
                         "x": 0,
@@ -1413,8 +1568,8 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 75,
-                          "z": 6.5
+                          "y": 0,
+                          "z": 0
                         },
                         "stretch": {
                           "x": 1,
@@ -1490,18 +1645,19 @@
                         "unwrapMode": "custom",
                         "visible": true,
                         "doubleSided": false,
-                        "shadingMode": "flat"
-                      }
+                        "shadingMode": "fullbright"
+                      },
+                      "children": []
                     }
                   ]
                 },
                 {
-                  "id": "16",
+                  "id": "19",
                   "name": "PogoFootPegs",
                   "position": {
                     "x": 0,
-                    "y": 0,
-                    "z": 0
+                    "y": 5.15,
+                    "z": -0.30952
                   },
                   "orientation": {
                     "x": 0,
@@ -1513,7 +1669,7 @@
                     "type": "box",
                     "offset": {
                       "x": 14,
-                      "y": 22,
+                      "y": -0.25,
                       "z": 0
                     },
                     "stretch": {
@@ -1604,11 +1760,11 @@
                   },
                   "children": [
                     {
-                      "id": "17",
+                      "id": "21",
                       "name": "PogoFootPegInnerL--C1",
                       "position": {
-                        "x": -14,
-                        "y": -22,
+                        "x": -9.5,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -1620,8 +1776,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": 4.5,
-                          "y": 22,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -1710,14 +1866,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "18",
+                      "id": "22",
                       "name": "PogoFootPegEndL--C2",
                       "position": {
-                        "x": -14,
-                        "y": -22,
+                        "x": 7,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -1729,8 +1886,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": 21,
-                          "y": 22,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -1751,18 +1908,18 @@
                           "back": {
                             "offset": {
                               "x": 56,
-                              "y": 23
+                              "y": 21
                             },
                             "mirror": {
                               "x": false,
-                              "y": false
+                              "y": true
                             },
-                            "angle": 270
+                            "angle": 90
                           },
                           "right": {
                             "offset": {
                               "x": 56,
-                              "y": 27
+                              "y": 33
                             },
                             "mirror": {
                               "x": false,
@@ -1773,24 +1930,13 @@
                           "front": {
                             "offset": {
                               "x": 56,
-                              "y": 29
+                              "y": 27
                             },
                             "mirror": {
                               "x": false,
-                              "y": false
+                              "y": true
                             },
-                            "angle": 270
-                          },
-                          "left": {
-                            "offset": {
-                              "x": 56,
-                              "y": 33
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 270
+                            "angle": 90
                           },
                           "top": {
                             "offset": {
@@ -1819,14 +1965,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "19",
+                      "id": "23",
                       "name": "PogoFootPegMiddle--C3",
                       "position": {
                         "x": -14,
-                        "y": -22,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -1839,7 +1986,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 22,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -1868,31 +2015,9 @@
                             },
                             "angle": 0
                           },
-                          "right": {
-                            "offset": {
-                              "x": 0,
-                              "y": 54
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 0
-                          },
                           "front": {
                             "offset": {
                               "x": 4,
-                              "y": 54
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 0
-                          },
-                          "left": {
-                            "offset": {
-                              "x": 20,
                               "y": 54
                             },
                             "mirror": {
@@ -1928,14 +2053,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "20",
+                      "id": "24",
                       "name": "PogoFootPegR--C4",
                       "position": {
-                        "x": -14,
-                        "y": -22,
+                        "x": -28,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -1947,8 +2073,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": -14,
-                          "y": 22,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2037,14 +2163,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "21",
+                      "id": "25",
                       "name": "PogoFootPegEndR--C5",
                       "position": {
-                        "x": -14,
-                        "y": -22,
+                        "x": -35,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2056,8 +2183,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": -21,
-                          "y": 22,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2079,17 +2206,6 @@
                             "offset": {
                               "x": 56,
                               "y": 23
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 270
-                          },
-                          "right": {
-                            "offset": {
-                              "x": 56,
-                              "y": 27
                             },
                             "mirror": {
                               "x": false,
@@ -2122,38 +2238,39 @@
                           "top": {
                             "offset": {
                               "x": 52,
-                              "y": 23
+                              "y": 21
                             },
                             "mirror": {
                               "x": false,
-                              "y": false
+                              "y": true
                             },
-                            "angle": 270
+                            "angle": 90
                           },
                           "bottom": {
                             "offset": {
                               "x": 59,
-                              "y": 23
+                              "y": 21
                             },
                             "mirror": {
                               "x": false,
-                              "y": false
+                              "y": true
                             },
-                            "angle": 270
+                            "angle": 90
                           }
                         },
                         "unwrapMode": "custom",
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "22",
+                      "id": "26",
                       "name": "PogoFootPegInnerR--C6",
                       "position": {
-                        "x": -14,
-                        "y": -22,
+                        "x": -18.5,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2165,8 +2282,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": -4.5,
-                          "y": 22,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2255,17 +2372,18 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     }
                   ]
                 },
                 {
-                  "id": "23",
+                  "id": "27",
                   "name": "PogoHandles",
                   "position": {
                     "x": 0,
-                    "y": 0,
-                    "z": 0
+                    "y": 57.9,
+                    "z": -0.30952
                   },
                   "orientation": {
                     "x": 0,
@@ -2277,7 +2395,7 @@
                     "type": "box",
                     "offset": {
                       "x": 25,
-                      "y": 75,
+                      "y": 0,
                       "z": 0
                     },
                     "stretch": {
@@ -2368,11 +2486,11 @@
                   },
                   "children": [
                     {
-                      "id": "24",
+                      "id": "28",
                       "name": "PogoHandleL--C1",
                       "position": {
-                        "x": -25,
-                        "y": -75,
+                        "x": -8,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2384,8 +2502,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": 17,
-                          "y": 75,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2474,14 +2592,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "25",
+                      "id": "29",
                       "name": "PogoHandleLEndInner--C2",
                       "position": {
-                        "x": -25,
-                        "y": -75,
+                        "x": -16,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2493,8 +2612,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": 9,
-                          "y": 75,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2583,14 +2702,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "26",
+                      "id": "30",
                       "name": "PogoHandleBar--C3",
                       "position": {
                         "x": -25,
-                        "y": -75,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2603,7 +2723,7 @@
                         "type": "box",
                         "offset": {
                           "x": 0,
-                          "y": 75,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2692,14 +2812,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "27",
+                      "id": "31",
                       "name": "PogoHandleREndInner--C4",
                       "position": {
-                        "x": -25,
-                        "y": -75,
+                        "x": -34,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2711,8 +2832,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": -9,
-                          "y": 75,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2801,14 +2922,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "28",
+                      "id": "32",
                       "name": "PogoHandleR--C5",
                       "position": {
-                        "x": -25,
-                        "y": -75,
+                        "x": -42,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2820,8 +2942,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": -17,
-                          "y": 75,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -2910,14 +3032,15 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     },
                     {
-                      "id": "29",
+                      "id": "33",
                       "name": "PogoHandleREndOuter--C6",
                       "position": {
-                        "x": -25,
-                        "y": -75,
+                        "x": -50,
+                        "y": 0,
                         "z": 0
                       },
                       "orientation": {
@@ -2929,8 +3052,8 @@
                       "shape": {
                         "type": "box",
                         "offset": {
-                          "x": -25,
-                          "y": 75,
+                          "x": 0,
+                          "y": 0,
                           "z": 0
                         },
                         "stretch": {
@@ -3019,7 +3142,8 @@
                         "visible": true,
                         "doubleSided": false,
                         "shadingMode": "flat"
-                      }
+                      },
+                      "children": []
                     }
                   ]
                 }
@@ -3029,7 +3153,5 @@
         }
       ]
     }
-  ],
-  "format": "character",
-  "lod": "auto"
+  ]
 }

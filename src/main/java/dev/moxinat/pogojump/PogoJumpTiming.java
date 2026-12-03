@@ -42,6 +42,9 @@ final class PogoJumpTiming {
         }
     }
 
+    boolean isAirborne() { return groundKnown && !grounded; }
+    boolean isCrouching() { return crouching; }
+
     double nextForce() { return nextForce; }
     long windowMillis() { return Math.round(windowMs); }
     long bufferMillis() { return Math.round(bufferMs); }

@@ -36,6 +36,8 @@ import com.hypixel.hytale.server.core.asset.type.model.config.ModelAttachment;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.AnimationSlot;
+import com.hypixel.hytale.server.core.entity.AnimationUtils;
 import com.hypixel.hytale.protocol.MovementSettings;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.Packet;
@@ -70,7 +72,7 @@ import java.util.List;
 
 /** The placed prop is a hidden logical ride anchor; the ridden pogo is a native player model attachment. */
 public final class PogoAttachmentTest implements Component<EntityStore> {
-    private static final double FOOT_OFFSET = 0.9;
+    private static final double FOOT_OFFSET = 0.0;
     private Ref<EntityStore> other;
     private UUID riderId;
     private boolean playerSide;
@@ -85,7 +87,13 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private boolean removedInteractable;
     private boolean addedIntangible;
     private static final String ATTACHMENT_MODEL = "Items/PogoJump/PogoStick_Attachment.blockymodel";
-    private static final String ATTACHMENT_TEXTURE = "Items/PogoJump/PogoStickTexture_v2.png";
+    private static final String ATTACHMENT_TEXTURE = "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png";
+    private static final String RIDE_ANIMATIONS = "PogoJump";
+    private static final long REST_ANIM_DELAY_NANOS = 700_000_000L;
+    private static final long REST_CROUCH_ANIM_DELAY_NANOS = 330_000_000L;
+    // Player-side animation state; never influences the jump series.
+    private String rideAnimation;
+    private long restAnimDueAt;
     private com.hypixel.hytale.protocol.Model originalClientModel;
     private boolean modelSent;
     // Authoritative requested body tilt, independent of client movement feedback.
@@ -453,6 +461,64 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         movement.update(rider.getPacketHandler());
     }
 
+    private static void playRide(PogoAttachmentTest state, Ref<EntityStore> rider, String animation,
+                                 ComponentAccessor<EntityStore> access) {
+        state.rideAnimation = animation;
+        try {
+            AnimationUtils.playAnimation(rider, AnimationSlot.Action, RIDE_ANIMATIONS, animation, true, access);
+        } catch (RuntimeException ex) {
+            System.out.println("[PogoJump] animation " + animation + " failed: " + ex);
+        }
+    }
+
+    private static void stopRideAnimation(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access) {
+        try {
+            AnimationUtils.stopAnimation(rider, AnimationSlot.Action, true, access);
+        } catch (RuntimeException ex) {
+            System.out.println("[PogoJump] animation cleanup failed: " + ex);
+        }
+    }
+
+    /** Map the existing timing state onto Del's Action-slot animations. */
+    private static void updateRideAnimation(PogoAttachmentTest state, PogoJumpTiming timing,
+                                            InputTrace.Frame frame, Ref<EntityStore> rider,
+                                            boolean launched, boolean landed, boolean resting,
+                                            ComponentAccessor<EntityStore> access) {
+        if (timing == null || frame == null || !frame.groundKnown()) return;
+        long now = System.nanoTime();
+        if (launched) {
+            playRide(state, rider, "PogoLaunch", access);
+            state.restAnimDueAt = 0L;
+            return;
+        }
+        if (!frame.grounded()) {
+            // External falls should not retain a looping ground idle Action.
+            if (state.rideAnimation != null && (state.rideAnimation.startsWith("PogoRest")
+                || state.rideAnimation.startsWith("PogoStop") || state.rideAnimation.equals("PogoLand"))) {
+                stopRideAnimation(rider, access);
+                state.rideAnimation = null;
+                state.restAnimDueAt = 0L;
+            }
+            return;
+        }
+        boolean crouching = timing.isCrouching();
+        if (resting) {
+            if (landed || "PogoLaunch".equals(state.rideAnimation) || "PogoLand".equals(state.rideAnimation)) {
+                playRide(state, rider, crouching ? "PogoStopCrouch" : "PogoStop", access);
+                state.restAnimDueAt = now + (crouching ? REST_CROUCH_ANIM_DELAY_NANOS : REST_ANIM_DELAY_NANOS);
+                return;
+            }
+            if (now < state.restAnimDueAt) return;
+            String idle = crouching ? "PogoRestCrouch" : "PogoRest";
+            if (!idle.equals(state.rideAnimation)) playRide(state, rider, idle, access);
+        } else if (landed) {
+            playRide(state, rider, "PogoLand", access);
+        } else if (state.rideAnimation == null || state.rideAnimation.startsWith("PogoRest")) {
+            String idle = crouching ? "PogoRestCrouch" : "PogoRest";
+            if (!idle.equals(state.rideAnimation)) playRide(state, rider, idle, access);
+        }
+    }
+
     private static void logReset(PogoAttachmentTest state, String reason) {
         System.out.println("[PogoJump] " + state.riderId + " reset: " + reason
             + "; next=" + PogoJumpTiming.BASE_FORCE);
@@ -468,6 +534,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         if (state == null || !state.playerSide) return;
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) {
+            stopRideAnimation(rider, access);
             restoreController(state, rider, access, player);
             restoreRideModel(state, rider, access);
             restoreBox(state, rider, access);
@@ -767,6 +834,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             PogoJumpTiming timing = reciprocal.jumpTiming;
             InputTrace.Frame frame = trace.drainEvents(state.riderId, state.inputSession);
             boolean launchedThisTick = false;
+            boolean landedThisTick = false;
             if (timing != null && frame != null) {
                 ItemStack held = InventoryComponent.getItemInHand(commands, self);
                 boolean controllerHeld = isController(held);
@@ -795,6 +863,9 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                     }
                     if (input.type() != null && (!controllerHeld || launchedThisTick || penalty > 0)) continue;
                     double before = timing.nextForce();
+                    if (input.type() == null && input.onGround() && timing.isAirborne()) {
+                        landedThisTick = true;
+                    }
                     double launch = input.type() == null
                         ? timing.groundChanged(input.onGround(), input.time(), canLaunch && !launchedThisTick)
                         : timing.press(input.time(), canLaunch && !launchedThisTick);
@@ -817,6 +888,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 }
             }
             boolean resting = timing != null && timing.isResting() && !launchedThisTick;
+            updateRideAnimation(state, timing, frame, self, launchedThisTick, landedThisTick, resting, commands);
             updateWasdTilt(state, frame, dt, self, body,
                 chunk.getComponent(index, HeadRotation.getComponentType()), commands, launchedThisTick, resting);
             Rotation3f current = body.getRotation();

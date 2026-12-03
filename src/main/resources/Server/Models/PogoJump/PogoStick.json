@@ -1,6 +1,6 @@
 {
   "Model": "Items/PogoJump/PogoStick.blockymodel",
-  "Texture": "Items/PogoJump/PogoStickTexture_v2.png",
+  "Texture": "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png",
   "MinScale": 1,
   "MaxScale": 1,
   "EyeHeight": 0.7,

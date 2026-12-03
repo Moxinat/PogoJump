@@ -4,8 +4,8 @@
   },
   "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
   "Model": "Items/PogoJump/PogoStick_InputHidden.blockymodel",
-  "Texture": "Items/PogoJump/PogoStickTexture_v2.png",
-  "PlayerAnimationsId": "Item",
+  "Texture": "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png",
+  "PlayerAnimationsId": "PogoJump",
   "Quality": "Common",
   "MaxStack": 1,
   "Categories": [
