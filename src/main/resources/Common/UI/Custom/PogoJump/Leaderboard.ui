@@ -5,7 +5,9 @@ $C.@PageOverlay {
   $C.@DecoratedContainer {
     Anchor: (Width: 720, Height: 540);
     #Title {
-      $C.@Title { @Text = "POGOJUMP - LEADERBOARD"; }
+      Group {
+        $C.@Title { @Text = "POGOJUMP - LEADERBOARD"; }
+      }
     }
     #Content {
       LayoutMode: Top;
@@ -13,9 +15,9 @@ $C.@PageOverlay {
       Group {
         Anchor: (Height: 28);
         LayoutMode: Left;
-        Label { Anchor: (Height: 28, Width: 240); Text: "PERSONAL RECORDS"; Style: (FontSize: 17, TextColor: #d4ba81, HorizontalAlignment: Left, VerticalAlignment: Center, RenderBold: true); }
+        Label { Anchor: (Height: 28, Width: 240); Text: "PERSONAL RECORDS"; Style: (FontSize: 17, TextColor: #d4ba81, VerticalAlignment: Center, RenderBold: true); }
         Group { FlexWeight: 1; }
-        Label #OnlineCount { Anchor: (Height: 28, Width: 170); Text: "0 players online"; Style: (FontSize: 13, TextColor: #95a8b8, HorizontalAlignment: Right, VerticalAlignment: Center); }
+        Label #OnlineCount { Anchor: (Height: 28, Width: 170); Text: "0 players online"; Style: (FontSize: 13, TextColor: #95a8b8, HorizontalAlignment: End, VerticalAlignment: Center); }
       }
       Group { Anchor: (Height: 8); }
       Group {
@@ -60,11 +62,11 @@ $C.@PageOverlay {
       Group #Ranking {
         FlexWeight: 1;
         LayoutMode: TopScrolling;
-        ScrollbarStyle: $C.@DefaultScrollbar;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
       }
       Label #Empty { Anchor: (Height: 34); Text: "No players to display."; Style: (FontSize: 14, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
       Group { Anchor: (Height: 12); }
-      $C.@ContentSeparator {}
+      Group { Anchor: (Height: 1); Background: #2b3542; }
       Label { Anchor: (Height: 30); Text: "ESC to close  |  Scores update when reopened"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
     }
   }
