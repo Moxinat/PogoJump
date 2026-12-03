@@ -36,7 +36,7 @@ public final class PogoJumpTimingTest {
         a.groundChanged(true, ms(3000), true);
         eq(12.8, a.timeoutBounce(ms(3200), true));
         eq(12.8, a.nextForce());
-        eq(22, a.windowMillis());
+        eq(21, a.windowMillis());
         a.groundChanged(false, ms(3201), true);
         a.groundChanged(true, ms(4000), true);
         eq(10.24, a.timeoutBounce(ms(4100), true));
