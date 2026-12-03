@@ -1,0 +1,161 @@
+{
+  "Parent": "Item",
+  "Animations": {
+    "Idle": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Idle.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.2
+    },
+    "Walk": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "WalkBackward": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "Run": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "RunBackward": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "Sprint": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "Jump": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "JumpWalk": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "JumpRun": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "JumpSprint": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "JumpCrouch": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "Fall": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "FallFar": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "StepWalk": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "StepRun": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "StepSprint": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "Crouch": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Crouch.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.1
+    },
+    "CrouchWalk": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Crouch.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.1
+    },
+    "CrouchWalkBackward": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Crouch.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.1
+    },
+    "StepCrouchWalk": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Crouch.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.1
+    },
+    "PogoLand": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Land.blockyanim",
+      "Looping": false,
+      "Speed": 1.0,
+      "BlendingDuration": 0.03
+    },
+    "PogoLaunch": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Launch.blockyanim",
+      "Looping": false,
+      "Speed": 1.0,
+      "BlendingDuration": 0.03
+    },
+    "PogoStop": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Stop.blockyanim",
+      "Looping": false,
+      "Speed": 1.0,
+      "BlendingDuration": 0.08
+    },
+    "PogoRest": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Idle.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.2
+    },
+    "PogoRestCrouch": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_IdleCrouch.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
+    },
+    "PogoStopCrouch": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_StopCrouch.blockyanim",
+      "Looping": false,
+      "Speed": 1.0,
+      "BlendingDuration": 0.06
+    }
+  }
+}
