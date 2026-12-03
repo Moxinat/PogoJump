@@ -1,0 +1,70 @@
+$C = "../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: MiddleCenter;
+  $C.@DecoratedContainer {
+    Anchor: (Width: 720, Height: 540);
+    #Title {
+      Group {
+        $C.@Title { @Text = "POGOJUMP"; }
+      }
+    }
+    #Content {
+      LayoutMode: Top;
+      Padding: (Horizontal: 20, Vertical: 12);
+      Group {
+        Anchor: (Height: 40);
+        LayoutMode: Left;
+        TextButton #LeaderboardTab {
+          FlexWeight: 1;
+          Anchor: (Height: 38);
+          Text: "Leaderboard";
+          Style: $C.@DefaultTextButtonStyle;
+          Disabled: false;
+        }
+        Group { Anchor: (Width: 8); }
+        TextButton #SkinsTab {
+          FlexWeight: 1;
+          Anchor: (Height: 38);
+          Text: "Skins";
+          Style: $C.@DefaultTextButtonStyle;
+          Disabled: true;
+        }
+      }
+      Group { Anchor: (Height: 10); }
+      Label {
+        Anchor: (Height: 26);
+        Text: "CURRENT SKIN";
+        Style: (FontSize: 17, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+      }
+      Group {
+        FlexWeight: 1;
+        LayoutMode: MiddleCenter;
+        Background: #152638;
+        ItemPreviewComponent #SkinPreview {
+          Anchor: (Width: 360, Height: 280);
+          ItemScale: 0.7;
+          ItemId: "PogoStick";
+        }
+      }
+      Group { Anchor: (Height: 10); }
+      Label #SkinName {
+        Anchor: (Height: 36);
+        Text: "Candy Cane";
+        Style: (FontSize: 25, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+      }
+      Label {
+        Anchor: (Height: 22);
+        Text: "EQUIPPED";
+        Style: (FontSize: 13, TextColor: #9dd7b0, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+      }
+      Group { Anchor: (Height: 10); }
+      Group { Anchor: (Height: 1); Background: #2b3542; }
+      Label {
+        Anchor: (Height: 30);
+        Text: "ESC to close";
+        Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+    }
+  }
+}

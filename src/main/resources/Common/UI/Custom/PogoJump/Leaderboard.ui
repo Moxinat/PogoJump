@@ -6,12 +6,32 @@ $C.@PageOverlay {
     Anchor: (Width: 720, Height: 540);
     #Title {
       Group {
-        $C.@Title { @Text = "POGOJUMP - LEADERBOARD"; }
+        $C.@Title { @Text = "POGOJUMP"; }
       }
     }
     #Content {
       LayoutMode: Top;
       Padding: (Horizontal: 20, Vertical: 12);
+      Group {
+        Anchor: (Height: 40);
+        LayoutMode: Left;
+        TextButton #LeaderboardTab {
+          FlexWeight: 1;
+          Anchor: (Height: 38);
+          Text: "Leaderboard";
+          Style: $C.@DefaultTextButtonStyle;
+          Disabled: true;
+        }
+        Group { Anchor: (Width: 8); }
+        TextButton #SkinsTab {
+          FlexWeight: 1;
+          Anchor: (Height: 38);
+          Text: "Skins";
+          Style: $C.@DefaultTextButtonStyle;
+          Disabled: false;
+        }
+      }
+      Group { Anchor: (Height: 10); }
       Group {
         Anchor: (Height: 28);
         LayoutMode: Left;
