@@ -773,6 +773,13 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 Velocity velocity = chunk.getComponent(index, Velocity.getComponentType());
                 boolean canLaunch = controllerHeld && frame.grounded() && velocity != null;
                 for (InputTrace.Event input : frame.events()) {
+                    // Crouch transitions are queued before ground transitions from the
+                    // same packet, so landing cannot accidentally consume a buffered jump.
+                    if (input.crouchChange() != null) {
+                        timing.crouchChanged(input.crouchChange());
+                        if (input.crouchChange()) logReset(state, "crouch stop");
+                        continue;
+                    }
                     if (timing.expire(input.time())) logReset(state, "timing or takeoff timeout");
                     // Evaluate a missed deadline before a late press. Ground transitions
                     // to airborne must never cause an automatic midair launch.
@@ -895,6 +902,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             Sample(byte lockedSlot) { this.lockedSlot = lockedSlot; }
             boolean groundKnown;
             boolean onGround;
+            boolean crouching;
             double localX;
             double localZ;
             long directionAt;
@@ -915,8 +923,12 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             int pendingPresses;
         }
 
-        // Null type denotes a ground-state transition; otherwise this is a fresh press.
-        record Event(InteractionType type, boolean onGround, long time) {}
+        // Crouch events take precedence; otherwise null type denotes a ground transition.
+        record Event(InteractionType type, boolean onGround, long time, Boolean crouchChange) {
+            Event(InteractionType type, boolean onGround, long time) {
+                this(type, onGround, time, null);
+            }
+        }
         record TiltPulse(double x, double z, boolean grounded, float seconds) {}
         record Frame(List<Event> events, boolean groundKnown, boolean grounded,
                      long capturedAt, double localX, double localZ, List<TiltPulse> pulses) {}
@@ -1007,8 +1019,13 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                             System.out.println("[PogoAttach] ClientMovement " + value);
                             sample.description = value;
                         }
+                        long now = System.nanoTime();
+                        if (sample.crouching != s.crouching) {
+                            sample.crouching = s.crouching;
+                            sample.events.add(new Event(null, s.onGround, now, s.crouching));
+                        }
                         if (!sample.groundKnown || sample.onGround != s.onGround) {
-                            sample.events.add(new Event(null, s.onGround, System.nanoTime()));
+                            sample.events.add(new Event(null, s.onGround, now));
                         }
                         sample.groundKnown = true;
                         sample.onGround = s.onGround;

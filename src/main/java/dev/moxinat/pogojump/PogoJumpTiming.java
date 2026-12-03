@@ -19,6 +19,8 @@ final class PogoJumpTiming {
     private boolean grounded;
     private boolean awaitingTakeoff;
     private boolean penaltyTakeoff;
+    private boolean crouching;
+    private boolean stopRequested;
     private boolean windowOpen;
     private long landedAt;
     private long launchedAt;
@@ -28,6 +30,17 @@ final class PogoJumpTiming {
 
     /** Rest only after the ground timing window has closed and no takeoff is pending. */
     boolean isResting() { return groundKnown && grounded && !awaitingTakeoff && !windowOpen; }
+
+    /** Stop the series immediately, but allow an already launched jump to finish.
+     * Releasing crouch does not restart the series; only a new jump press does. */
+    void crouchChanged(boolean crouching) {
+        this.crouching = crouching;
+        if (crouching) {
+            stopRequested = true;
+            windowOpen = false;
+            resetSeries();
+        }
+    }
 
     double nextForce() { return nextForce; }
     long windowMillis() { return Math.round(windowMs); }
@@ -45,8 +58,8 @@ final class PogoJumpTiming {
             windowOpen = false;
         } else if (!awaitingTakeoff) {
             landedAt = time;
-            windowOpen = true;
-            if (buffered) {
+            windowOpen = !stopRequested && !crouching;
+            if (buffered && windowOpen) {
                 buffered = false;
                 if (canLaunch) return launch(time);
             }
@@ -73,7 +86,7 @@ final class PogoJumpTiming {
      * Carry the reduced force into the next landing, so missed bounces decay to rest.
      * The deadline is consumed exactly once, even when no launch is possible. */
     double timeoutBounce(long time, boolean canLaunch) {
-        if (!grounded || awaitingTakeoff || !windowOpen
+        if (crouching || stopRequested || !grounded || awaitingTakeoff || !windowOpen
             || time - landedAt < Math.round(windowMs * 1_000_000.0)) return 0;
         windowOpen = false;
         double force = nextForce * 0.5;
@@ -94,13 +107,14 @@ final class PogoJumpTiming {
     /** A fresh press returns the velocity to apply, or zero when no jump is permitted. */
     double press(long time, boolean canLaunch) {
         expire(time);
-        if (!groundKnown) return 0;
+        if (!groundKnown || crouching) return 0;
         if (awaitingTakeoff) {
             // Stale onGround after launch must never permit a second launch.
             if (!penaltyTakeoff) resetSeries();
             return 0;
         }
         if (!grounded) {
+            stopRequested = false;
             // Keep the first press only; repeated inputs cannot extend its deadline.
             if (!buffered) {
                 buffered = true;
@@ -109,6 +123,7 @@ final class PogoJumpTiming {
             return 0;
         }
         if (!canLaunch) return 0;
+        stopRequested = false;
         return launch(time);
     }
 
