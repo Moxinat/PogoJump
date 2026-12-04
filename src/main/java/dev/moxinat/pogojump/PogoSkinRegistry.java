@@ -18,6 +18,13 @@ public final class PogoSkinRegistry {
             return DEFAULT_SKIN_ID.equals(id) ? "PogoStick" : "PogoJump_Skin_" + id;
         }
 
+        /** Geometry variants share the same animation bones as the base pogo. */
+        public String rideModelPath() {
+            return "snowman".equals(id)
+                ? "Items/PogoJump/PogoStick_Snowman_Attachment.blockymodel"
+                : "Items/PogoJump/PogoStick_Attachment.blockymodel";
+        }
+
         public boolean isUnlocked(int highScore) {
             return highScore >= requiredScore;
         }

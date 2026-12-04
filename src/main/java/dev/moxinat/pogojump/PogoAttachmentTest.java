@@ -107,7 +107,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     private Model mountedRideModel;
     private boolean removedInteractable;
     private boolean addedIntangible;
-    private static final String ATTACHMENT_MODEL = "Items/PogoJump/PogoStick_Attachment.blockymodel";
     private static final String RIDE_ANIMATIONS = "PogoJump";
     private static final long REST_ANIM_DELAY_NANOS = 700_000_000L;
     private static final long REST_CROUCH_ANIM_DELAY_NANOS = 330_000_000L;
@@ -244,7 +243,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         Box box = original.getBoundingBox().clone();
         box.getMin().y -= FOOT_OFFSET;
         return PogoRideSkin.build(original, skin, playerId, cosmetic.id(), box,
-            new ModelAttachment(ATTACHMENT_MODEL, cosmetic.texture(), null, null, 1.0));
+            new ModelAttachment(cosmetic.rideModelPath(), cosmetic.texture(), null, null, 1.0));
     }
 
     private static Model createPropSkin(PogoSkinRegistry.Skin skin, Model current) {

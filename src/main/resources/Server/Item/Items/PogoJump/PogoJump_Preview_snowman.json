@@ -4,7 +4,7 @@
     "Description": "server.items.PogoStick.description"
   },
   "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
-  "Model": "Items/PogoJump/PogoStick.blockymodel",
+  "Model": "Items/PogoJump/PogoStick_Snowman.blockymodel",
   "Texture": "Items/PogoJump/Textures/PogoStickTexture_Snowman.png",
   "PlayerAnimationsId": "Item",
   "Quality": "Common",

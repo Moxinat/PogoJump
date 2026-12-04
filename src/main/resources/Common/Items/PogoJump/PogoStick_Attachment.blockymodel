@@ -43,7 +43,7 @@
           "name": "PogoStick",
           "position": {
             "x": 0,
-            "y": 38.0,
+            "y": 38,
             "z": 0.15476
           },
           "orientation": {
@@ -1644,7 +1644,7 @@
                         },
                         "unwrapMode": "custom",
                         "visible": true,
-                        "doubleSided": false,
+                        "doubleSided": true,
                         "shadingMode": "fullbright"
                       },
                       "children": []
