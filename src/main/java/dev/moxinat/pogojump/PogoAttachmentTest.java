@@ -273,11 +273,19 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                ComponentType<EntityStore, PogoAttachmentTest> type,
                                PogoAttachmentTest expectedRide, PogoColors colors) {
         PogoPlayerData data = store.getComponent(rider, PogoPlayerData.getComponentType());
-        if (data == null || !data.canCustomize()) return false;
+        if (data == null || !data.canCustomize())
+            return appearanceFailed(rider, store, "Standard skin must be equipped.");
         var appearance = colors == null ? PogoSkinRegistry.getDefault() : colors.appearance();
         if (!applyAppearance(rider, store, type, expectedRide, appearance)) return false;
         data.setCustomColors(colors);
         return true;
+    }
+
+    private static boolean appearanceFailed(Ref<EntityStore> rider, Store<EntityStore> store, String reason) {
+        System.out.println("[PogoJump] Appearance failed: " + reason);
+        PlayerRef player = store.getComponent(rider, PlayerRef.getComponentType());
+        if (player != null) player.sendMessage(Message.raw("[PogoJump] " + reason));
+        return false;
     }
 
     /** Reuse the existing model replacement path for skins and color combinations. */
@@ -285,19 +293,25 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                                             ComponentType<EntityStore, PogoAttachmentTest> type,
                                             PogoAttachmentTest expectedRide, PogoSkinRegistry.Skin skin) {
         PogoAttachmentTest state = store.getComponent(rider, type);
-        if (state == null || state != expectedRide || !state.playerSide) return false;
+        if (state == null || state != expectedRide || !state.playerSide)
+            return appearanceFailed(rider, store, "No matching active ride. Close the menu and mount again.");
         Ref<EntityStore> prop = state.other;
-        if (prop == null || !prop.isValid() || prop.getStore() != store) return false;
+        if (prop == null || !prop.isValid() || prop.getStore() != store)
+            return appearanceFailed(rider, store, "The linked pogo entity is unavailable.");
         PogoAttachmentTest marker = store.getComponent(prop, type);
-        if (marker == null || marker.playerSide || !rider.equals(marker.other)) return false;
+        if (marker == null || marker.playerSide || !rider.equals(marker.other))
+            return appearanceFailed(rider, store, "The pogo ride link is invalid.");
         PlayerRef player = store.getComponent(rider, PlayerRef.getComponentType());
         PlayerSkinComponent playerSkin = store.getComponent(rider, PlayerSkinComponent.getComponentType());
         ModelComponent current = store.getComponent(rider, ModelComponent.getComponentType());
         ModelComponent propModel = store.getComponent(prop, ModelComponent.getComponentType());
-        if (player == null || playerSkin == null || playerSkin.getPlayerSkin() == null
-            || current == null || current.getModel() != state.mountedRideModel
-            || state.originalRideModel == null || propModel == null || propModel.getModel() == null
-            || !PogoSkinRegistry.isPogoModel(propModel.getModel().getModelAssetId())) return false;
+        if (player == null || playerSkin == null || playerSkin.getPlayerSkin() == null)
+            return appearanceFailed(rider, store, "Player cosmetics are unavailable.");
+        if (current == null || current.getModel() != state.mountedRideModel || state.originalRideModel == null)
+            return appearanceFailed(rider, store, "Player ride model no longer matches the active ride.");
+        if (propModel == null || propModel.getModel() == null
+            || !PogoSkinRegistry.isPogoModel(propModel.getModel().getModelAssetId()))
+            return appearanceFailed(rider, store, "Placed pogo model is unavailable or unrecognized.");
         if (skin.propModelId().equals(propModel.getModel().getModelAssetId())) return true;
 
         // Prepare both models before changing any components or the saved selection.
@@ -307,10 +321,10 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             nextRide = createRideModel(state.originalRideModel, playerSkin.getPlayerSkin(), player.getUuid(), skin);
             nextProp = createPropSkin(skin, propModel.getModel());
         } catch (IllegalArgumentException ex) {
-            System.out.println("[PogoJump] Could not equip skin: " + ex);
-            return false;
+            return appearanceFailed(rider, store, "Could not build appearance: " + ex.getMessage());
         }
-        if (nextProp == null) return false;
+        if (nextProp == null)
+            return appearanceFailed(rider, store, "Missing model asset: " + skin.propModelId());
         state.mountedRideModel = nextRide;
         store.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(nextRide));
         applyPropSkin(prop, nextProp, store);

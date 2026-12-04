@@ -53,36 +53,3 @@ tasks.named<Jar>("jar") {
     archiveBaseName.set(project.property("mod_name").toString())
     archiveVersion.set(project.property("version").toString())
 }
-
-// Generate only the persistent world model assets from the uploaded textures.
-// The 600 combinations stay out of Java and no generated JSON is checked in.
-val pogoColorTextures = layout.projectDirectory.dir("src/main/resources/Common/Items/PogoJump/Basic Colours")
-val pogoModelTemplate = layout.projectDirectory.file("src/main/resources/Server/Models/PogoJump/PogoStick.json")
-val generatedPogoColors = layout.buildDirectory.dir("generated/pogoColorAssets")
-
-val generatePogoColorAssets by tasks.registering {
-    inputs.dir(pogoColorTextures)
-    inputs.file(pogoModelTemplate)
-    outputs.dir(generatedPogoColors)
-    doLast {
-        val root = generatedPogoColors.get().asFile
-        root.deleteRecursively()
-        val modelDir = root.resolve("Server/Models/PogoJump").apply { mkdirs() }
-        val modelTemplate = pogoModelTemplate.asFile.readText()
-        val bodies = listOf("Black", "Blue", "Brown", "Charcoal", "Cream", "Green", "Grey", "Lime", "Orange", "Pink", "Purple", "Red", "Turquoise", "White", "Yellow")
-        val handles = listOf("Blue", "Green", "Grey", "Orange", "Pink", "Purple", "Red", "Yellow")
-        val lights = listOf("Amber", "Blue", "Green", "Purple", "Red")
-        for (body in bodies) for (handle in handles) for (light in lights) {
-            val key = "${body}_${handle}_${light}"
-            val file = "PogoStickTexture_${key}.png"
-            check(pogoColorTextures.file(file).asFile.isFile) { "Missing pogo color texture: ${file}" }
-            val texture = "Items/PogoJump/Basic Colours/${file}"
-            modelDir.resolve("PogoJump_Skin_custom_${key}.json").writeText(
-                modelTemplate.replace("Items/PogoJump/Textures/PogoStickTexture_CandyCane.png", texture))
-        }
-    }
-}
-
-tasks.processResources {
-    from(generatePogoColorAssets)
-}

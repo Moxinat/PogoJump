@@ -1,0 +1,19 @@
+{
+  "Model": "Items/PogoJump/PogoStick.blockymodel",
+  "Texture": "Items/PogoJump/Basic Colours/PogoStickTexture_Red_Orange_Amber.png",
+  "MinScale": 1,
+  "MaxScale": 1,
+  "EyeHeight": 0.7,
+  "HitBox": {
+    "Min": {
+      "X": -0.2,
+      "Y": 0,
+      "Z": -0.2
+    },
+    "Max": {
+      "X": 0.2,
+      "Y": 1,
+      "Z": 0.2
+    }
+  }
+}
