@@ -4,7 +4,7 @@
     "Description": "server.items.PogoStick.description"
   },
   "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
-  "Model": "Items/PogoJump/PogoStick.blockymodel",
+  "Model": "Items/PogoJump/PogoStick_WithButtons.blockymodel",
   "Texture": "Items/PogoJump/Textures/PogoStickTexture_GingerBread.png",
   "PlayerAnimationsId": "Item",
   "Quality": "Common",

@@ -20,8 +20,8 @@ public final class PogoSkinRegistry {
 
         /** Geometry variants share the same animation bones as the base pogo. */
         public String rideModelPath() {
-            return "snowman".equals(id)
-                ? "Items/PogoJump/PogoStick_Snowman_Attachment.blockymodel"
+            return ("snowman".equals(id) || "gingerbread".equals(id))
+                ? "Items/PogoJump/PogoStick_WithButtons_Attachment.blockymodel"
                 : "Items/PogoJump/PogoStick_Attachment.blockymodel";
         }
 

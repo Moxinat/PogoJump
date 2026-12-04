@@ -1,5 +1,5 @@
 {
-  "Model": "Items/PogoJump/PogoStick_Snowman.blockymodel",
+  "Model": "Items/PogoJump/PogoStick_WithButtons.blockymodel",
   "Texture": "Items/PogoJump/Textures/PogoStickTexture_Snowman.png",
   "MinScale": 1,
   "MaxScale": 1,
