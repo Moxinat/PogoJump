@@ -5,7 +5,7 @@
   },
   "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
   "Model": "Items/PogoJump/PogoStick.blockymodel",
-  "Texture": "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png",
+  "Texture": "Items/PogoJump/Basic Colours/PogoStickTexture_Red_Grey_Amber.png",
   "PlayerAnimationsId": "Item",
   "Quality": "Common",
   "MaxStack": 1,

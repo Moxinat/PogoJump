@@ -52,7 +52,7 @@ public final class PogoPlayerData implements Component<EntityStore> {
     }
 
     void setCustomColors(PogoColors colors) {
-        customColors = colors == null ? "" : colors.key();
+        customColors = colors == null || colors.equals(PogoColors.DEFAULT_PREVIEW) ? "" : colors.key();
     }
 
     boolean canCustomize() {

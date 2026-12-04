@@ -6,7 +6,8 @@ import java.util.Optional;
 /** Central registry for score-based cosmetic unlocks. */
 public final class PogoSkinRegistry {
     private static final String TEXTURE_DIRECTORY = "Items/PogoJump/Textures/";
-    public static final String DEFAULT_SKIN_ID = "candy_cane";
+    public static final String DEFAULT_SKIN_ID = "default";
+    public static final String CANDY_CANE_SKIN_ID = "candy_cane";
 
     public record Skin(String id, String displayName, String texture, int requiredScore) {
         /** UI-only item variants reuse the gameplay model with their own texture. */
@@ -15,7 +16,10 @@ public final class PogoSkinRegistry {
         }
 
         public String propModelId() {
-            return DEFAULT_SKIN_ID.equals(id) ? "PogoStick" : "PogoJump_Skin_" + id;
+            // Preserve the legacy Candy Cane model ID for already saved world entities.
+            if (CANDY_CANE_SKIN_ID.equals(id)) return "PogoStick";
+            if (DEFAULT_SKIN_ID.equals(id)) return "PogoJump_Skin_custom_" + PogoColors.DEFAULT_PREVIEW.key();
+            return "PogoJump_Skin_" + id;
         }
 
         /** Geometry variants share the same animation bones as the base pogo. */
@@ -32,7 +36,8 @@ public final class PogoSkinRegistry {
 
     // Edit the last argument to balance unlock requirements.
     private static final List<Skin> SKINS = List.of(
-        skin(DEFAULT_SKIN_ID, "Candy Cane", "PogoStickTexture_CandyCane.png", 0),
+        new Skin(DEFAULT_SKIN_ID, "Default", "Items/PogoJump/Basic Colours/PogoStickTexture_Red_Grey_Amber.png", 0),
+        skin(CANDY_CANE_SKIN_ID, "Candy Cane", "PogoStickTexture_CandyCane.png", 0),
         skin("gingerbread", "Gingerbread", "PogoStickTexture_GingerBread.png", 50),
         skin("red_green_amber", "Red Green Amber", "PogoStickTexture_Red_Green_Amber.png", 150),
         skin("snowman", "Snowman", "PogoStickTexture_Snowman.png", 300)

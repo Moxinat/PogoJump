@@ -7,7 +7,7 @@ record PogoColors(String body, String handle, String light) {
     static final List<String> BODY = List.of("Black", "Blue", "Brown", "Charcoal", "Cream", "Green", "Grey", "Lime", "Orange", "Pink", "Purple", "Red", "Turquoise", "White", "Yellow");
     static final List<String> HANDLE = List.of("Blue", "Green", "Grey", "Orange", "Pink", "Purple", "Red", "Yellow");
     static final List<String> LIGHT = List.of("Amber", "Blue", "Green", "Purple", "Red");
-    static final PogoColors DEFAULT_PREVIEW = new PogoColors("White", "Red", "Amber");
+    static final PogoColors DEFAULT_PREVIEW = new PogoColors("Red", "Grey", "Amber");
     private static final String PREFIX = "custom_";
 
     PogoColors {

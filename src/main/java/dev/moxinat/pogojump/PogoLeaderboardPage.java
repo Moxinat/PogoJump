@@ -179,7 +179,9 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         bindColors(cmd, events, "Handle", PogoColors.HANDLE, draftColors.handle());
         bindColors(cmd, events, "Light", PogoColors.LIGHT, draftColors.light());
         boolean active = data != null && data.canCustomize() && store.getComponent(ref, rideType) == ride;
-        boolean applied = data != null && draftColors.equals(data.getCustomColors());
+        PogoColors savedColors = data == null ? null : data.getCustomColors();
+        boolean applied = data != null && draftColors.equals(
+            savedColors == null ? PogoColors.DEFAULT_PREVIEW : savedColors);
         cmd.set("#ApplyColors.Text", applied ? "Equipped" : "Apply Colors");
         cmd.set("#ApplyColors.Disabled", !active || applied);
         cmd.set("#ResetColors.Disabled", !active || data.getCustomColors() == null);

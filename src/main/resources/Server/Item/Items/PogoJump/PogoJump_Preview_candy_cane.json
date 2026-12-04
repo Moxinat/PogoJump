@@ -1,0 +1,14 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.PogoStick.name",
+    "Description": "server.items.PogoStick.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
+  "Model": "Items/PogoJump/PogoStick.blockymodel",
+  "Texture": "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png",
+  "PlayerAnimationsId": "Item",
+  "Quality": "Common",
+  "MaxStack": 1,
+  "Categories": [],
+  "DropOnDeath": false
+}

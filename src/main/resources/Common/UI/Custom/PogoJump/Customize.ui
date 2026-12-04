@@ -32,7 +32,7 @@ $C.@PageOverlay {
       }
       Label #CustomizeHint {
         Anchor: (Height: 20);
-        Text: "Equip the standard skin (Candy Cane) to customize colors.";
+        Text: "Equip the Default skin to customize colors.";
         Visible: false;
         Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
@@ -53,7 +53,7 @@ $C.@PageOverlay {
           Group { Anchor: (Height: 18); }
           Label #ColorSelection {
             Anchor: (Height: 30);
-            Text: "White / Red / Amber";
+            Text: "Red / Grey / Amber";
             Style: (FontSize: 15, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
           }
           Group { Anchor: (Height: 16); }
