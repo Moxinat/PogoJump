@@ -34,14 +34,19 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             .add()
             .append(new KeyedCodec<>("Equip", Codec.STRING),
                 (data, skin) -> data.equip = skin, data -> data.equip)
+            .add()
+            .append(new KeyedCodec<>("Color", Codec.STRING),
+                (data, color) -> data.color = color, data -> data.color)
             .add().build();
+        private String color;
         private String equip;
         private String tab;
         private String action;
         private String preview;
     }
 
-    private boolean skinsTab;
+    private String tab = "leaderboard";
+    private PogoColors draftColors = PogoColors.DEFAULT_PREVIEW;
     private String previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
     private static final String UI = "PogoJump/";
     private final List<PogoScoresCommand.ScoreRow> rows;
@@ -74,10 +79,22 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
 
     @Override public void build(@Nonnull Ref<EntityStore> ref, @Nonnull UICommandBuilder cmd,
         @Nonnull UIEventBuilder events, @Nonnull Store<EntityStore> store) {
-        cmd.append(UI + (skinsTab ? "Skins.ui" : "Leaderboard.ui"));
+        var playerData = store.getComponent(ref, PogoPlayerData.getComponentType());
+        boolean allowed = playerData != null && playerData.canCustomize();
+        if ("customize".equals(tab) && !allowed) tab = "skins";
+        cmd.append(UI + switch (tab) {
+            case "skins" -> "Skins.ui";
+            case "customize" -> "Customize.ui";
+            default -> "Leaderboard.ui";
+        });
         events.addEventBinding(CustomUIEventBindingType.SelectedTabChanged, "#MenuTabs",
             EventData.of("Action", "SelectedTabChanged"), false);
-        if (skinsTab) {
+        cmd.set("#CustomizeHint.Visible", !allowed);
+        if ("customize".equals(tab)) {
+            buildColors(ref, cmd, events, store, playerData);
+            return;
+        }
+        if ("skins".equals(tab)) {
             buildSkins(ref, cmd, events, store);
             return;
         }
@@ -112,7 +129,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         var equipped = PogoPlayerData.equippedOrDefault(data);
         var preview = PogoSkinRegistry.get(previewSkinId).orElse(equipped);
         cmd.set("#SkinName.Text", preview.displayName());
-        cmd.set("#SkinPreview.ItemId", preview.previewItemId());
+        cmd.set("#SkinPreview.ItemId", (data == null ? preview : data.appearanceFor(preview)).previewItemId());
         cmd.set("#SkinStatus.Text", preview.id().equals(equipped.id()) ? "EQUIPPED"
             : preview.isUnlocked(best) ? "UNLOCKED - PREVIEW" : "LOCKED - PREVIEW");
         boolean selected = preview.id().equals(equipped.id());
@@ -127,7 +144,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         for (var skin : PogoSkinRegistry.getAll()) {
             cmd.append("#SkinList", UI + "SkinCard.ui");
             String at = "#SkinList[" + i++ + "] ";
-            cmd.set(at + "#CardPreview.ItemId", skin.previewItemId());
+            cmd.set(at + "#CardPreview.ItemId", (data == null ? skin : data.appearanceFor(skin)).previewItemId());
             cmd.set(at + "#CardName.Text", skin.displayName());
             cmd.set(at + "#CardStatus.Text", skin.id().equals(equipped.id()) ? "Equipped"
                 : skin.isUnlocked(best) ? "Unlocked" : skin.requiredScore() + " points required");
@@ -151,24 +168,78 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         }
     }
 
+    private void buildColors(Ref<EntityStore> ref, UICommandBuilder cmd, UIEventBuilder events,
+        Store<EntityStore> store, PogoPlayerData data) {
+        cmd.set("#ColorPreview.ItemId", draftColors.appearance().previewItemId());
+        cmd.set("#ColorSelection.Text", draftColors.body() + " / " + draftColors.handle() + " / " + draftColors.light());
+        bindColors(cmd, events, "Body", PogoColors.BODY, draftColors.body());
+        bindColors(cmd, events, "Handle", PogoColors.HANDLE, draftColors.handle());
+        bindColors(cmd, events, "Light", PogoColors.LIGHT, draftColors.light());
+        boolean active = data != null && data.canCustomize() && store.getComponent(ref, rideType) == ride;
+        boolean applied = data != null && draftColors.equals(data.getCustomColors());
+        cmd.set("#ApplyColors.Text", applied ? "Equipped" : "Apply Colors");
+        cmd.set("#ApplyColors.Disabled", !active || applied);
+        cmd.set("#ResetColors.Disabled", !active || data.getCustomColors() == null);
+        if (active && !applied)
+            events.addEventBinding(CustomUIEventBindingType.Activating, "#ApplyColors", EventData.of("Action", "ApplyColors"));
+        if (active && data.getCustomColors() != null)
+            events.addEventBinding(CustomUIEventBindingType.Activating, "#ResetColors", EventData.of("Action", "ResetColors"));
+    }
+
+    private static void bindColors(UICommandBuilder cmd, UIEventBuilder events,
+        String part, List<String> colors, String selected) {
+        for (int i = 0; i < colors.size(); i++) {
+            String color = colors.get(i);
+            String selector = "#Color" + part + i;
+            boolean current = color.equals(selected);
+            cmd.set(selector + ".Disabled", current);
+            cmd.set(selector + ".Text", current ? color + " *" : color);
+            if (!current) events.addEventBinding(CustomUIEventBindingType.Activating,
+                selector, EventData.of("Color", part + ":" + color));
+        }
+    }
+
     @Override public void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store,
         @Nonnull TabEvent data) {
         if (data.tab != null) {
             System.out.println("[PogoJump] Native tab selected: " + data.tab);
-            if (!"skins".equals(data.tab) && !"leaderboard".equals(data.tab)) return;
-            boolean nextSkins = "skins".equals(data.tab);
-            // Rebuilding a native navigation can emit its initial selection again.
-            if (nextSkins == skinsTab) return;
-            skinsTab = nextSkins;
-            if (skinsTab) previewSkinId = PogoPlayerData.equippedOrDefault(
-                store.getComponent(ref, PogoPlayerData.getComponentType())).id();
-        } else if (skinsTab && data.equip != null) {
+            if (!List.of("skins", "leaderboard", "customize").contains(data.tab)) return;
+            var saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            if ("customize".equals(data.tab) && (saved == null || !saved.canCustomize())) {
+                // Native tabs have no documented per-tab Disabled property.
+                // Restore the active tab and reject the request server-side.
+                UICommandBuilder reset = new UICommandBuilder();
+                reset.set("#MenuTabs.SelectedTab", tab);
+                sendUpdate(reset, new UIEventBuilder(), false);
+                return;
+            }
+            if (tab.equals(data.tab)) return;
+            tab = data.tab;
+            if ("skins".equals(tab)) previewSkinId = PogoPlayerData.equippedOrDefault(saved).id();
+            if ("customize".equals(tab)) {
+                PogoColors stored = saved.getCustomColors();
+                draftColors = stored == null ? PogoColors.DEFAULT_PREVIEW : stored;
+            }
+        } else if ("customize".equals(tab) && data.color != null) {
+            var saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            if (saved == null || !saved.canCustomize()) return;
+            String[] parts = data.color.split(":", -1);
+            if (parts.length != 2) return;
+            draftColors = draftColors.withColor(parts[0], parts[1]);
+        } else if ("customize".equals(tab) && ("ApplyColors".equals(data.action) || "ResetColors".equals(data.action))) {
+            boolean reset = "ResetColors".equals(data.action);
+            if (PogoAttachmentTest.equipColors(ref, store, rideType, ride, reset ? null : draftColors)) {
+                if (reset) draftColors = PogoColors.DEFAULT_PREVIEW;
+            } else {
+                playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Cannot apply these colors."));
+            }
+        } else if ("skins".equals(tab) && data.equip != null) {
             if (data.equip.equals(previewSkinId) && PogoAttachmentTest.equipSkin(ref, store, rideType, ride, data.equip)) {
                 previewSkinId = data.equip;
             } else {
                 playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Cannot equip this skin."));
             }
-        } else if (skinsTab && data.preview != null && PogoSkinRegistry.get(data.preview).isPresent()) {
+        } else if ("skins".equals(tab) && data.preview != null && PogoSkinRegistry.get(data.preview).isPresent()) {
             previewSkinId = data.preview;
         } else {
             if ("SelectedTabChanged".equals(data.action)) {

@@ -1,0 +1,423 @@
+$C = "../Common.ui";
+
+@TabBase = TabStyleState(Anchor: (Width: 275, Height: 36), Background: #203141, LabelStyle: (FontSize: 16, TextColor: #b7cad9, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center));
+@PogoTabs = TabNavigationStyle(
+  TabStyle: (Default: @TabBase, Hovered: (...@TabBase, Background: #314b62), Pressed: (...@TabBase, Background: #152638)),
+  SelectedTabStyle: (Default: (...@TabBase, Background: #41576a, LabelStyle: (FontSize: 16, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))),
+  SeparatorAnchor: (Width: 6, Height: 36)
+);
+
+$C.@PageOverlay {
+  LayoutMode: MiddleCenter;
+  $C.@DecoratedContainer {
+    Anchor: (Width: 940, Height: 680);
+    #Title {
+      Group {
+        $C.@Title { @Text = "POGOJUMP"; }
+      }
+    }
+    #Content {
+      LayoutMode: Top;
+      Padding: (Horizontal: 20, Vertical: 12);
+      TabNavigation #MenuTabs {
+        Anchor: (Height: 40);
+        SelectedTab: "customize";
+        AllowUnselection: false;
+        Style: @PogoTabs;
+        Tabs: [
+          (Id: "leaderboard", Text: "Leaderboard"),
+          (Id: "skins", Text: "Skins"),
+          (Id: "customize", Text: "Customize")
+        ];
+      }
+      Label #CustomizeHint {
+        Anchor: (Height: 20);
+        Text: "Equip the standard skin (Candy Cane) to customize colors.";
+        Visible: false;
+        Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center);
+      }
+      Group { Anchor: (Height: 10); }
+      Group {
+        FlexWeight: 1;
+        LayoutMode: Left;
+        Group {
+          Anchor: (Width: 320);
+          LayoutMode: Top;
+          Background: #152638;
+          Padding: (Full: 8);
+          Label {
+            Anchor: (Height: 24);
+            Text: "COLOR PREVIEW";
+            Style: (FontSize: 14, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          Group {
+            FlexWeight: 1;
+            LayoutMode: MiddleCenter;
+            ItemPreviewComponent #ColorPreview {
+              Anchor: (Width: 290, Height: 290);
+              ItemScale: 0.40;
+              ItemId: "PogoStick";
+            }
+          }
+          Label #ColorSelection {
+            Anchor: (Height: 30);
+            Text: "White / Red / Amber";
+            Style: (FontSize: 15, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          TextButton #ApplyColors {
+            Anchor: (Height: 38);
+            Text: "Apply Colors";
+            Style: $C.@DefaultTextButtonStyle;
+          }
+          Group { Anchor: (Height: 5); }
+          TextButton #ResetColors {
+            Anchor: (Height: 32);
+            Text: "Reset to Standard";
+            Style: $C.@DefaultTextButtonStyle;
+          }
+        }
+        Group { Anchor: (Width: 12); }
+        Group {
+          FlexWeight: 1;
+          LayoutMode: Top;
+          Padding: (Full: 8);
+          Label { Anchor: (Height: 26); Text: "BODY"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+          Group {
+            Anchor: (Height: 47);
+            LayoutMode: Left;
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #252525; }
+              TextButton #ColorBody0 {
+                Anchor: (Height: 35);
+                Text: "Black";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #377bd6; }
+              TextButton #ColorBody1 {
+                Anchor: (Height: 35);
+                Text: "Blue";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #865632; }
+              TextButton #ColorBody2 {
+                Anchor: (Height: 35);
+                Text: "Brown";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #45474e; }
+              TextButton #ColorBody3 {
+                Anchor: (Height: 35);
+                Text: "Charcoal";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e8d6ac; }
+              TextButton #ColorBody4 {
+                Anchor: (Height: 35);
+                Text: "Cream";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 47);
+            LayoutMode: Left;
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #438952; }
+              TextButton #ColorBody5 {
+                Anchor: (Height: 35);
+                Text: "Green";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #898e95; }
+              TextButton #ColorBody6 {
+                Anchor: (Height: 35);
+                Text: "Grey";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #a5c942; }
+              TextButton #ColorBody7 {
+                Anchor: (Height: 35);
+                Text: "Lime";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e78235; }
+              TextButton #ColorBody8 {
+                Anchor: (Height: 35);
+                Text: "Orange";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e783b4; }
+              TextButton #ColorBody9 {
+                Anchor: (Height: 35);
+                Text: "Pink";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 47);
+            LayoutMode: Left;
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #9258c4; }
+              TextButton #ColorBody10 {
+                Anchor: (Height: 35);
+                Text: "Purple";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #bd4043; }
+              TextButton #ColorBody11 {
+                Anchor: (Height: 35);
+                Text: "Red";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #36aaa9; }
+              TextButton #ColorBody12 {
+                Anchor: (Height: 35);
+                Text: "Turquoise";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e7e7e7; }
+              TextButton #ColorBody13 {
+                Anchor: (Height: 35);
+                Text: "White";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e5c34a; }
+              TextButton #ColorBody14 {
+                Anchor: (Height: 35);
+                Text: "Yellow";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+          }
+          Group { Anchor: (Height: 8); }
+          Label { Anchor: (Height: 26); Text: "HANDLES"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+          Group {
+            Anchor: (Height: 47);
+            LayoutMode: Left;
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #377bd6; }
+              TextButton #ColorHandle0 {
+                Anchor: (Height: 35);
+                Text: "Blue";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #438952; }
+              TextButton #ColorHandle1 {
+                Anchor: (Height: 35);
+                Text: "Green";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #898e95; }
+              TextButton #ColorHandle2 {
+                Anchor: (Height: 35);
+                Text: "Grey";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e78235; }
+              TextButton #ColorHandle3 {
+                Anchor: (Height: 35);
+                Text: "Orange";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 47);
+            LayoutMode: Left;
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e783b4; }
+              TextButton #ColorHandle4 {
+                Anchor: (Height: 35);
+                Text: "Pink";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #9258c4; }
+              TextButton #ColorHandle5 {
+                Anchor: (Height: 35);
+                Text: "Purple";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #bd4043; }
+              TextButton #ColorHandle6 {
+                Anchor: (Height: 35);
+                Text: "Red";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e5c34a; }
+              TextButton #ColorHandle7 {
+                Anchor: (Height: 35);
+                Text: "Yellow";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+          }
+          Group { Anchor: (Height: 8); }
+          Label { Anchor: (Height: 26); Text: "LIGHT"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+          Group {
+            Anchor: (Height: 47);
+            LayoutMode: Left;
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #e5a839; }
+              TextButton #ColorLight0 {
+                Anchor: (Height: 35);
+                Text: "Amber";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #377bd6; }
+              TextButton #ColorLight1 {
+                Anchor: (Height: 35);
+                Text: "Blue";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #438952; }
+              TextButton #ColorLight2 {
+                Anchor: (Height: 35);
+                Text: "Green";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #9258c4; }
+              TextButton #ColorLight3 {
+                Anchor: (Height: 35);
+                Text: "Purple";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+            Group { Anchor: (Width: 5); }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Group { Anchor: (Height: 6); Background: #bd4043; }
+              TextButton #ColorLight4 {
+                Anchor: (Height: 35);
+                Text: "Red";
+                Style: $C.@DefaultTextButtonStyle;
+              }
+            }
+          }
+          Group { FlexWeight: 1; }
+          Label { Anchor: (Height: 24); Text: "600 combinations - choose your colors, then apply."; Style: (FontSize: 13, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+        }
+      }
+      Group { Anchor: (Height: 6); }
+      Label { Anchor: (Height: 20); Text: "ESC to close"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+  }
+}

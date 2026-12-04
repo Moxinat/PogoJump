@@ -27,6 +27,10 @@ public final class PogoPlayerData implements Component<EntityStore> {
             (data, id) -> data.equippedSkinId = id,
             data -> data.equippedSkinId)
         .add()
+        .append(new KeyedCodec<>("CustomColors", Codec.STRING),
+            (data, key) -> data.customColors = PogoColors.parse(key) == null ? "" : key,
+            data -> data.customColors)
+        .add()
         .build();
 
     private static ComponentType<EntityStore, PogoPlayerData> componentType;
@@ -41,6 +45,33 @@ public final class PogoPlayerData implements Component<EntityStore> {
 
     private int highScore;
     private String equippedSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
+    private String customColors = "";
+
+    PogoColors getCustomColors() {
+        return PogoColors.parse(customColors);
+    }
+
+    void setCustomColors(PogoColors colors) {
+        customColors = colors == null ? "" : colors.key();
+    }
+
+    boolean canCustomize() {
+        return PogoSkinRegistry.DEFAULT_SKIN_ID.equals(getEquippedSkin().id());
+    }
+
+    PogoSkinRegistry.Skin appearanceFor(PogoSkinRegistry.Skin skin) {
+        PogoColors colors = getCustomColors();
+        return PogoSkinRegistry.DEFAULT_SKIN_ID.equals(skin.id()) && colors != null
+            ? colors.appearance() : skin;
+    }
+
+    PogoSkinRegistry.Skin getAppearance() {
+        return appearanceFor(getEquippedSkin());
+    }
+
+    static PogoSkinRegistry.Skin appearanceOrDefault(PogoPlayerData data) {
+        return data == null ? PogoSkinRegistry.getDefault() : data.getAppearance();
+    }
 
     public PogoSkinRegistry.Skin getEquippedSkin() {
         return PogoSkinRegistry.resolveSelection(equippedSkinId, highScore);
@@ -72,6 +103,7 @@ public final class PogoPlayerData implements Component<EntityStore> {
         PogoPlayerData copy = new PogoPlayerData();
         copy.highScore = highScore;
         copy.equippedSkinId = equippedSkinId;
+        copy.customColors = customColors;
         return copy;
     }
 

@@ -1,6 +1,6 @@
 $C = "../Common.ui";
 
-@TabBase = TabStyleState(Anchor: (Width: 420, Height: 36), Background: #203141, LabelStyle: (FontSize: 16, TextColor: #b7cad9, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center));
+@TabBase = TabStyleState(Anchor: (Width: 275, Height: 36), Background: #203141, LabelStyle: (FontSize: 16, TextColor: #b7cad9, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center));
 @PogoTabs = TabNavigationStyle(
   TabStyle: (Default: @TabBase, Hovered: (...@TabBase, Background: #314b62), Pressed: (...@TabBase, Background: #152638)),
   SelectedTabStyle: (Default: (...@TabBase, Background: #41576a, LabelStyle: (FontSize: 16, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center))),
@@ -26,8 +26,15 @@ $C.@PageOverlay {
         Style: @PogoTabs;
         Tabs: [
           (Id: "leaderboard", Text: "Leaderboard"),
-          (Id: "skins", Text: "Skins")
+          (Id: "skins", Text: "Skins"),
+          (Id: "customize", Text: "Customize")
         ];
+      }
+      Label #CustomizeHint {
+        Anchor: (Height: 20);
+        Text: "Equip the standard skin (Candy Cane) to customize colors.";
+        Visible: false;
+        Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
       Group { Anchor: (Height: 10); }
       Group {

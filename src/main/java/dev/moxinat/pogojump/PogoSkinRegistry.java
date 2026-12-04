@@ -46,7 +46,7 @@ public final class PogoSkinRegistry {
     }
 
     public static boolean isPogoModel(String modelId) {
-        return SKINS.stream().anyMatch(skin -> skin.propModelId().equals(modelId));
+        return PogoColors.isColorModel(modelId) || SKINS.stream().anyMatch(skin -> skin.propModelId().equals(modelId));
     }
 
     public static Skin getDefault() {

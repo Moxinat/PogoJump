@@ -262,11 +262,30 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
     static boolean equipSkin(Ref<EntityStore> rider, Store<EntityStore> store,
                              ComponentType<EntityStore, PogoAttachmentTest> type,
                              PogoAttachmentTest expectedRide, String skinId) {
-        PogoAttachmentTest state = store.getComponent(rider, type);
         PogoPlayerData data = store.getComponent(rider, PogoPlayerData.getComponentType());
         var skin = PogoSkinRegistry.get(skinId).orElse(null);
-        if (state == null || state != expectedRide || !state.playerSide || data == null
-            || skin == null || !skin.isUnlocked(data.getHighScore())) return false;
+        if (data == null || skin == null || !skin.isUnlocked(data.getHighScore())) return false;
+        if (!applyAppearance(rider, store, type, expectedRide, data.appearanceFor(skin))) return false;
+        return data.equipSkin(skinId);
+    }
+
+    static boolean equipColors(Ref<EntityStore> rider, Store<EntityStore> store,
+                               ComponentType<EntityStore, PogoAttachmentTest> type,
+                               PogoAttachmentTest expectedRide, PogoColors colors) {
+        PogoPlayerData data = store.getComponent(rider, PogoPlayerData.getComponentType());
+        if (data == null || !data.canCustomize()) return false;
+        var appearance = colors == null ? PogoSkinRegistry.getDefault() : colors.appearance();
+        if (!applyAppearance(rider, store, type, expectedRide, appearance)) return false;
+        data.setCustomColors(colors);
+        return true;
+    }
+
+    /** Reuse the existing model replacement path for skins and color combinations. */
+    private static boolean applyAppearance(Ref<EntityStore> rider, Store<EntityStore> store,
+                                            ComponentType<EntityStore, PogoAttachmentTest> type,
+                                            PogoAttachmentTest expectedRide, PogoSkinRegistry.Skin skin) {
+        PogoAttachmentTest state = store.getComponent(rider, type);
+        if (state == null || state != expectedRide || !state.playerSide) return false;
         Ref<EntityStore> prop = state.other;
         if (prop == null || !prop.isValid() || prop.getStore() != store) return false;
         PogoAttachmentTest marker = store.getComponent(prop, type);
@@ -279,7 +298,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
             || current == null || current.getModel() != state.mountedRideModel
             || state.originalRideModel == null || propModel == null || propModel.getModel() == null
             || !PogoSkinRegistry.isPogoModel(propModel.getModel().getModelAssetId())) return false;
-        if (skin.id().equals(data.getEquippedSkin().id())) return true;
+        if (skin.propModelId().equals(propModel.getModel().getModelAssetId())) return true;
 
         // Prepare both models before changing any components or the saved selection.
         Model nextRide;
@@ -295,7 +314,6 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
         state.mountedRideModel = nextRide;
         store.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(nextRide));
         applyPropSkin(prop, nextProp, store);
-        data.equipSkin(skin.id());
         // Owner needs the full model update; the tracker handles other viewers.
         sendClientHitbox(state, rider, store, player);
         if (state.rideAnimation != null) playRide(state, rider, state.rideAnimation, store);
@@ -851,7 +869,7 @@ public final class PogoAttachmentTest implements Component<EntityStore> {
                 return;
             }
             state.originalRideModel = playerModel.getModel();
-            var cosmetic = PogoPlayerData.equippedOrDefault(commands.getComponent(rider, PogoPlayerData.getComponentType()));
+            var cosmetic = PogoPlayerData.appearanceOrDefault(commands.getComponent(rider, PogoPlayerData.getComponentType()));
             Model selectedProp;
             try {
                 selectedProp = createPropSkin(cosmetic, model.getModel());
