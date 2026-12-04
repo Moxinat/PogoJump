@@ -129,8 +129,12 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         var equipped = PogoPlayerData.equippedOrDefault(data);
         var preview = PogoSkinRegistry.get(previewSkinId).orElse(equipped);
         cmd.set("#SkinName.Text", preview.displayName());
-        cmd.set("#SkinPreview.ItemId", (data == null ? preview : data.appearanceFor(preview)).previewItemId());
-        cmd.set("#SkinStatus.Text", preview.id().equals(equipped.id()) ? "EQUIPPED"
+        cmd.set("#SkinPreview.ItemId", preview.previewItemId());
+        boolean customBase = data != null && data.getCustomColors() != null
+            && PogoSkinRegistry.DEFAULT_SKIN_ID.equals(preview.id());
+        cmd.set("#SkinStatus.Text", customBase
+            ? (preview.id().equals(equipped.id()) ? "EQUIPPED - CUSTOM COLORS" : "CUSTOM COLORS SAVED")
+            : preview.id().equals(equipped.id()) ? "EQUIPPED"
             : preview.isUnlocked(best) ? "UNLOCKED - PREVIEW" : "LOCKED - PREVIEW");
         boolean selected = preview.id().equals(equipped.id());
         boolean unlocked = preview.isUnlocked(best);
@@ -144,7 +148,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         for (var skin : PogoSkinRegistry.getAll()) {
             cmd.append("#SkinList", UI + "SkinCard.ui");
             String at = "#SkinList[" + i++ + "] ";
-            cmd.set(at + "#CardPreview.ItemId", (data == null ? skin : data.appearanceFor(skin)).previewItemId());
+            cmd.set(at + "#CardPreview.ItemId", skin.previewItemId());
             cmd.set(at + "#CardName.Text", skin.displayName());
             cmd.set(at + "#CardStatus.Text", skin.id().equals(equipped.id()) ? "Equipped"
                 : skin.isUnlocked(best) ? "Unlocked" : skin.requiredScore() + " points required");
@@ -170,7 +174,6 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
 
     private void buildColors(Ref<EntityStore> ref, UICommandBuilder cmd, UIEventBuilder events,
         Store<EntityStore> store, PogoPlayerData data) {
-        cmd.set("#ColorPreview.ItemId", draftColors.appearance().previewItemId());
         cmd.set("#ColorSelection.Text", draftColors.body() + " / " + draftColors.handle() + " / " + draftColors.light());
         bindColors(cmd, events, "Body", PogoColors.BODY, draftColors.body());
         bindColors(cmd, events, "Handle", PogoColors.HANDLE, draftColors.handle());

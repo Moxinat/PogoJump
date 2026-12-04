@@ -47,23 +47,22 @@ $C.@PageOverlay {
           Padding: (Full: 8);
           Label {
             Anchor: (Height: 24);
-            Text: "COLOR PREVIEW";
+            Text: "SELECTED COLORS";
             Style: (FontSize: 14, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
           }
-          Group {
-            FlexWeight: 1;
-            LayoutMode: MiddleCenter;
-            ItemPreviewComponent #ColorPreview {
-              Anchor: (Width: 290, Height: 290);
-              ItemScale: 0.40;
-              ItemId: "PogoStick";
-            }
-          }
+          Group { Anchor: (Height: 18); }
           Label #ColorSelection {
             Anchor: (Height: 30);
             Text: "White / Red / Amber";
             Style: (FontSize: 15, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
           }
+          Group { Anchor: (Height: 16); }
+          Label {
+            Anchor: (Height: 24);
+            Text: "Apply to your current pogo.";
+            Style: (FontSize: 14, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center);
+          }
+          Group { FlexWeight: 1; }
           TextButton #ApplyColors {
             Anchor: (Height: 38);
             Text: "Apply Colors";

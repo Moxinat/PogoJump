@@ -54,25 +54,21 @@ tasks.named<Jar>("jar") {
     archiveVersion.set(project.property("version").toString())
 }
 
-// Generate the model and UI-only preview assets from the actual uploaded textures.
+// Generate only the persistent world model assets from the uploaded textures.
 // The 600 combinations stay out of Java and no generated JSON is checked in.
 val pogoColorTextures = layout.projectDirectory.dir("src/main/resources/Common/Items/PogoJump/Basic Colours")
 val pogoModelTemplate = layout.projectDirectory.file("src/main/resources/Server/Models/PogoJump/PogoStick.json")
-val pogoPreviewTemplate = layout.projectDirectory.file("src/main/resources/Server/Item/Items/PogoJump/PogoJump_Preview_gingerbread.json")
 val generatedPogoColors = layout.buildDirectory.dir("generated/pogoColorAssets")
 
 val generatePogoColorAssets by tasks.registering {
     inputs.dir(pogoColorTextures)
     inputs.file(pogoModelTemplate)
-    inputs.file(pogoPreviewTemplate)
     outputs.dir(generatedPogoColors)
     doLast {
         val root = generatedPogoColors.get().asFile
         root.deleteRecursively()
         val modelDir = root.resolve("Server/Models/PogoJump").apply { mkdirs() }
-        val previewDir = root.resolve("Server/Item/Items/PogoJump").apply { mkdirs() }
         val modelTemplate = pogoModelTemplate.asFile.readText()
-        val previewTemplate = pogoPreviewTemplate.asFile.readText()
         val bodies = listOf("Black", "Blue", "Brown", "Charcoal", "Cream", "Green", "Grey", "Lime", "Orange", "Pink", "Purple", "Red", "Turquoise", "White", "Yellow")
         val handles = listOf("Blue", "Green", "Grey", "Orange", "Pink", "Purple", "Red", "Yellow")
         val lights = listOf("Amber", "Blue", "Green", "Purple", "Red")
@@ -83,8 +79,6 @@ val generatePogoColorAssets by tasks.registering {
             val texture = "Items/PogoJump/Basic Colours/${file}"
             modelDir.resolve("PogoJump_Skin_custom_${key}.json").writeText(
                 modelTemplate.replace("Items/PogoJump/Textures/PogoStickTexture_CandyCane.png", texture))
-            previewDir.resolve("PogoJump_Preview_custom_${key}.json").writeText(
-                previewTemplate.replace("Items/PogoJump/Textures/PogoStickTexture_GingerBread.png", texture))
         }
     }
 }
