@@ -86,6 +86,7 @@ final class PogoPlatforms {
 
     private static synchronized void save() {
         snapshot = AREAS.values().toArray(new Area[0]);
+        PogoArgs.refresh(NAMES);   // 0.4.28: the list changed: games fetch it again
         if (file == null) return;
         StringBuilder out = new StringBuilder("# PogoJump platform areas: area <name> <world> x0 y0 z0 x1 y1 z1\n");
         for (Area a : AREAS.values())
@@ -101,12 +102,14 @@ final class PogoPlatforms {
 
     // ---------------------------------------------------------------- commands
 
-    /** 0.4.20: the platform area names in the sender's world, for autofill. */
-    private static final com.hypixel.hytale.server.core.command.system.suggestion.SuggestionProvider NAMES = (sender, text, typed, result) -> {
-        String world = PogoIceArena.worldOf(sender);
-        String t = text.trim().toLowerCase(Locale.ROOT);
-        for (Area a : snapshot) if ((world == null || world.equals(a.world)) && a.name.startsWith(t)) result.suggest(a.name);
-    };
+    /** 0.4.28: the platform area names in the sender's world, shown in the game's Suggestions box. */
+    private static final com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType<String> NAMES =
+        PogoArgs.list(sender -> {
+            String world = sender == null ? null : PogoIceArena.worldOf(sender);
+            List<String> out = new ArrayList<>();
+            for (Area a : snapshot) if (world == null || world.equals(a.world)) out.add(a.name);
+            return out;
+        });
 
     private static void say(PlayerRef player, String text) { player.sendMessage(Message.raw("[Platforms] " + text)); }
 
@@ -127,7 +130,7 @@ final class PogoPlatforms {
     }
 
     private static final class CreateCommand extends Sub {
-        private final RequiredArg<String> name = withRequiredArg("name of platform", "Platform area name", ArgTypes.STRING).suggest(NAMES);
+        private final RequiredArg<String> name = withRequiredArg("name of platform", "Platform area name", NAMES);
         CreateCommand() {
             super("create", "Make a platform area from your pos1/pos2 box or the game's selection tool (or add a radius around you)");
             addUsageVariant(new RadiusVariant());
@@ -139,7 +142,7 @@ final class PogoPlatforms {
     }
 
     private static final class RadiusVariant extends AbstractPlayerCommand {
-        private final RequiredArg<String> name = withRequiredArg("name of platform", "Platform area name", ArgTypes.STRING).suggest(NAMES);
+        private final RequiredArg<String> name = withRequiredArg("name of platform", "Platform area name", NAMES);
         private final RequiredArg<Integer> radius = withRequiredArg("radius", "Blocks around you (sideways and up/down)", ArgTypes.INTEGER);
         RadiusVariant() { super("Make a platform area this many blocks around you"); requireNoPermission(); }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
@@ -187,7 +190,7 @@ final class PogoPlatforms {
     }
 
     private static final class DeleteCommand extends Sub {
-        private final RequiredArg<String> name = withRequiredArg("name of platform", "Platform area name", ArgTypes.STRING).suggest(NAMES);
+        private final RequiredArg<String> name = withRequiredArg("name of platform", "Platform area name", NAMES);
         DeleteCommand() { super("delete", "Delete a platform area"); }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {

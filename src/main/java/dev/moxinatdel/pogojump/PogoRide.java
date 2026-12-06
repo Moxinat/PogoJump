@@ -814,7 +814,49 @@ public final class PogoRide implements Component<EntityStore> {
         root.addSubCommand(new ResetPlayerCommand());
         root.addSubCommand(new DummiesCommand());
         root.addSubCommand(new DebugLogCommand());   // 0.4.23
+        root.addSubCommand(new BoostTimingCommand());   // 0.4.29
         return root;
+    }
+
+    /** 0.4.29: /pogo boosttiming [percent]: how forgiving the perfect bounce (boost) timing is, server-wide.
+     *  100 = normal, up to 400 (4x the window, for laggy servers), 0 = no boosts at all. Admins only. */
+    static final class BoostTimingCommand extends com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand {
+        static final com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType<String> PERCENT =
+            PogoArgs.choices("0", "50", "75", "100", "125", "150", "200", "300", "400");
+        BoostTimingCommand() {
+            super("boosttiming", "Show the boost (perfect bounce) timing window, server-wide (100% = normal)");
+            requireNoPermission();
+            addUsageVariant(new SetVariant());
+        }
+        @Override protected void execute(@javax.annotation.Nonnull com.hypixel.hytale.server.core.command.system.CommandContext context,
+            @javax.annotation.Nonnull com.hypixel.hytale.component.Store<EntityStore> store,
+            @javax.annotation.Nonnull Ref<EntityStore> ref, @javax.annotation.Nonnull PlayerRef player,
+            @javax.annotation.Nonnull com.hypixel.hytale.server.core.universe.world.World world) {
+            if (!PogoAdmin.check(player)) return;
+            message(player, "Boost timing is " + PogoSettings.boostTiming + "% of normal. Change it with /pogo boosttiming <0-400>"
+                + " (higher = easier, for laggy servers; 0 = no boosts).");
+        }
+
+        static final class SetVariant extends com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand {
+            private final com.hypixel.hytale.server.core.command.system.arguments.system.RequiredArg<String> percent =
+                withRequiredArg("percent", "0 to 400 (100 = normal, higher = easier)", PERCENT);
+            SetVariant() { super("Set the boost (perfect bounce) timing window, 0-400% of normal"); requireNoPermission(); }
+            @Override protected void execute(@javax.annotation.Nonnull com.hypixel.hytale.server.core.command.system.CommandContext context,
+                @javax.annotation.Nonnull com.hypixel.hytale.component.Store<EntityStore> store,
+                @javax.annotation.Nonnull Ref<EntityStore> ref, @javax.annotation.Nonnull PlayerRef player,
+                @javax.annotation.Nonnull com.hypixel.hytale.server.core.universe.world.World world) {
+                if (!PogoAdmin.check(player)) return;
+                String text = percent.get(context).trim().replace("%", "");
+                int p;
+                try { p = Integer.parseInt(text); }
+                catch (NumberFormatException ex) { message(player, "Give a whole number from 0 to 400, e.g. /pogo boosttiming 200."); return; }
+                if (p < 0 || p > PogoSettings.BOOST_TIMING_MAX) { message(player, "Boost timing must be 0 to 400 (%)."); return; }
+                PogoSettings.setBoostTiming(p);
+                message(player, "Boost timing set to " + p + "% of normal" + (p == 0 ? " (no boosts)." : p > 100 ? " (easier)." : p < 100 ? " (harder)." : ".")
+                    + " It's saved and applies to everyone straight away.");
+                PogoLog.log("[PogoJump] " + player.getUsername() + " set boost timing to " + p + "% (settings saved)");
+            }
+        }
     }
 
     /** 0.4.23: /pogo debuglog turns the detailed log lines on or off (admins; off after a restart). */
@@ -2677,6 +2719,8 @@ public final class PogoRide implements Component<EntityStore> {
                     } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.SANTA
                         || PogoSounds.theme(state.riderId) == PogoSounds.Theme.ELF) {   // 0.4.25 Santa, 0.4.27 Elf
                         PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition());
+                    } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.PRESENT) {   // 0.4.30
+                        PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.HOLIDAY);
                     }
                     puff(state, store.getExternalData().getWorld(), body.getPosition(), commands);   // 0.3.42
                     playRide(self, "PogoLaunch", commands);

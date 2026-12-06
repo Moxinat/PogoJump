@@ -484,6 +484,7 @@ final class PogoIceArena {
     private static String fmt(double[] d) { return String.format(Locale.ROOT, "%.2f %.2f %.2f %.3f", d[0], d[1], d[2], d[3]); }
 
     private static synchronized void save() {
+        PogoArgs.refresh(ARENA, ARENA_OR_DEFAULT);   // 0.4.28: arena list changed: games fetch it again
         if (file == null) return;
         StringBuilder out = new StringBuilder();
         out.append("default ").append(defaults.repair()).append(' ').append(defaults.respawn()).append(' ').append(defaults.respawnStage()).append('\n');
@@ -1060,32 +1061,27 @@ final class PogoIceArena {
         /** withDefault: also suggest "default" (ice outside arenas). */
         Named(String name, String desc, boolean withDefault) {
             super(name, desc);
-            arena = withRequiredArg("name of arena", "Arena name", ArgTypes.STRING).suggest(arenaNames(withDefault));
+            arena = withRequiredArg("name of arena", "Arena name", withDefault ? ARENA_OR_DEFAULT : ARENA);
         }
     }
 
     // ---------------------------------------------------------------- 0.4.20 autofill suggestions
 
-    /** The arena names in the sender's world (the game shows them as you type). */
-    static com.hypixel.hytale.server.core.command.system.suggestion.SuggestionProvider arenaNames(boolean withDefault) {
-        return (sender, text, typed, result) -> {
-            String world = worldOf(sender);
-            String t = text.trim().toLowerCase(Locale.ROOT);
-            List<Arena> all;
-            synchronized (PogoIceArena.class) { all = new ArrayList<>(ARENAS.values()); }
-            for (Arena a : all)
-                if ((world == null || world.equals(a.world)) && a.name.startsWith(t)) result.suggest(a.name);
-            if (withDefault && DEFAULT_NAME.startsWith(t)) result.suggest(DEFAULT_NAME);
-        };
+    /** 0.4.28: the arena names in the sender's world, shown in the game's Suggestions box. */
+    private static java.util.Collection<String> arenaNames(com.hypixel.hytale.server.core.command.system.CommandSender sender, boolean withDefault) {
+        String world = sender == null ? null : worldOf(sender);
+        List<String> out = new ArrayList<>();
+        synchronized (PogoIceArena.class) {
+            for (Arena a : ARENAS.values()) if (world == null || world.equals(a.world)) out.add(a.name);
+        }
+        if (withDefault) out.add(DEFAULT_NAME);
+        return out;
     }
 
-    /** A fixed list of choices, narrowed to what's been typed so far. */
-    static com.hypixel.hytale.server.core.command.system.suggestion.SuggestionProvider choices(String... values) {
-        return (sender, text, typed, result) -> {
-            String t = text.trim().toLowerCase(Locale.ROOT);
-            for (String v : values) if (v.toLowerCase(Locale.ROOT).startsWith(t)) result.suggest(v);
-        };
-    }
+    static final com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType<String> ARENA =
+        PogoArgs.list(s -> arenaNames(s, false));
+    static final com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType<String> ARENA_OR_DEFAULT =
+        PogoArgs.list(s -> arenaNames(s, true));
 
     static String worldOf(com.hypixel.hytale.server.core.command.system.CommandSender sender) {
         try {
@@ -1098,14 +1094,19 @@ final class PogoIceArena {
     }
 
     static final String[] COLOUR_CHOICES = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "aqua", "white", "grey" };
-    /** Suggestions for the extra words of the usage variants, by argument name. */
-    private static final Map<String, com.hypixel.hytale.server.core.command.system.suggestion.SuggestionProvider> EXTRA_CHOICES = Map.of(
-        "spectator spot", choices("1", "2", "3", "4", "clear"),
-        "stage", choices("full", "green", "yellow", "red"),
-        "seconds", choices("60", "120", "180", "300"),
-        "team number", choices("1", "2", "3", "4"),
-        "team name", choices("Red", "Blue", "Green", "Yellow"),
-        "team colour", choices(COLOUR_CHOICES));
+    /** The argument type (with its suggestion list) for each extra word of the usage variants, by name. */
+    static final com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType<String>
+        SPOT_TYPE = PogoArgs.choices("1", "2", "3", "4", "clear"),
+        STAGE_TYPE = PogoArgs.choices("full", "green", "yellow", "red"),
+        SECONDS_TYPE = PogoArgs.choices("60", "120", "180", "300"),
+        TEAM_NUMBER_TYPE = PogoArgs.choices("1", "2", "3", "4"),
+        TEAM_NAME_TYPE = PogoArgs.choices("Red", "Blue", "Green", "Yellow"),
+        COLOUR_TYPE = PogoArgs.choices(COLOUR_CHOICES),
+        MODE_TYPE = PogoArgs.choices("normal", "team"),
+        TEAM_COUNT_TYPE = PogoArgs.choices("2", "3", "4");
+    private static final Map<String, com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType<String>> EXTRA_CHOICES = Map.of(
+        "spectator spot", SPOT_TYPE, "stage", STAGE_TYPE, "seconds", SECONDS_TYPE,
+        "team number", TEAM_NUMBER_TYPE, "team name", TEAM_NAME_TYPE, "team colour", COLOUR_TYPE);
 
     /** 0.4.20: Hytale's optional args need --name=value, so commands with an extra word at the end
      *  (start <name> 120, spectator <name> 2, create <name> 30) get a usage variant with it required. */
@@ -1122,11 +1123,10 @@ final class PogoIceArena {
             super(desc);
             requireNoPermission();
             this.runner = runner;
-            args.add(withRequiredArg("name of arena", "Arena name", ArgTypes.STRING).suggest(arenaNames(withDefault)));
+            args.add(withRequiredArg("name of arena", "Arena name", withDefault ? ARENA_OR_DEFAULT : ARENA));
             for (int i = 0; i + 1 < names.length; i += 2) {
-                RequiredArg<String> arg = withRequiredArg(names[i], names[i + 1], ArgTypes.STRING);
-                var choices = EXTRA_CHOICES.get(names[i]);
-                args.add(choices != null ? arg.suggest(choices) : arg);
+                var type = EXTRA_CHOICES.get(names[i]);
+                args.add(withRequiredArg(names[i], names[i + 1], type != null ? type : ArgTypes.STRING));
             }
         }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
@@ -1371,7 +1371,7 @@ final class PogoIceArena {
     }
 
     private static final class GameModeCommand extends Named {
-        private final RequiredArg<String> mode = withRequiredArg("game mode", "normal or team", ArgTypes.STRING).suggest(choices("normal", "team"));
+        private final RequiredArg<String> mode = withRequiredArg("game mode", "normal or team", MODE_TYPE);
         GameModeCommand() { super("setgamemode", "Normal (everyone standing on the ice plays) or team mode (players pick a team pad)"); }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
@@ -1392,14 +1392,15 @@ final class PogoIceArena {
     }
 
     private static final class TeamCountCommand extends Named {
-        private final RequiredArg<Integer> count = withRequiredArg("number of teams", "2 to 4", ArgTypes.INTEGER).suggest(choices("2", "3", "4"));
+        private final RequiredArg<String> count = withRequiredArg("number of teams", "2 to 4", TEAM_COUNT_TYPE);
         TeamCountCommand() { super("setnumberofteams", "How many teams an arena's team mode has (2 to 4)"); }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
             if (!PogoAdmin.check(player)) return;
             Arena a = need(player, arena.get(context));
             if (a == null) return;
-            int n = count.get(context);
+            Integer n = number(player, count.get(context), "Teams");
+            if (n == null) return;
             if (n < 2 || n > 4) { say(player, "Teams must be 2, 3 or 4."); return; }
             if (a.running) { say(player, "Mid-game. /pogoice stop " + a.name + " first."); return; }
             a.teamCount = n;
@@ -1413,8 +1414,8 @@ final class PogoIceArena {
     }
 
     private static final class TeamSpawnCommand extends Named {
-        private final RequiredArg<Integer> team = withRequiredArg("team number", "Team number 1 to 4", ArgTypes.INTEGER).suggest(choices("1", "2", "3", "4"));
-        private final RequiredArg<String> teamName = withRequiredArg("team name", "Team name, e.g. Red", ArgTypes.STRING).suggest(choices("Red", "Blue", "Green", "Yellow"));
+        private final RequiredArg<String> team = withRequiredArg("team number", "Team number 1 to 4", TEAM_NUMBER_TYPE);
+        private final RequiredArg<String> teamName = withRequiredArg("team name", "Team name, e.g. Red", TEAM_NAME_TYPE);
         private final RequiredArg<Double> radius = withRequiredArg("radius", "Half the pad's width from where you stand, e.g. 2.5 for a 5 x 5 pad", ArgTypes.DOUBLE);
         TeamSpawnCommand() {
             super("setteamspawn", "Set a team's pad where you stand: players on it at start play for that team, and come back here when out");
@@ -1430,7 +1431,8 @@ final class PogoIceArena {
         }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
-            run(store, ref, player, world, arena.get(context), team.get(context), teamName.get(context), radius.get(context), null);
+            Integer k = number(player, team.get(context), "Team");
+            if (k != null) run(store, ref, player, world, arena.get(context), k, teamName.get(context), radius.get(context), null);
         }
         private static void run(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world,
             String arenaName, int k, String rawTeamName, double r, String colourText) {

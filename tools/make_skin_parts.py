@@ -1,4 +1,4 @@
-"""Skin models with extra parts (0.4.24 Reindeer antlers, 0.4.25 Santa buttons, 0.4.27 Elf buttons).
+"""Skin models with extra parts (0.4.24 Reindeer antlers, 0.4.25 Santa buttons, 0.4.27 Elf buttons, 0.4.30 Present bow).
 
 DEL builds each skin's extra parts in the pogo's own model space and exports them on their own
 (tools/PogoStick<Parts>.blockymodel). This script adds them to the plain pogo models as children of
@@ -6,6 +6,7 @@ the bone they belong to, so they move with that bone in every animation (like th
   - Reindeer: the antlers on PogoHandles.
   - Santa: the coat buttons on PogoBody.
   - Elf: the tunic buttons on PogoBody.
+  - Present: the bow on top, on PogoBody.
 Writes PogoStick_<Skin>.blockymodel (placed and held) and PogoStick_<Skin>_Attachment.blockymodel (ridden).
 Run from the project root: python3 tools/make_skin_parts.py
 """
@@ -16,6 +17,7 @@ SKINS = {  # skin -> (parts file, bone they hang on, node name prefix)
     "Reindeer": ("tools/PogoStickHorns.blockymodel", "PogoHandles", "Reindeer"),
     "Santa": ("tools/PogoStickSanta.blockymodel", "PogoBody", "Santa"),
     "Elf": ("tools/PogoStickElfButtons.blockymodel", "PogoBody", "Elf"),
+    "Present": ("tools/PogoStickBow.blockymodel", "PogoBody", "Present"),
 }
 
 def add(a, b): return {k: a[k] + b[k] for k in "xyz"}

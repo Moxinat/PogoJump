@@ -27,9 +27,9 @@ Bounce higher with well-timed jumps, lean and flip in the air, stomp mobs and fr
 - **Leaderboards:** hold Q for the pogo menu. The boards are Best Run, Jump Height, Pogo Kills, Distance, Boost Streak, Friendly Launches and Coins Earned.
   - Breaking a record announces it with a title card.
   - Record holders get a crown in that record's colour, which can be switched off.
-- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Elf 200, Snowman 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, and Santa and the Elf drop Christmas presents that pop after 5 s.
+- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Elf 200, Snowman 300, Present (with a bow) 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, and the Present drops candy canes, winter rolls and stockings. They all pop after 5 s.
 - **Colours:** 600 custom combinations (15 body × 8 handle × 5 light colours) on the Customize tab, with previews.
-- **Trails:** Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle and Elf Magic, bought with coins.
+- **Trails:** Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle, Elf Magic and Gift Wrap, bought with coins.
 - **Your skin shows** on the pogo you hold as well as the one you ride.
 
 ### Ice and arena games
@@ -79,14 +79,15 @@ Without Gradle: put the game's `HytaleServer.jar` in `libs/` and run `build.sh` 
   - `merge_anims.py`: combines DEL's player and pogo clips into the ride animations (`Pogo_Ride_*`).
   - `make_held_skin_items.py`: the held pogo item for each skin and colour combination.
   - `make_customize_ui.py`, `make_leaderboard_ui.py`: the Customize and Leaderboard menu layouts.
-  - `make_skin_parts.py`: skins with extra parts. It adds DEL's Reindeer antlers (`tools/PogoStickHorns.blockymodel`) Santa buttons (`tools/PogoStickSanta.blockymodel`) and Elf buttons (`tools/PogoStickElfButtons.blockymodel`) to the pogo models.
+  - `make_skin_parts.py`: skins with extra parts. It adds DEL's Reindeer antlers (`tools/PogoStickHorns.blockymodel`) Santa buttons (`tools/PogoStickSanta.blockymodel`) Elf buttons (`tools/PogoStickElfButtons.blockymodel`) and the Present's bow (`tools/PogoStickBow.blockymodel`) to the pogo models.
+  - `make_holiday_props.py`: standing copies of the game's Winter Holiday decorations (they hang on walls in the game) for the Present pogo to drop.
   - `make_crown_model.py`: the record crown, built from the game's King's Crown model (see the script for where to copy it from).
 
 Run the scripts from the project root, for example `python3 tools/make_lean_grid.py`.
 
 ## Commands
 
-Type `/` and the game suggests the commands, arena and platform names, and the choices for each option as you type.
+Type `/` and the game suggests the commands. For each option its Suggestions box (TAB) lists the choices: arena and platform names in your world, game modes, team numbers, names and colours, spectator spots, ice stages and game lengths.
 
 **Admin** means the `pogojump.admin` permission, or the owner of a singleplayer world. Admin commands tell anyone else they can't use them.
 
@@ -165,7 +166,7 @@ Use `default` as the arena name for ice outside any arena.
 - **Starting:** everyone on a pad joins that team. Empty teams sit out, and teams aren't auto-balanced.
   - Each team is teleported into the part of the arena nearest its pad, onto any ice it can stand on at any height, spread out and facing the middle.
 - **During the game:** no knockout or stomp points for hitting a teammate.
-  - The HUD shows each team's points and players left, the top player, and your team.
+  - The HUD shows each team's points and players left in the team's colour, the top player, and your team.
 - **Winning:** the game ends when one team is left or time runs out. Teams with players left beat wiped-out teams, then the most points wins. Team points are the members' points added up.
 
 ### Platform areas (admin)
@@ -188,8 +189,9 @@ For platform climbs like a tower of ledges. Inside an area the pogo stays uprigh
 | `/pogo reset <leaderboard>` | Wipe one board: `score`, `height`, `kills`, `distance`, `streak` or `launches`. |
 | `/pogo dummies` | Add or remove 5 test players on every leaderboard. Also allowed for anyone alone on the server. |
 | `/pogo debuglog` | Turn the detailed log lines on or off, for testing and bug reports. Off again after a restart. |
+| `/pogo boosttiming <percent>` | How forgiving the boost (perfect bounce) timing is, for everyone: 100 = normal, up to 400 for laggy servers, 0 = no boosts. Saved. Without a number it shows the current setting. |
 | `/pogounlockall` | Unlock every skin and trail for yourself (again to undo). |
-| `/pogocandycane`, `/pogogingerbread`, `/pogosnowman`, `/pogoreindeer`, `/pogosanta`, `/pogoelf` | Equip that skin (again to go back to the default). |
+| `/pogocandycane`, `/pogogingerbread`, `/pogosnowman`, `/pogoreindeer`, `/pogosanta`, `/pogoelf`, `/pogopresent` | Equip that skin (again to go back to the default). |
 
 ### Wall jumping
 

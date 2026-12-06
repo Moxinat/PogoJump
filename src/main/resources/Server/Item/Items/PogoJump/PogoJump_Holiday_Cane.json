@@ -1,0 +1,27 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.WinterHoliday_Cane.name"
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Semitransparent",
+    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Ornament_Cane.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Ornament_Cane_Texture.png",
+        "Weight": 1
+      }
+    ],
+    "Flags": {},
+    "BlockParticleSetId": "Dust",
+    "ParticleColor": "#ffe7e7",
+    "CustomModelScale": 0.5,
+    "TextureComputedColor": "#E57B81"
+  },
+  "MaxStack": 64,
+  "Variant": true,
+  "Categories": [],
+  "Icon": "Icons/ItemsGenerated/WinterHoliday_Cane.png"
+}

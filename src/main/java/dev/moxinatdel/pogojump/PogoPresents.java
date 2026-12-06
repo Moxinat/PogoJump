@@ -23,6 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * 0.4.30: also the Present pogo's holiday decorations (Drops.HOLIDAY, 3 blocks apart).
  * 0.4.25 Santa pogo (and 0.4.27 Elf): a bounce off the ground drops one Christmas present (the game's small Christmas
  * chests, as our own PogoJump_Present_* blocks with no collision and nothing to open) on the ground
  * next to where you landed. It pops after LIFE_SECONDS. No new present within SPACING blocks of one
@@ -32,14 +33,24 @@ import java.util.concurrent.TimeUnit;
 final class PogoPresents {
     private PogoPresents() {}
 
-    static final String[] BLOCKS = { "PogoJump_Present_Orange", "PogoJump_Present_Green", "PogoJump_Present_Red",
-        "PogoJump_Present_RedDotted", "PogoJump_Present_White" };
+    /** 0.4.30: what a skin drops, and how far apart. */
+    enum Drops {
+        /** Santa, Elf: the game's small Christmas chests. */
+        PRESENTS(5.0, "PogoJump_Present_Orange", "PogoJump_Present_Green", "PogoJump_Present_Red",
+            "PogoJump_Present_RedDotted", "PogoJump_Present_White"),
+        /** Present pogo: the game's Winter Holiday candy cane, winter roll and stocking (standing copies). */
+        HOLIDAY(3.0, "PogoJump_Holiday_Cane", "PogoJump_Holiday_WinterRoll", "PogoJump_Holiday_Stocking");
+
+        final double spacing;
+        final String[] blocks;
+        Drops(double spacing, String... blocks) { this.spacing = spacing; this.blocks = blocks; }
+    }
+
     static final long LIFE_SECONDS = 5;
-    static final double SPACING = 5.0;
     private static final int[][] AROUND = { {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1} };
     private static final Color CONFETTI = new Color((byte) 0xff, (byte) 0xe2, (byte) 0x8a);
 
-    private record Spot(World world, int x, int y, int z, int blockId) {}
+    private record Spot(World world, int x, int y, int z, int blockId, Drops kind) {}
     /** Presents still standing -> when they pop (nanoTime). */
     private static final Map<Spot, Long> POP_AT = new ConcurrentHashMap<>();
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -50,22 +61,25 @@ final class PogoPresents {
     private static boolean warned;
 
     /** A Santa pogo bounced off the ground at these feet. Blocks change in a world task, not mid-tick. */
-    static void bounce(World world, Vector3d feet) {
-        if (world == null || feet == null) return;
+    static void bounce(World world, Vector3d feet) { bounce(world, feet, Drops.PRESENTS); }
+
+    static void bounce(World world, Vector3d feet, Drops kind) {
+        if (world == null || feet == null || kind == null) return;
         Vector3d at = new Vector3d(feet);
-        try { world.execute(() -> place(world, at)); }
+        try { world.execute(() -> place(world, at, kind)); }
         catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not queue a present: " + ex); }
     }
 
-    private static void place(World world, Vector3d feet) {
-        for (Spot s : POP_AT.keySet())   // one at a time per area
-            if (s.world() == world && Math.hypot(Math.hypot(s.x() + 0.5 - feet.x, s.z() + 0.5 - feet.z), s.y() - feet.y) < SPACING) return;
+    private static void place(World world, Vector3d feet, Drops kind) {
+        for (Spot s : POP_AT.keySet())   // one at a time per area (per kind of drop)
+            if (s.world() == world && s.kind() == kind
+                && Math.hypot(Math.hypot(s.x() + 0.5 - feet.x, s.z() + 0.5 - feet.z), s.y() - feet.y) < kind.spacing) return;
         if (PogoIceArena.insideAnyArena(world.getName(), feet)) return;
-        String name = BLOCKS[ThreadLocalRandom.current().nextInt(BLOCKS.length)];
+        String name = kind.blocks[ThreadLocalRandom.current().nextInt(kind.blocks.length)];
         int id = BlockType.getAssetMap().getIndex(name);
         BlockType present = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
         if (present == null || id == BlockType.EMPTY_ID) {
-            if (!warned) { warned = true; PogoLog.log("[PogoJump] present block " + name + " not found"); }
+            if (!warned) { warned = true; PogoLog.log("[PogoJump] drop block " + name + " not found"); }
             return;
         }
         ChunkStore chunks = world.getChunkStore();
@@ -89,7 +103,7 @@ final class PogoPresents {
                 PogoLog.log("[PogoJump] could not place a present: " + ex);
                 return;
             }
-            Spot spot = new Spot(world, x, y, z, id);
+            Spot spot = new Spot(world, x, y, z, id, kind);
             POP_AT.put(spot, System.nanoTime() + TimeUnit.SECONDS.toNanos(LIFE_SECONDS));
             TIMER.schedule(() -> pop(spot), LIFE_SECONDS * 1000 + 50, TimeUnit.MILLISECONDS);
             return;   // one per bounce
@@ -140,6 +154,6 @@ final class PogoPresents {
                 PogoLog.log("[PogoJump] could not remove presents on shutdown: " + ex);
             }
         }
-        PogoLog.log("[PogoJump] shutdown: removed " + removed + " presents");
+        PogoLog.log("[PogoJump] shutdown: removed " + removed + " presents and decorations");
     }
 }

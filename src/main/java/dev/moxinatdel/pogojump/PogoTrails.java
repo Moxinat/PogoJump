@@ -25,7 +25,8 @@ final class PogoTrails {
         new Trail("snowman", "Snowfall", "PogoJump_Trail_Snow", 120),
         new Trail("reindeer", "Sleigh Dust", "PogoJump_Trail_Sleigh", 100),   // 0.4.24: the game's treasure sparkle in gold
         new Trail("santa", "Santa Sparkle", "PogoJump_Trail_Santa", 150),     // 0.4.25: red, white and gold sparkles
-        new Trail("elf", "Elf Magic", "PogoJump_Trail_Elf", 120));            // 0.4.27: green and gold sparkles, red and green gumdrops
+        new Trail("elf", "Elf Magic", "PogoJump_Trail_Elf", 120),             // 0.4.27: green and gold sparkles, red and green gumdrops
+        new Trail("present", "Gift Wrap", "PogoJump_Trail_Present", 120));    // 0.4.30: gold and white ribbon sparkles, green twinkles
 
     /** 0.3.78: the trail a festive skin switches to when you equip it (null = leave the trail alone). */
     static String forTheme(PogoSounds.Theme theme) {
@@ -37,6 +38,7 @@ final class PogoTrails {
             case REINDEER -> "reindeer";
             case SANTA -> "santa";
             case ELF -> "elf";
+            case PRESENT -> "present";
             default -> null;
         };
     }

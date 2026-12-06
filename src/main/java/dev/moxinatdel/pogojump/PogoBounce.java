@@ -70,12 +70,15 @@ final class PogoBounce {
     double windowScale() { return windowScale(landHeight); }
 
     /** 0.3.37: the perfect-bounce window shrinks for small hops, so boosting low to the ground takes
-     *  real timing: under 25 blocks 40% of the window, 25-50 60%, 50-100 80%, 100+ the full window. */
+     *  real timing: under 25 blocks 40% of the window, 25-50 60%, 50-100 80%, 100+ the full window.
+     *  0.4.29: times the server's boost timing setting (/pogo boosttiming, 0-400%, normally 100%). */
     static double windowScale(double drop) {
-        if (drop < 25) return 0.40;   // 0.3.38: was 25/50/75%, too tight
-        if (drop < 50) return 0.60;
-        if (drop < 100) return 0.80;
-        return 1.0;
+        double s;
+        if (drop < 25) s = 0.40;   // 0.3.38: was 25/50/75%, too tight
+        else if (drop < 50) s = 0.60;
+        else if (drop < 100) s = 0.80;
+        else s = 1.0;
+        return s * PogoSettings.boostScale();
     }
 
     double force() { return force; }
@@ -186,7 +189,8 @@ final class PogoBounce {
     }
 
     private void expireBuffer(long time) {
-        if (buffered && time - bufferedAt > Math.round(bufferMs() * 1_000_000.0)) {
+        // 0.4.29: a longer boost timing setting keeps an early press around longer too.
+        if (buffered && time - bufferedAt > Math.round(bufferMs() * Math.max(1.0, PogoSettings.boostScale()) * 1_000_000.0)) {
             buffered = false;       // too early: forget it; a later press can still be timed
         }
     }

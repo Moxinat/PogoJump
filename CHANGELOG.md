@@ -2,6 +2,60 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.30: Present skin with holiday decorations
+
+### Present pogo (new skin, 300 coins, same as the Snowman)
+- **DEL's bow and texture.** The bow is added to the top of the pogo's body by `tools/make_skin_parts.py`, from DEL's `tools/PogoStickBow.blockymodel`.
+- **Holiday decorations:** every bounce off the ground drops one of the game's Winter Holiday decorations next to you, picked at random:
+  - a candy cane,
+  - a winter roll,
+  - a stocking (in one of its 3 game colours).
+  - Like the presents: no collision, each pops after 5 s, never in ice arenas, only on empty space on solid ground.
+  - **At least 3 blocks apart** (presents stay 5 apart).
+- **Standing copies:** the game's versions are built to hang on a wall. They sit at the back edge of their block, the cane reaches into the next block, and the roll floats above the floor. `tools/make_holiday_props.py` copies the three game models and only moves them so they stand in the middle of the block on the floor. Same geometry, same game textures, as `PogoJump_Holiday_Cane`, `_WinterRoll` and `_Stocking`.
+- **Sounds:** the candy cane's.
+- **Free trail with the skin:** Gift Wrap (below).
+- `/pogopresent` (admin) equips it for testing.
+
+### Gift Wrap trail (new, 120 coins; free with the Present)
+- Gold and white ribbon sparkles with green twinkles to match the Present's light, plus the Starlight stars.
+- **Trail card icon:** a placeholder copy of DEL's Snowflakes icon (`Trails/present.png`) until DEL draws one.
+
+### Shutdown
+- Presents and holiday decorations still standing when the server shuts down are removed, like the Snowman's snow. None are left in the saved world.
+
+## PogoJump 0.4.29: adjustable boost timing (for laggy servers)
+
+- **`/pogo boosttiming <percent>`** (admin) sets how forgiving the boost (perfect bounce) timing is, for everyone on the server. `/pogo boosttiming` on its own shows the current setting.
+  - **100** is normal. **0** means no boosts at all. **400** is 4 times as forgiving.
+  - The Suggestions box offers 0, 50, 75, 100, 125, 150, 200, 300 and 400, but any whole number from 0 to 400 works.
+  - It's saved in `settings.txt` in the PogoJump data folder, so it survives restarts.
+- **What it stretches** (only boost timing, nothing else):
+  - **How early you can press Space before landing:** normally 300 ms, shrinking with your combo and for small hops. That's what high ping makes hard.
+  - **How late after landing a press still counts as perfect.** This part can't go past the moment the pogo bounces on its own, so above 100% it's mostly the before-landing part that grows.
+  - Bounce heights, the auto-bounce, combos, flips and everything else are unchanged.
+
+## PogoJump 0.4.28: real autofill lists, coloured team scoreboard
+
+### Autofill lists that actually show
+- **Why 0.4.20's autofill didn't work:** the game asks the server for suggestions by argument *type*. The server answers using the type's own list, so the per-argument lists the mod had were never asked.
+- **The fix:** every option with choices now has its own argument type carrying its list, the same way the game's `/set` and `/locate biome` do it. The game's Suggestions box (TAB) now lists:
+  - **`<name of arena>`:** the ice arenas in your world. `repair` and `respawn` also offer `default`.
+  - **`<name of platform>`:** the platform areas in your world.
+  - **`<game mode>`:** normal, team.
+  - **`<number of teams>`:** 2, 3, 4.
+  - **`<team number>`:** 1-4.
+  - **`<team name>`:** Red, Blue, Green, Yellow. Any other name still works.
+  - **`<team colour>`:** red, blue, green, yellow, orange, purple, pink, aqua, white, grey. A hex code still works.
+  - **`<spectator spot>`:** 1-4, clear.
+  - **Ice stage:** full, green, yellow, red.
+  - **Game length on `start`:** 60, 120, 180, 300.
+- **Lists stay current:** creating or deleting an arena or platform area tells everyone's game to fetch the name lists again.
+
+### Team colours on the arena scoreboard
+- The HUD's team lines were plain white. Each team's line (place, name, points, players left) is now in its team colour, the one from `setteamspawn`, the team name, or the random pick.
+- The "YOU" line shows your team's name in its colour.
+
 ## PogoJump 0.4.27: Elf skin
 
 ### Elf pogo (new skin, 200 coins)

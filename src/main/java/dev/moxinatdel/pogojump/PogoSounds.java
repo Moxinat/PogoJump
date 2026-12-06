@@ -59,7 +59,9 @@ final class PogoSounds {
         /** 0.4.25: Santa uses the candy cane's sounds for now (own trail and presents). */
         SANTA(CANDY_CANE_BOUNCE, CANDY_CANE_SPRINT, true),
         /** 0.4.27: the Elf too (own trail; drops presents like Santa). */
-        ELF(CANDY_CANE_BOUNCE, CANDY_CANE_SPRINT, true);
+        ELF(CANDY_CANE_BOUNCE, CANDY_CANE_SPRINT, true),
+        /** 0.4.30: the Present too (own trail; drops holiday decorations). */
+        PRESENT(CANDY_CANE_BOUNCE, CANDY_CANE_SPRINT, true);
 
         final String bounce;
         final String sprintBounce;

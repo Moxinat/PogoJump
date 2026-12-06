@@ -964,6 +964,33 @@ $C.@PageOverlay {
               }
             }
           }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel9 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group { Anchor: (Height: 54); Background: "Trails/present.png"; }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName9 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                  Label #TrailStatus9 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct9 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
         }
       }
       Group { Anchor: (Height: 6); }

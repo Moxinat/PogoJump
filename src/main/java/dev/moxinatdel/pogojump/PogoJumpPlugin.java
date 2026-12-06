@@ -48,11 +48,13 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogoreindeer", "reindeer", "Reindeer"));   // 0.4.24
         getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogosanta", "santa", "Santa"));   // 0.4.25
         getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogoelf", "elf", "Elf"));   // 0.4.27
+        getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogopresent", "present", "Present"));   // 0.4.30
         getCommandRegistry().registerCommand(new PogoRide.UnlockAllCommand());   // 0.3.47
         getCommandRegistry().registerCommand(PogoRide.pogoCommand());   // 0.3.64: /pogo player reset
         // 0.3.49: ice blocks and the ice arena.
         PogoIceArena.init(getDataDirectory());
         PogoPlatforms.init(getDataDirectory());   // 0.4.20 platform areas
+        PogoSettings.init(getDataDirectory());    // 0.4.29 server settings (boost timing)
         PogoStats.init(getDataDirectory());   // 0.3.73 leaderboard
         getCommandRegistry().registerCommand(PogoIceArena.command());
         getCommandRegistry().registerCommand(PogoPlatforms.command());   // 0.4.20

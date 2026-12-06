@@ -64,19 +64,25 @@ final class PogoArenaHud extends CustomUIHud {
         }
         List<UUID> order = PogoIceArena.standings(a);
         StringBuilder board = new StringBuilder();
+        // 0.4.28: each team's line in its own colour (TextSpans with one coloured part per line)
+        List<com.hypixel.hytale.server.core.Message> spans = new java.util.ArrayList<>();
         if (a.teamGame) {   // 0.4.20: team scoreboard, then the top player if there's room
             List<Integer> teams = PogoIceArena.teamStandings(a);
             for (int i = 0; i < teams.size(); i++) {
                 int k = teams.get(i);
-                if (i > 0) board.append('\n');
                 int alive = PogoIceArena.teamAlive(a, k);
-                board.append(i + 1).append(". ").append(PogoIceArena.teamName(a, k).toUpperCase()).append("  ")
-                    .append(PogoIceArena.teamPoints(a, k)).append("  (").append(alive > 0 ? alive + "/" + PogoIceArena.teamSize(a, k) + " left" : "out").append(')');
+                String line = (i > 0 ? "\n" : "") + (i + 1) + ". " + PogoIceArena.teamName(a, k).toUpperCase() + "  "
+                    + PogoIceArena.teamPoints(a, k) + "  (" + (alive > 0 ? alive + "/" + PogoIceArena.teamSize(a, k) + " left" : "out") + ")";
+                board.append(line).append('#').append(PogoIceArena.teamColour(a, k));
+                spans.add(com.hypixel.hytale.server.core.Message.raw(line).color(PogoIceArena.teamColour(a, k)));
             }
             UUID best = null;
             for (UUID id : order) if (a.teamOf.containsKey(id) && (best == null || a.points.getOrDefault(id, 0) > a.points.getOrDefault(best, 0))) best = id;
-            if (best != null && teams.size() < 5)
-                board.append("\n\nMVP  ").append(a.names.getOrDefault(best, "?")).append("  ").append(a.points.getOrDefault(best, 0));
+            if (best != null && teams.size() < 5) {
+                String mvp = "\n\nMVP  " + a.names.getOrDefault(best, "?") + "  " + a.points.getOrDefault(best, 0);
+                board.append(mvp);
+                spans.add(com.hypixel.hytale.server.core.Message.raw(mvp));
+            }
         }
         for (int i = 0; !a.teamGame && i < Math.min(5, order.size()); i++) {
             UUID id = order.get(i);
@@ -97,8 +103,17 @@ final class PogoArenaHud extends CustomUIHud {
         cmd.set("#ArenaHeader.Text", header);
         cmd.set("#ArenaTime.Text", time);
         cmd.set("#ArenaStatus.Text", status);
-        cmd.set("#ArenaBoard.Text", board.toString());
-        cmd.set("#ArenaYou.Text", you);
+        if (a.teamGame) cmd.set("#ArenaBoard.TextSpans", com.hypixel.hytale.server.core.Message.join(
+            spans.toArray(new com.hypixel.hytale.server.core.Message[0])));
+        else cmd.set("#ArenaBoard.TextSpans", com.hypixel.hytale.server.core.Message.raw(board.toString()));
+        if (myTeam != null) {
+            String team = " (" + PogoIceArena.teamName(a, myTeam).toUpperCase() + ")";
+            int cut = you.indexOf(team);
+            cmd.set("#ArenaYou.TextSpans", com.hypixel.hytale.server.core.Message.join(
+                com.hypixel.hytale.server.core.Message.raw(you.substring(0, cut)),
+                com.hypixel.hytale.server.core.Message.raw(team).color(PogoIceArena.teamColour(a, myTeam)),
+                com.hypixel.hytale.server.core.Message.raw(you.substring(cut + team.length()))));
+        } else cmd.set("#ArenaYou.TextSpans", com.hypixel.hytale.server.core.Message.raw(you));
         update(false, cmd);
     }
 }

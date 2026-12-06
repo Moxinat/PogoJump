@@ -1,0 +1,27 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.WinterHoliday_WinterRoll.name"
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Ornament_WinterRoll.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Ornament_WinterRoll_Texture.png"
+      }
+    ],
+    "Flags": {},
+    "BlockParticleSetId": "Dust",
+    "ParticleColor": "#a05b09",
+    "BlockSoundSetId": "Soft",
+    "PhysicalMaterialId": "Wool",
+    "TextureComputedColor": "#813B21"
+  },
+  "MaxStack": 64,
+  "Variant": true,
+  "Categories": [],
+  "Icon": "Icons/ItemsGenerated/WinterHoliday_WinterRoll.png"
+}

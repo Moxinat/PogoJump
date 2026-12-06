@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.WinterHoliday_Stocking.name"
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Stocking.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Weight": 1,
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Stocking_Texture.png"
+      },
+      {
+        "Weight": 1,
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Stocking2_Texture.png"
+      },
+      {
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Stocking3_Texture.png",
+        "Weight": 1
+      }
+    ],
+    "Flags": {},
+    "BlockParticleSetId": "Dust",
+    "ParticleColor": "#7b2e2e",
+    "BlockSoundSetId": "Soft",
+    "PhysicalMaterialId": "Wool",
+    "TextureComputedColor": "#48301C"
+  },
+  "MaxStack": 64,
+  "Variant": true,
+  "Categories": [],
+  "Icon": "Icons/ItemsGenerated/WinterHoliday_Stocking.png"
+}

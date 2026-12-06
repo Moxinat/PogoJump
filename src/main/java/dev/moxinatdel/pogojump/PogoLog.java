@@ -17,7 +17,7 @@ final class PogoLog {
         "loaded", "could not", "couldn't", "failed", "error", "not found", "missing", "unavailable",
         "ice arena ", "ice arena:", "platform area ", " reset ", "record:", "imported", "shutdown",
         "removed leftover", "leftover pogo controller", "pending pogo returns", "returned after logout",
-        "entity was lost", "left the world while riding", "ridden pogo entity removed", "debug logging"
+        "entity was lost", "left the world while riding", "ridden pogo entity removed", "debug logging", "boost timing"
     };
 
     static void log(Object message) {
