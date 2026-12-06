@@ -34,7 +34,7 @@ final class PogoCam {
             player.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.ThirdPerson, true, null));
         } catch (RuntimeException e) {
             LOCKED.remove(player.getUuid());
-            System.out.println("[PogoJump] riding camera failed: " + e);
+            PogoLog.log("[PogoJump] riding camera failed: " + e);
         }
     }
 

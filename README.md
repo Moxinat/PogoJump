@@ -49,7 +49,12 @@ Everyone:
 
 Admins only (the `pogojump.admin` permission, or the owner of a singleplayer world):
 - The other `/pogoice` commands and `/pogosetspectatorteleport`.
+  - Arena setup: `/pogoice pos1`, `/pogoice pos2`, `/pogoice create <arena> [radius]` (no radius = pos1/pos2 or the game's selection tool), `rescan`, `reset`, `losey`, `spectator <arena> [1-4|clear]`, `repair`, `respawn`, `delete`.
+  - Team mode: `/pogoice setgamemode <arena> normal|team`, `/pogoice setnumberofteams <arena> <2-4>`, `/pogoice setteamspawn <arena> <team> <name> <radius> [colour]`.
+  - Games: `/pogoice start <arena> [seconds]`, `/pogoice stop <arena>`.
+- Platform areas: `/pogoplatforms pos1`, `pos2`, `create <name> [radius]`, `delete <name>`, `list`.
 - `/pogo reset all`, `/pogo reset <leaderboard>` and `/pogo reset <player>`.
+- `/pogo debuglog`: turn the detailed log lines on or off (for testing and bug reports).
 - `/pogo dummies` (also allowed for anyone alone on the server).
 - `/pogounlockall`, `/pogocandycane`, `/pogogingerbread` and `/pogosnowman`.
 

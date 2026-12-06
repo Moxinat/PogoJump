@@ -96,7 +96,7 @@ final class PogoJumpCharm {
             armor.setOutdatedEquipment(true);
             return true;
         } catch (RuntimeException e) {
-            System.out.println("[PogoJump] jump charm " + (on ? "on" : "off") + " failed: " + e);
+            PogoLog.log("[PogoJump] jump charm " + (on ? "on" : "off") + " failed: " + e);
             return false;
         }
     }
@@ -129,7 +129,7 @@ final class PogoJumpCharm {
             }
             return removed;
         } catch (RuntimeException e) {
-            System.out.println("[PogoJump] jump charm cleanup failed: " + e);
+            PogoLog.log("[PogoJump] jump charm cleanup failed: " + e);
             return 0;
         }
     }

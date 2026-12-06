@@ -87,7 +87,7 @@ final class PogoSounds {
         if (cached != null) return cached;
         int i = SoundEvent.getAssetMap().getIndex(id);
         if (i == AssetMapWithIndexes.NOT_FOUND || i == SoundEvent.EMPTY_ID) {
-            if (MISSING.add(id)) System.out.println("[PogoJump] sound event not found: " + id);
+            if (MISSING.add(id)) PogoLog.log("[PogoJump] sound event not found: " + id);
             return SoundEvent.EMPTY_ID;
         }
         INDEXES.put(id, i);
@@ -101,7 +101,7 @@ final class PogoSounds {
             int i = index(id);
             if (i != SoundEvent.EMPTY_ID) SoundUtil.playSoundEvent3d(i, SoundCategory.SFX, pos.x, pos.y, pos.z, access);
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] could not play " + id + ": " + ex);
+            PogoLog.log("[PogoJump] could not play " + id + ": " + ex);
         }
     }
 
@@ -133,7 +133,7 @@ final class PogoSounds {
                 SoundUtil.playSoundEvent3d(i, SoundCategory.SFX, p.x, p.y, p.z, access);
             }
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] could not play " + id + ": " + ex);
+            PogoLog.log("[PogoJump] could not play " + id + ": " + ex);
         }
     }
 
@@ -144,7 +144,7 @@ final class PogoSounds {
             int i = index(id);
             if (i != SoundEvent.EMPTY_ID) SoundUtil.playSoundEvent2dToPlayer(player, i, SoundCategory.SFX);
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] could not play " + id + ": " + ex);
+            PogoLog.log("[PogoJump] could not play " + id + ": " + ex);
         }
     }
 

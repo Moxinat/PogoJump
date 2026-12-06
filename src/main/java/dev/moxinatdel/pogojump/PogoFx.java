@@ -142,7 +142,7 @@ final class PogoFx {
             players.getSpatialStructure().collect(at, ParticleUtil.DEFAULT_PARTICLE_DISTANCE, refs);
             ParticleUtil.spawnParticleEffect(system, at, yaw, 0f, 0f, scale, color, refs, access);
         } catch (RuntimeException ex) {
-            if (!warned) { warned = true; System.out.println("[PogoJump] particles " + system + " failed: " + ex); }
+            if (!warned) { warned = true; PogoLog.log("[PogoJump] particles " + system + " failed: " + ex); }
         }
     }
 }

@@ -159,7 +159,7 @@ final class PogoBreakSystems {
         TransformComponent transform = commands.getComponent(pogo, TransformComponent.getComponentType());
         Vector3d centre = transform == null ? null
             : new Vector3d(transform.getPosition()).add(new Vector3d(0, 0.5, 0));
-        System.out.println("[PogoJump] pogo hit " + entry[0] + "/" + HITS_TO_BREAK + " (" + via + ")");
+        PogoLog.log("[PogoJump] pogo hit " + entry[0] + "/" + HITS_TO_BREAK + " (" + via + ")");
         if (entry[0] < HITS_TO_BREAK) {
             effects(HIT_PARTICLES, HIT_SOUND, centre, commands);   // sparks
             PogoFx.metalShards(BREAK_PARTICLES, centre, 0.7f, commands);   // 0.3.45: dark shards on every hit
@@ -177,7 +177,7 @@ final class PogoBreakSystems {
             if (player != null && player.getGameMode() == GameMode.Creative) drop = false;
         }
         commands.removeEntity(pogo, RemoveReason.REMOVE);
-        System.out.println("[PogoJump] pogo broken" + (drop ? ", dropped item" : " (creative)"));
+        PogoLog.log("[PogoJump] pogo broken" + (drop ? ", dropped item" : " (creative)"));
         if (drop && centre != null) {
             ModelComponent dropModel = commands.getComponent(pogo, ModelComponent.getComponentType());   // 0.3.55: drop it in its own skin
             String dropId = PogoSkinRegistry.itemForPropModel(dropModel == null || dropModel.getModel() == null
@@ -192,11 +192,11 @@ final class PogoBreakSystems {
     private static void effects(String particles, String sound, Vector3d at, CommandBuffer<EntityStore> commands) {
         if (at == null) return;
         if (particles != null) try { ParticleUtil.spawnParticleEffect(particles, at, commands); }
-        catch (RuntimeException ex) { System.out.println("[PogoJump] particles " + particles + " failed: " + ex); }
+        catch (RuntimeException ex) { PogoLog.log("[PogoJump] particles " + particles + " failed: " + ex); }
         try {
             int index = SoundEvent.getAssetMap().getIndex(sound);
             if (index >= 0) SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, at, commands);
-        } catch (RuntimeException ex) { System.out.println("[PogoJump] sound " + sound + " failed: " + ex); }
+        } catch (RuntimeException ex) { PogoLog.log("[PogoJump] sound " + sound + " failed: " + ex); }
     }
 
     /** Makes placed pogos (new ones and ones saved by older versions) hittable and solid. */
@@ -309,12 +309,12 @@ final class PogoBreakSystems {
             TransformComponent transform = chunk.getComponent(index, TransformComponent.getComponentType());
             if (transform != null && PogoRide.isLying(transform.getRotation())) {
                 lyingDone.add(ref);
-                System.out.println("[PogoJump] pogo refreshed: interactable re-added (lying flat, no collision)");
+                PogoLog.log("[PogoJump] pogo refreshed: interactable re-added (lying flat, no collision)");
                 return;
             }
             HitboxCollision collision = newCollision();
             if (collision != null) commands.addComponent(ref, HitboxCollision.getComponentType(), collision);
-            System.out.println("[PogoJump] pogo refreshed: interactable re-added, collision on");
+            PogoLog.log("[PogoJump] pogo refreshed: interactable re-added, collision on");
         }
     }
 
@@ -340,7 +340,7 @@ final class PogoBreakSystems {
                                      @Nonnull Damage damage) {
             if (!isPogoProp(chunk.getComponent(index, ModelComponent.getComponentType()))) return;
             if (chunk.getComponent(index, Player.getComponentType()) != null) return;
-            System.out.println("[PogoJump] pogo damage event amount=" + damage.getAmount()
+            PogoLog.log("[PogoJump] pogo damage event amount=" + damage.getAmount()
                 + " cancelled=" + damage.isCancelled());
             if (chunk.getComponent(index, markerType) != null) return;   // someone is riding it
             Ref<EntityStore> hitter = damage.getSource() instanceof Damage.EntitySource source ? source.getRef() : null;

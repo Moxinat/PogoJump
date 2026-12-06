@@ -6,7 +6,7 @@ Group {
     Background: #102032(0.86);
     Padding: (Horizontal: 8, Vertical: 4);
     Group { Anchor: (Height: 2); Background: #7fd3f0; }
-    Label {
+    Label #ArenaHeader {
       Anchor: (Height: 16);
       Text: "ICE ARENA";
       Style: (FontSize: 10, TextColor: #9fe3f7, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);

@@ -47,14 +47,14 @@ final class PogoSnow {
         if (world == null || feet == null) return;
         Vector3d at = new Vector3d(feet);
         try { world.execute(() -> place(world, at)); }
-        catch (RuntimeException ex) { System.out.println("[PogoJump] could not queue snow: " + ex); }
+        catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not queue snow: " + ex); }
     }
 
     private static void place(World world, Vector3d feet) {
         int id = BlockType.getAssetMap().getIndex(SNOW_BLOCK);
         BlockType snow = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
         if (snow == null || id == BlockType.EMPTY_ID) {
-            if (!warned) { warned = true; System.out.println("[PogoJump] snow block " + SNOW_BLOCK + " not found"); }
+            if (!warned) { warned = true; PogoLog.log("[PogoJump] snow block " + SNOW_BLOCK + " not found"); }
             return;
         }
         ChunkStore chunks = world.getChunkStore();
@@ -77,7 +77,7 @@ final class PogoSnow {
                     if (!BlockOperations.setBlock(chunks, section, x, y, z, id, snow,
                         RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE)) continue;
                 } catch (RuntimeException ex) {
-                    System.out.println("[PogoJump] could not place snow: " + ex);
+                    PogoLog.log("[PogoJump] could not place snow: " + ex);
                     continue;
                 }
                 placed++;
@@ -85,7 +85,7 @@ final class PogoSnow {
             MELT_AT.put(spot, meltAt);
             TIMER.schedule(() -> melt(spot), MELT_SECONDS * 1000 + 50, TimeUnit.MILLISECONDS);
         }
-        if (placed > 0) System.out.println("[PogoJump] snowman pogo left snow (" + placed + " blocks)");
+        if (placed > 0) PogoLog.log("[PogoJump] snowman pogo left snow (" + placed + " blocks)");
     }
 
     private static void melt(Spot spot) {
@@ -96,7 +96,7 @@ final class PogoSnow {
         try {
             spot.world().execute(() -> removeSnow(spot));
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] could not melt snow: " + ex);
+            PogoLog.log("[PogoJump] could not melt snow: " + ex);
         }
     }
 
@@ -134,10 +134,10 @@ final class PogoSnow {
                 melted += done.get(3, TimeUnit.SECONDS);
             } catch (Exception ex) {
                 failed += e.getValue().size();
-                System.out.println("[PogoJump] could not melt snow on shutdown: " + ex);
+                PogoLog.log("[PogoJump] could not melt snow on shutdown: " + ex);
             }
         }
-        System.out.println("[PogoJump] shutdown: melted " + melted + " snow blocks"
+        PogoLog.log("[PogoJump] shutdown: melted " + melted + " snow blocks"
             + (failed > 0 ? " (" + failed + " could not be reached)" : ""));
     }
 }

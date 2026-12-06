@@ -31,9 +31,9 @@ final class PogoReturns {
                     try { PENDING.add(UUID.fromString(line)); } catch (IllegalArgumentException ignored) { }
                 }
             }
-            System.out.println("[PogoJump] pending pogo returns: " + PENDING.size());
+            PogoLog.log("[PogoJump] pending pogo returns: " + PENDING.size());
         } catch (IOException ex) {
-            System.out.println("[PogoJump] could not read " + file + ": " + ex);
+            PogoLog.log("[PogoJump] could not read " + file + ": " + ex);
         }
     }
 
@@ -57,7 +57,7 @@ final class PogoReturns {
             for (UUID id : PENDING) out.append(id).append('\n');
             Files.writeString(file, out.toString(), StandardCharsets.UTF_8);
         } catch (IOException ex) {
-            System.out.println("[PogoJump] could not write " + file + ": " + ex);
+            PogoLog.log("[PogoJump] could not write " + file + ": " + ex);
         }
     }
 }

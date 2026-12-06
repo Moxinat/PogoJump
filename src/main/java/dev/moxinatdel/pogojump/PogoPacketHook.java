@@ -38,7 +38,7 @@ final class PogoPacketHook {
             f.setAccessible(true);
             return f;
         } catch (Throwable t) {
-            System.out.println("[PogoJump] input hook unavailable (cannot read packet handlers): " + t);
+            PogoLog.log("[PogoJump] input hook unavailable (cannot read packet handlers): " + t);
             return null;
         }
     }
@@ -49,7 +49,7 @@ final class PogoPacketHook {
         if (player == null || trace == null) return;
         PacketHandler handler = player.getPacketHandler();
         if (!(handler instanceof GenericPacketHandler generic)) {
-            System.out.println("[PogoJump] input hook: packet handler is "
+            PogoLog.log("[PogoJump] input hook: packet handler is "
                 + (handler == null ? "null" : handler.getClass().getName()) + ", not hooking");
             return;
         }
@@ -68,10 +68,10 @@ final class PogoPacketHook {
                 generic.registerHandler(id, new Wrapper(original, player, trace));
                 wrapped++;
             }
-            System.out.println("[PogoJump] input hook installed for " + player.getUuid()
+            PogoLog.log("[PogoJump] input hook installed for " + player.getUuid()
                 + " (" + wrapped + " packet types)");
         } catch (Throwable t) {
-            System.out.println("[PogoJump] input hook failed, using fallback: " + t);
+            PogoLog.log("[PogoJump] input hook failed, using fallback: " + t);
             installFallback(generic, player, trace);
         }
     }
@@ -84,7 +84,7 @@ final class PogoPacketHook {
             new Wrapper(p -> game.handle((ClientMovement) p), player, trace));
         generic.registerHandler(SyncInteractionChains.PACKET_ID,
             new Wrapper(p -> game.handle((SyncInteractionChains) p), player, trace));
-        System.out.println("[PogoJump] input hook installed for " + player.getUuid() + " (fallback, 2 packet types)");
+        PogoLog.log("[PogoJump] input hook installed for " + player.getUuid() + " (fallback, 2 packet types)");
     }
 
     private static final class Wrapper implements Consumer<ToServerPacket> {
@@ -104,7 +104,7 @@ final class PogoPacketHook {
                 try {
                     drop = trace.observe(player, packet);
                 } catch (Throwable t) {
-                    System.out.println("[PogoJump] input hook error: " + t);
+                    PogoLog.log("[PogoJump] input hook error: " + t);
                 }
             }
             if (!drop) original.accept(packet);

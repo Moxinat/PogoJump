@@ -78,7 +78,7 @@ final class PogoLight {
         if (player == null) return;
         boolean on = !isOn(player);
         ON.put(player, on);
-        System.out.println("[PogoJump] " + player + " headlight " + (on ? "on" : "off"));
+        PogoLog.log("[PogoJump] " + player + " headlight " + (on ? "on" : "off"));
         PogoSounds.on(TOGGLE_SOUND, rider, commands);
         if (!on) release(rider, commands);
     }
@@ -91,7 +91,7 @@ final class PogoLight {
         Beam beam = BEAMS.computeIfAbsent(rider, r -> new Beam());
         String lamp = lampColour(texture);
         boolean recolour = !lamp.equals(beam.lamp);
-        if (recolour) System.out.println("[PogoJump] " + player + " headlight colour " + lamp + " (" + texture + ")");
+        if (recolour) PogoLog.log("[PogoJump] " + player + " headlight colour " + lamp + " (" + texture + ")");
         beam.lamp = lamp;
         // Hytale yaw: 0 looks along -Z, turning toward -X as yaw grows.
         double fx = -Math.sin(lookYaw), fz = -Math.cos(lookYaw);
@@ -178,7 +178,7 @@ final class PogoLight {
     private static Ref<EntityStore> spawn(Vector3d at, ColorLight light, CommandBuffer<EntityStore> commands) {
         ModelAsset asset = ModelAsset.getAssetMap().getAsset(PogoSoundCarrier.MODEL_ID);
         if (asset == null) {
-            if (!warnedModel) { warnedModel = true; System.out.println("[PogoJump] light carrier model not found"); }
+            if (!warnedModel) { warnedModel = true; PogoLog.log("[PogoJump] light carrier model not found"); }
             return null;
         }
         try {
@@ -196,7 +196,7 @@ final class PogoLight {
             Ref<EntityStore> ref = commands.addEntity(holder, AddReason.SPAWN);
             return ref;
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] could not spawn light carrier: " + ex);
+            PogoLog.log("[PogoJump] could not spawn light carrier: " + ex);
             return null;
         }
     }

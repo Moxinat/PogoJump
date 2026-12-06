@@ -84,6 +84,8 @@ public final class PogoRide implements Component<EntityStore> {
     /** 0.3.30: crouch held in the air = stomp mode (dive, WASD steers, tilt capped at 30). */
     boolean stompMode;
     long stompPushAt;
+    String platformArea;   // 0.4.20: name of the platform area you're in, or null
+    long platformPushAt;
     long stompStartAt;   // 0.3.31: when stomp mode began (the dive waits, then eases in)
     private boolean playerSide;
     private boolean flipPaid;   // 0.3.57: this bounce already paid its flip coin
@@ -388,12 +390,12 @@ public final class PogoRide implements Component<EntityStore> {
         for (int i = 0; i < tries.length; i++) {
             Integer rest = restHeight(blocks, pos, ground, tries[i][0], tries[i][1]);
             if (rest == null) continue;
-            System.out.println("[PogoJump] wipeout pogo lies " + names[i]
+            PogoLog.log("[PogoJump] wipeout pogo lies " + names[i]
                 + (rest > ground ? " (resting one block up)" : ""));
             return new Lay(new Vector3d(pos.x, rest + LYING_LIFT, pos.z),
                 new Rotation3f(tries[i][0], tries[i][1], 0f), true);
         }
-        System.out.println("[PogoJump] wipeout pogo has no room to lie down; standing it up");
+        PogoLog.log("[PogoJump] wipeout pogo has no room to lie down; standing it up");
         return new Lay(new Vector3d(pos.x, ground, pos.z), new Rotation3f(0f, r.yaw(), 0f), false);
     }
 
@@ -458,14 +460,14 @@ public final class PogoRide implements Component<EntityStore> {
             PogoRide state = store.getComponent(ref, type);
             if (state == null || !state.playerSide || state.detached) return;
             Ref<EntityStore> prop = state.other;
-            System.out.println("[PogoJump] " + state.riderId + " left the world while riding (" + reason
+            PogoLog.log("[PogoJump] " + state.riderId + " left the world while riding (" + reason
                 + "): pogo removed, item returned on next login");
             try { detach(ref, state, type, trace, commands); }
-            catch (RuntimeException ex) { System.out.println("[PogoJump] detach on leave failed: " + ex); }
+            catch (RuntimeException ex) { PogoLog.log("[PogoJump] detach on leave failed: " + ex); }
             PogoReturns.add(state.riderId);
             if (prop != null && prop.isValid() && prop.getStore() == store) {
                 try { commands.removeEntity(prop, com.hypixel.hytale.component.RemoveReason.REMOVE); }
-                catch (RuntimeException ex) { System.out.println("[PogoJump] could not remove pogo prop: " + ex); }
+                catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not remove pogo prop: " + ex); }
             }
         }
     }
@@ -486,7 +488,7 @@ public final class PogoRide implements Component<EntityStore> {
             PogoRide marker = store.getComponent(ref, type);
             if (marker == null || marker.playerSide) return;
             TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
-            System.out.println("[PogoJump] ridden pogo entity removed (" + reason + ") at "
+            PogoLog.log("[PogoJump] ridden pogo entity removed (" + reason + ") at "
                 + (t == null ? "?" : t.getPosition()));
         }
     }
@@ -573,7 +575,7 @@ public final class PogoRide implements Component<EntityStore> {
             Fall f = new Fall();
             f.groundY = groundY;
             FALLING.put(prop, f);
-            System.out.println(String.format(java.util.Locale.ROOT,
+            PogoLog.log(String.format(java.util.Locale.ROOT,
                 "[PogoJump] dropped pogo falls %.1f blocks", y - groundY));
         }
 
@@ -707,7 +709,7 @@ public final class PogoRide implements Component<EntityStore> {
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
             int next = (flipStyle(player.getUuid()) + 1) % PogoFlipSpin.STYLE_NAMES.length;
             setFlipStyle(ref, store, player.getUuid(), next);
-            System.out.println("[PogoJump] " + player.getUuid() + " flip style: " + PogoFlipSpin.STYLE_NAMES[next]);
+            PogoLog.log("[PogoJump] " + player.getUuid() + " flip style: " + PogoFlipSpin.STYLE_NAMES[next]);
             message(player, "Flip style: " + PogoFlipSpin.STYLE_NAMES[next]);
         }
     }
@@ -737,7 +739,7 @@ public final class PogoRide implements Component<EntityStore> {
             data.equipSkin(on ? skinId : PogoSkinRegistry.DEFAULT_SKIN_ID);
             PogoSounds.setTheme(player.getUuid(), data.getEquippedSkin().theme());
             PogoTrails.set(player.getUuid(), data.getTrail());   // 0.3.78
-            System.out.println("[PogoJump] " + player.getUuid() + " skin: " + data.getEquippedSkin().id());
+            PogoLog.log("[PogoJump] " + player.getUuid() + " skin: " + data.getEquippedSkin().id());
             message(player, on ? label + " pogo ON" + (PogoSounds.Theme.SNOWMAN == data.getEquippedSkin().theme()
                 ? " - snow where you bounce (melts after " + PogoSnow.MELT_SECONDS + " s)." : ".")
                 : "Back to the default pogo.");
@@ -752,7 +754,26 @@ public final class PogoRide implements Component<EntityStore> {
         root.requireNoPermission();
         root.addSubCommand(new ResetPlayerCommand());
         root.addSubCommand(new DummiesCommand());
+        root.addSubCommand(new DebugLogCommand());   // 0.4.23
         return root;
+    }
+
+    /** 0.4.23: /pogo debuglog turns the detailed log lines on or off (admins; off after a restart). */
+    static final class DebugLogCommand extends com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand {
+        DebugLogCommand() {
+            super("debuglog", "Turn PogoJump's detailed log lines on or off (for bug reports; off again after a restart)");
+            requireNoPermission();
+        }
+        @Override protected void execute(@javax.annotation.Nonnull com.hypixel.hytale.server.core.command.system.CommandContext context,
+            @javax.annotation.Nonnull com.hypixel.hytale.component.Store<EntityStore> store,
+            @javax.annotation.Nonnull Ref<EntityStore> ref, @javax.annotation.Nonnull PlayerRef player,
+            @javax.annotation.Nonnull com.hypixel.hytale.server.core.universe.world.World world) {
+            if (!PogoAdmin.check(player)) return;
+            PogoLog.verbose = !PogoLog.verbose;
+            PogoLog.log("[PogoJump] debug logging " + (PogoLog.verbose ? "ON" : "off") + " (by " + player.getUsername() + ")");
+            player.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Detailed debug logging is now "
+                + (PogoLog.verbose ? "ON. Run /pogo debuglog again to turn it off." : "off.")));
+        }
     }
 
     /** 0.3.76: /pogo dummies - adds 5 test players to every leaderboard (run again to remove them).
@@ -808,7 +829,7 @@ public final class PogoRide implements Component<EntityStore> {
                     "This wipes " + what + ". A backup of stats.txt is saved first. Run " + cmdText + " again within 15 s to confirm.")) return;
                 String backup = stat == null ? PogoStats.resetAll() : PogoStats.resetStat(stat);
                 message(player, "Wiped " + what + "." + (backup != null ? " Backup: " + backup + " (in the PogoJump data folder)." : ""));
-                System.out.println("[PogoJump] " + player.getUsername() + " reset " + what + (backup != null ? ", backup " + backup : ""));
+                PogoLog.log("[PogoJump] " + player.getUsername() + " reset " + what + (backup != null ? ", backup " + backup : ""));
                 return;
             }
             PlayerRef target = null;
@@ -834,7 +855,7 @@ public final class PogoRide implements Component<EntityStore> {
                 data.resetProgress();
                 PogoSounds.setTheme(t.getUuid(), data.getEquippedSkin().theme());
                 message(t, "Your pogo progress was reset: high score, best height, coins, skins, colours and leaderboard entries.");
-                System.out.println("[PogoJump] " + player.getUsername() + " reset " + t.getUsername() + "'s pogo progress");
+                PogoLog.log("[PogoJump] " + player.getUsername() + " reset " + t.getUsername() + "'s pogo progress");
             };
             World targetWorld = targetRef.getStore().getExternalData().getWorld();
             if (targetWorld == world) reset.run(); else targetWorld.execute(reset);
@@ -866,6 +887,14 @@ public final class PogoRide implements Component<EntityStore> {
         state.prevBodyAt = state.lastBodyAt;
         state.lastBodyPos = new Vector3d(body.getPosition());
         state.lastBodyAt = System.nanoTime();
+        // 0.4.20: platform areas (marked by map makers): stay upright, WASD moves you in the air.
+        PogoPlatforms.Area platform = PogoPlatforms.at(rider.getStore().getExternalData().getWorld().getName(), body.getPosition());
+        String platformName = platform == null ? null : platform.name();
+        if (!java.util.Objects.equals(platformName, state.platformArea)) {
+            PogoLog.log("[PogoJump] " + state.riderId + (platformName != null ? " platform mode ON (" + platformName + ")" : " platform mode off"));
+            state.platformArea = platformName;
+            state.platformPushAt = 0;
+        }
         // 0.3.10: keep a short history for the CALM horizontal lead; a launch starts a new flight.
         if (launchedThisTick || frame.grounded()) state.histCount = 0;
         state.histHead = (state.histHead + 1) % state.histAt.length;
@@ -879,12 +908,18 @@ public final class PogoRide implements Component<EntityStore> {
         // A press and release may both arrive before the next world tick. Replay
         // those completed, previously unconsumed direction segments before the held input.
         // 0.2.5: no tilting while the pogo is at rest; it eases back upright instead.
-        boolean sprint = state.lastShift && !atRest;
+        boolean sprint = state.lastShift && !atRest && state.platformArea == null;   // 0.4.20: no sprint in platform areas
         boolean hasInput = !atRest && (sprint || !frame.pulses().isEmpty()
             || PogoTiltControl.hasInput(frame.localX(), frame.localZ()));
         if (hasInput) state.wasdTiltActive = true;
         PogoTiltControl.Angles angles = new PogoTiltControl.Angles(previous.pitch(), previous.roll());
-        if (sprint) {
+        if (state.platformArea != null && !atRest) {
+            // 0.4.20 platform mode: no tilting or flips; the pogo eases upright so every landing
+            // bounces straight up. WASD moves you through the air instead (platformPush).
+            state.flipSpin.reset();
+            state.rollSpin.reset();
+            angles = PogoTiltControl.easeTo(angles.pitch(), angles.roll(), 0f, 0f, dt);
+        } else if (sprint) {
             // 0.3.0 sprint mode: no WASD tilting. The pogo faces the camera, and W only adds a
             // small fixed forward lean. Each bounce goes where you are looking.
             state.flipSpin.reset();
@@ -920,13 +955,31 @@ public final class PogoRide implements Component<EntityStore> {
         state.rideYaw = hasInput ? head.getRotation().yaw() : actual.yaw();
         // 0.3.29 wall assist: in the air with no WASD held, next to a tall wall, ease the pogo to
         // lean away from it (foot toward the wall), ready for a wall kick. Never during a flip.
+        // 0.4.20: in a chimney the help also works while you hold WASD: next to one of the chimney
+        // walls it leans you away from it whatever you press, so you can zig-zag up sideways.
+        // Everywhere else, holding WASD still turns the help off.
         boolean steering = !frame.pulses().isEmpty() || PogoTiltControl.hasInput(frame.localX(), frame.localZ());
-        if (!frame.grounded() && !atRest && !steering && !launchedThisTick && !state.stompMode
+        if (!frame.grounded() && !atRest && !launchedThisTick && !state.stompMode && state.platformArea == null
             && Math.abs(angleGap(angles.pitch(), 0f)) <= PogoTiltControl.MAX_TILT + 0.1
             && Math.abs(angleGap(angles.roll(), 0f)) <= PogoTiltControl.MAX_TILT + 0.1) {
             BoundingBox bb = commands.getComponent(rider, BoundingBox.getComponentType());
+            // 0.4.20: in a tube, the walls across the way you're steering are the chimney (A/D = the walls
+            // to your sides, W/S = in front and behind). No keys: nearest wall, as everywhere else.
+            int preferAxis = -1;
+            double ix = frame.localX(), iz = frame.localZ();
+            if (!PogoTiltControl.hasInput(ix, iz) && !frame.pulses().isEmpty()) {
+                InputTrace.TiltPulse last = frame.pulses().get(frame.pulses().size() - 1);
+                ix = last.x(); iz = last.z();
+            }
+            if (steering && PogoTiltControl.hasInput(ix, iz)) {
+                double cy = Math.cos(state.rideYaw), sy = Math.sin(state.rideYaw);
+                double wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy;   // same turn as the lean (W = -sin, -cos)
+                preferAxis = Math.abs(wx) >= Math.abs(wz) ? 0 : 1;
+            }
             double[] away = PogoStunts.assistAway(rider.getStore().getExternalData().getWorld(),
-                body.getPosition(), bb == null ? null : bb.getBoundingBox());
+                body.getPosition(), bb == null ? null : bb.getBoundingBox(), preferAxis);
+            if (away != null && steering && away[2] < 0.5) away = null;   // normal wall + WASD: you steer
+            if (away != null && steering) angles = new PogoTiltControl.Angles(previous.pitch(), previous.roll());   // chimney wins over WASD
             if (away != null) {
                 float[] t = PogoStunts.leanToward(away[0], away[1], state.rideYaw, PogoStunts.ASSIST_ANGLE);
                 double dp = Math.atan2(Math.sin(t[0] - angles.pitch()), Math.cos(t[0] - angles.pitch()));
@@ -964,7 +1017,7 @@ public final class PogoRide implements Component<EntityStore> {
             if (fix) {
                 state.leanFixAt = nowFix;
                 if (++state.leanFixCount == 5)
-                    System.out.println("[PogoLean] " + state.riderId + " 5 corrections in 10 s: pausing auto-fix");
+                    PogoLog.log("[PogoLean] " + state.riderId + " 5 corrections in 10 s: pausing auto-fix");
                 state.lastSentTilt = null;   // forces the upright teleport below
             }
             if (!want.equals(state.leanClip)) {
@@ -1093,7 +1146,7 @@ public final class PogoRide implements Component<EntityStore> {
             // 0.3.68: played by the rider's own ride tick (the timer thread in 0.3.64 never got heard).
             PENDING_COIN_SOUND.put(player.getUuid(), new PendingCoin(player, System.nanoTime() + soundDelayMs * 1_000_000L));
         }
-        System.out.println("[PogoJump] +" + amount + " coin(s) (" + why + "), now " + data.getCoins());
+        PogoLog.log("[PogoJump] +" + amount + " coin(s) (" + why + "), now " + data.getCoins());
     }
 
     /** 0.3.57: going higher than ever before pays 1 coin for every new 10 blocks of height. */
@@ -1166,7 +1219,7 @@ public final class PogoRide implements Component<EntityStore> {
         if (c == null || System.nanoTime() < c.dueAt()) return;
         PENDING_COIN_SOUND.remove(id);
         PogoSounds.coin(c.player());
-        System.out.println("[PogoJump] " + id + " coin sound (stomp)");
+        PogoLog.log("[PogoJump] " + id + " coin sound (stomp)");
     }
 
     /** 0.3.47 (Mox): bank the live score; a new best is saved and plays the record sound. */
@@ -1190,7 +1243,7 @@ public final class PogoRide implements Component<EntityStore> {
         if (record && score > 0) award(rider, access, COINS_RECORD, "new record");
         if (score > 0) PogoStats.best(state.riderId, player == null ? null : player.getUsername(),
             PogoStats.Stat.SCORE, score, false);   // 0.3.73 leaderboard
-        System.out.println("[PogoJump] score series ended (" + reason + "): " + score + (record ? " NEW BEST" : ""));
+        PogoLog.log("[PogoJump] score series ended (" + reason + "): " + score + (record ? " NEW BEST" : ""));
     }
 
     /** 0.3.47: Skins tab "Equip". The ride and placed pogo update on the next tick (refreshTrail). */
@@ -1263,7 +1316,7 @@ public final class PogoRide implements Component<EntityStore> {
             if (storage != null) stored = storage.getInventory().addItemStack(item).succeeded();
         }
         if (!stored) PogoReturns.add(player.getUuid());   // full inventory: comes back on the next check
-        System.out.println("[PogoJump] " + player.getUuid() + " pogo pocketed (ice arena), stored=" + stored);
+        PogoLog.log("[PogoJump] " + player.getUuid() + " pogo pocketed (ice arena), stored=" + stored);
         return true;
     }
 
@@ -1341,7 +1394,7 @@ public final class PogoRide implements Component<EntityStore> {
         if (look.propModelId().equals(current.getModel().getModelAssetId())) return;
         var asset = com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset.getAssetMap().getAsset(look.propModelId());
         if (asset == null) {
-            System.out.println("[PogoJump] missing pogo skin model " + look.propModelId());
+            PogoLog.log("[PogoJump] missing pogo skin model " + look.propModelId());
             return;
         }
         Model next = Model.createScaledModel(asset, current.getModel().getScale());
@@ -1396,7 +1449,7 @@ public final class PogoRide implements Component<EntityStore> {
         state.crownSpinning = false;   // 0.3.79: new model, start the crown animation again
         state.crownSpinAt = 0;
         applyPropSkin(state.other, look, commands);
-        System.out.println("[PogoJump] " + state.riderId + " pogo look now " + look.id() + " (" + look.texture() + ")");
+        PogoLog.log("[PogoJump] " + state.riderId + " pogo look now " + look.id() + " (" + look.texture() + ")");
         commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
     }
 
@@ -1483,7 +1536,7 @@ public final class PogoRide implements Component<EntityStore> {
         state.lastClientModel = model;
         sendModel(player, id.getId(), extended, null);
         state.modelSent = true;
-        System.out.println("[PogoAttach] Owner ModelUpdate: hitbox.minY "
+        PogoLog.log("[PogoAttach] Owner ModelUpdate: hitbox.minY "
             + original.hitbox.minY + " -> " + extended.hitbox.minY);
         return true;
     }
@@ -1512,7 +1565,7 @@ public final class PogoRide implements Component<EntityStore> {
                 ? current.getModel().toPacket().clone() : state.originalClientModel;
             PlayerSkinComponent skin = access.getComponent(ref, PlayerSkinComponent.getComponentType());
             sendModel(player, id.getId(), original, skin == null ? null : skin.getPlayerSkin());
-            System.out.println("[PogoAttach] Owner ModelUpdate: original hitbox restored.");
+            PogoLog.log("[PogoAttach] Owner ModelUpdate: original hitbox restored.");
         }
         state.modelSent = false;
     }
@@ -1573,12 +1626,12 @@ public final class PogoRide implements Component<EntityStore> {
             Long mounted = player == null ? null : RECENT_MOUNTS.get(player.getUuid());
             if (mounted != null && now - mounted < 3_000_000_000L) return;   // mount still being applied
             int removed = purgeControllers(self, commands);
-            if (removed > 0) System.out.println("[PogoJump] removed " + removed + " leftover pogo controller(s)");
+            if (removed > 0) PogoLog.log("[PogoJump] removed " + removed + " leftover pogo controller(s)");
             int charms = PogoJumpCharm.take(self, commands);   // 0.3.28 test: never keep the charm off the pogo
-            if (charms != 0) System.out.println("[PogoJump] removed leftover jump charm / 5th armour slot (" + charms + ")");
+            if (charms != 0) PogoLog.log("[PogoJump] removed leftover jump charm / 5th armour slot (" + charms + ")");
             // 0.3.55: pogo items you carry wear your chosen skin / colours (crafted ones, picked-up ones...).
             int swapped = matchPogoItems(self, commands);
-            if (swapped > 0) System.out.println("[PogoJump] " + (player == null ? "?" : player.getUuid())
+            if (swapped > 0) PogoLog.log("[PogoJump] " + (player == null ? "?" : player.getUuid())
                 + " " + swapped + " pogo item(s) now " + heldItemFor(self, commands));
             // 0.3.1: logged out while riding last time: the pogo comes back as an item.
             if (player != null && PogoReturns.isPending(player.getUuid())) {
@@ -1593,7 +1646,7 @@ public final class PogoRide implements Component<EntityStore> {
                 if (stored) {
                     PogoReturns.done(player.getUuid());
                     message(player, "Your pogo stick is back in your inventory.");
-                    System.out.println("[PogoJump] " + player.getUuid() + " pogo returned after logout");
+                    PogoLog.log("[PogoJump] " + player.getUuid() + " pogo returned after logout");
                 }
             }
         }
@@ -1619,7 +1672,7 @@ public final class PogoRide implements Component<EntityStore> {
         }
         if (stored) message(playerRef, "Your pogo stick is back in your inventory.");
         else PogoReturns.add(playerRef.getUuid());
-        System.out.println("[PogoJump] " + playerRef.getUuid() + " pogo entity was lost; item returned=" + stored);
+        PogoLog.log("[PogoJump] " + playerRef.getUuid() + " pogo entity was lost; item returned=" + stored);
     }
 
     /** Removes a placed pogo prop and returns the PogoStick item to the player's hotbar or storage. */
@@ -1638,7 +1691,7 @@ public final class PogoRide implements Component<EntityStore> {
             return;
         }
         commands.removeEntity(pogo, com.hypixel.hytale.component.RemoveReason.REMOVE);
-        System.out.println("[PogoJump] " + playerRef.getUuid() + " picked up a pogo prop");
+        PogoLog.log("[PogoJump] " + playerRef.getUuid() + " picked up a pogo prop");
     }
 
     private static boolean equipController(PogoRide state, Ref<EntityStore> rider,
@@ -1692,7 +1745,7 @@ public final class PogoRide implements Component<EntityStore> {
             return false;
         }
         // 0.3.28 test: hidden 5th armour slot with an extra-jump charm, so mid-air Space reaches us.
-        System.out.println("[PogoJump] " + player.getUuid() + " jump charm: " + PogoJumpCharm.prepare(rider, access));
+        PogoLog.log("[PogoJump] " + player.getUuid() + " jump charm: " + PogoJumpCharm.prepare(rider, access));
         selectController(rider, access, player, slot);
         return true;
     }
@@ -1805,7 +1858,7 @@ public final class PogoRide implements Component<EntityStore> {
         Long last = DIAG_TIMES.get(key);
         if (last != null && now - last < 2_000_000_000L) return;
         DIAG_TIMES.put(key, now);
-        System.out.println("[PogoJump] " + state.riderId + " " + message);
+        PogoLog.log("[PogoJump] " + state.riderId + " " + message);
     }
 
     /** Play one of the combined rider + pogo clips for everyone who can see the rider, rider included. */
@@ -1813,7 +1866,7 @@ public final class PogoRide implements Component<EntityStore> {
         try {
             AnimationUtils.playAnimation(rider, AnimationSlot.Action, RIDE_ANIMATIONS, clip, true, access);
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] Could not play " + clip + ": " + ex);
+            PogoLog.log("[PogoJump] Could not play " + clip + ": " + ex);
         }
     }
 
@@ -1848,7 +1901,7 @@ public final class PogoRide implements Component<EntityStore> {
             restoreController(state, rider, access, player);
             purgeControllers(rider, access);
             int charms = PogoJumpCharm.take(rider, access);   // 0.3.28 test
-            System.out.println("[PogoJump] " + player.getUuid() + " jump charm removed (" + charms + ")");
+            PogoLog.log("[PogoJump] " + player.getUuid() + " jump charm removed (" + charms + ")");
             restoreRideModel(state, rider, access);
             restoreBox(state, rider, access);
             restoreClientHitbox(state, rider, access, player);
@@ -2212,7 +2265,7 @@ public final class PogoRide implements Component<EntityStore> {
                         com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes.getStamina());
                 }
                 if (shift != state.lastShift) {
-                    System.out.println("[PogoJump] " + state.riderId + " sprint mode " + (shift ? "on" : "off"));
+                    PogoLog.log("[PogoJump] " + state.riderId + " sprint mode " + (shift ? "on" : "off"));
                     state.lastShift = shift;
                 }
                 // 0.3.45: E switches the headlight on and off.
@@ -2227,7 +2280,7 @@ public final class PogoRide implements Component<EntityStore> {
                 // F or right click gets off (like Hytale horses).
                 if (frame.usePressed()
                     && System.nanoTime() - state.mountedAt > DISMOUNT_GRACE_NANOS) {
-                    System.out.println("[PogoJump] " + state.riderId + " dismount (F / right click)");
+                    PogoLog.log("[PogoJump] " + state.riderId + " dismount (F / right click)");
                     finishScore(self, state, commands, "dismount");
                     RECENT_DISMOUNTS.put(state.riderId, System.nanoTime());
                     boolean farAbove = state.propFrozen;   // 0.3.20
@@ -2261,7 +2314,7 @@ public final class PogoRide implements Component<EntityStore> {
                             PropFall.start(prop, dropFrom, dropGround, commands);
                         }
                     }
-                    if (stepTo != null) System.out.println("[PogoJump] " + state.riderId + " stepped off to " + stepTo);
+                    if (stepTo != null) PogoLog.log("[PogoJump] " + state.riderId + " stepped off to " + stepTo);
                     return;
                 }
             }
@@ -2270,7 +2323,7 @@ public final class PogoRide implements Component<EntityStore> {
             MovementStates riderStates = riderMs == null ? null : riderMs.getMovementStates();
             if (riderStates != null && riderStates.swimming
                 && System.nanoTime() - state.mountedAt > DISMOUNT_GRACE_NANOS) {
-                System.out.println("[PogoJump] " + state.riderId + " dismount (water)");
+                PogoLog.log("[PogoJump] " + state.riderId + " dismount (water)");
                 message(player, "Splash! You fell off the pogo.");
                 RECENT_DISMOUNTS.put(state.riderId, System.nanoTime());
                 detach(self, state, type, trace, commands);
@@ -2280,7 +2333,7 @@ public final class PogoRide implements Component<EntityStore> {
             }
             // 0.3.0: starting to fly (creative) puts the pogo away: off, prop removed, item back.
             if (riderStates != null && riderStates.flying) {
-                System.out.println("[PogoJump] " + state.riderId + " dismount (flying), pogo returned to inventory");
+                PogoLog.log("[PogoJump] " + state.riderId + " dismount (flying), pogo returned to inventory");
                 RECENT_DISMOUNTS.put(state.riderId, System.nanoTime());
                 Ref<EntityStore> prop = state.other;
                 detach(self, state, type, trace, commands);
@@ -2295,7 +2348,7 @@ public final class PogoRide implements Component<EntityStore> {
                     if (input.type() != null || !input.onGround()) continue;
                     double tilt = tiltMagnitude(state.desiredBodyRotation);
                     if (tilt <= CRASH_TILT) break;
-                    System.out.println("[PogoJump] " + state.riderId + " wipeout (landed at "
+                    PogoLog.log("[PogoJump] " + state.riderId + " wipeout (landed at "
                         + Math.round(Math.toDegrees(tilt)) + " degrees)");
                     crash(self, state, type, trace, commands, player);
                     commands.removeComponent(self, type);
@@ -2323,7 +2376,7 @@ public final class PogoRide implements Component<EntityStore> {
                         crouching = crouching || states.crouching;
                         if (!bounce.groundKnown()) {
                             bounce.seedGround(grounded);
-                            System.out.println("[PogoJump] " + state.riderId + " ground seeded from server: " + grounded);
+                            PogoLog.log("[PogoJump] " + state.riderId + " ground seeded from server: " + grounded);
                         }
                     }
                 }
@@ -2336,7 +2389,7 @@ public final class PogoRide implements Component<EntityStore> {
                 for (InputTrace.Event input : frame.events()) {
                     if (input.type() != null && !controllerHeld) continue;
                     if (input.type() != null) {
-                        System.out.println("[PogoJump] " + state.riderId + " press " + input.type()
+                        PogoLog.log("[PogoJump] " + state.riderId + " press " + input.type()
                             + " grounded=" + grounded + " bouncing=" + bounce.bouncing());
                     }
                     // 0.3.27 wall kick: a click in the air right beside a wall pushes off it.
@@ -2383,7 +2436,7 @@ public final class PogoRide implements Component<EntityStore> {
                             state.restAnim = 0;
                             state.restAnimDueAt = System.nanoTime()
                                 + (crouching ? REST_CROUCH_ANIM_DELAY_NANOS : REST_ANIM_DELAY_NANOS);
-                            System.out.println("[PogoJump] " + state.riderId + " came to rest");
+                            PogoLog.log("[PogoJump] " + state.riderId + " came to rest");
                             finishScore(self, state, commands, "rest");   // 0.3.47
                         }
                         default -> { }
@@ -2392,7 +2445,7 @@ public final class PogoRide implements Component<EntityStore> {
                     // Use the visible pogo axis at takeoff; never add a second vertical force.
                     Rotation3f launchRotation = state.desiredBodyRotation != null
                         ? state.desiredBodyRotation : body.getRotation();
-                    Vector3d launchVelocity = jumpVelocity(result.force(), launchRotation, state.lastShift);
+                    Vector3d launchVelocity = jumpVelocity(result.force(), launchRotation, state.lastShift && state.platformArea == null);
                     if (!state.lastShift && result.kind() != PogoBounce.Kind.BRAKE
                         && result.kind() != PogoBounce.Kind.START) {
                         // 0.3.4: keep part of the last hop's sideways speed (momentum).
@@ -2430,14 +2483,14 @@ public final class PogoRide implements Component<EntityStore> {
                             commands.putComponent(self, Teleport.getComponentType(), step);
                             state.skipTiltUntil = System.nanoTime() + 150_000_000L;
                             launchFrom = raised;   // 0.3.5: check the rest of the takeoff from up there
-                            System.out.println("[PogoJump] " + state.riderId + " step-up onto low block");
+                            PogoLog.log("[PogoJump] " + state.riderId + " step-up onto low block");
                         } else {
                             // 0.2.8: leaning into a wall: bounce straight up instead of stopping.
                             Vector3d straight = new Vector3d(0, result.force(), 0);
                             if (!launchBlocked(world, bounding.getBoundingBox(),
                                 body.getPosition(), straight, commands)) {
                                 launchVelocity = straight;
-                                System.out.println("[PogoJump] " + state.riderId + " takeoff blocked sideways: straight up");
+                                PogoLog.log("[PogoJump] " + state.riderId + " takeoff blocked sideways: straight up");
                             }
                         }
                     }
@@ -2447,7 +2500,7 @@ public final class PogoRide implements Component<EntityStore> {
                         playRide(self, "PogoStop", commands);
                         state.restAnim = 0;
                         state.restAnimDueAt = System.nanoTime() + REST_ANIM_DELAY_NANOS;
-                        System.out.println("[PogoJump] " + state.riderId + " blocked takeoff");
+                        PogoLog.log("[PogoJump] " + state.riderId + " blocked takeoff");
                         continue;
                     }
                     launchedThisTick = true;
@@ -2476,7 +2529,7 @@ public final class PogoRide implements Component<EntityStore> {
                     playRide(self, "PogoLaunch", commands);
                     state.restAnim = 0;
                     state.restAnimDueAt = Long.MAX_VALUE;
-                    System.out.println("[PogoJump] " + state.riderId + " " + result.kind()
+                    PogoLog.log("[PogoJump] " + state.riderId + " " + result.kind()
                         + " force=" + String.format(java.util.Locale.ROOT, "%.1f", result.force())
                         + " combo=" + result.combo() + " velocity=" + launchVelocity
                         + " contact=" + bounce.contactMillis() + "ms buffer=" + bounce.bufferMillis() + "ms"
@@ -2509,7 +2562,7 @@ public final class PogoRide implements Component<EntityStore> {
                 boolean want = airborne && nowCharm - state.charmWallAt < CHARM_LINGER_NANOS;
                 if (want != state.charmOn && PogoJumpCharm.set(self, commands, want)) {
                     state.charmOn = want;
-                    System.out.println("[PogoJump] " + state.riderId + " jump charm " + (want ? "in (wall close)" : "out"));
+                    PogoLog.log("[PogoJump] " + state.riderId + " jump charm " + (want ? "in (wall close)" : "out"));
                 }
             }
             // 0.3.30 stomp mode: crouch held in the air (while bouncing).
@@ -2518,12 +2571,18 @@ public final class PogoRide implements Component<EntityStore> {
                 && frame.crouching() && bounce.bouncing();
             if (state.stompMode && !wasStomp) state.stompStartAt = System.nanoTime();
             if (state.stompMode != wasStomp) {
-                System.out.println("[PogoJump] " + state.riderId + " stomp mode " + (state.stompMode ? "ON" : "off"));
+                PogoLog.log("[PogoJump] " + state.riderId + " stomp mode " + (state.stompMode ? "ON" : "off"));
             }
             if (!state.stompMode) state.stompPushAt = 0;
             if (state.stompMode && !launchedThisTick) {
                 stompModePush(state, frame, chunk.getComponent(index, Velocity.getComponentType()),
                     chunk.getComponent(index, HeadRotation.getComponentType()));
+            } else if (state.platformArea != null && !launchedThisTick && bounce != null && bounce.bouncing()
+                && frame != null && frame.groundKnown() && !frame.grounded()) {
+                platformPush(state, frame, chunk.getComponent(index, Velocity.getComponentType()),
+                    chunk.getComponent(index, HeadRotation.getComponentType()));
+            } else {
+                state.platformPushAt = 0;
             }
             // 0.3.27 stomp: coming down on a player launches them, on a mob hurts it (by fall height).
             if (bounce != null && frame != null && frame.groundKnown()) {
@@ -2537,7 +2596,7 @@ public final class PogoRide implements Component<EntityStore> {
                 Velocity v = chunk.getComponent(index, Velocity.getComponentType());
                 if (rebound > 0 && v != null) {
                     Rotation3f rot = state.desiredBodyRotation != null ? state.desiredBodyRotation : body.getRotation();
-                    Vector3d up = jumpVelocity(rebound, rot, state.lastShift);
+                    Vector3d up = jumpVelocity(rebound, rot, state.lastShift && state.platformArea == null);
                     launchedThisTick = true;
                     state.lastLaunchX = up.x;
                     state.lastLaunchZ = up.z;
@@ -2606,7 +2665,7 @@ public final class PogoRide implements Component<EntityStore> {
             boolean frozen = body.getPosition().y > PROP_FREEZE_Y;
             if (frozen != state.propFrozen) {
                 state.propFrozen = frozen;
-                System.out.println("[PogoJump] " + state.riderId + (frozen
+                PogoLog.log("[PogoJump] " + state.riderId + (frozen
                     ? " above y " + (int) PROP_FREEZE_Y + ": hidden pogo waits at " + pogo.getPosition()
                     : " back below y " + (int) PROP_FREEZE_Y + ": hidden pogo follows again"));
             }
@@ -2678,6 +2737,29 @@ public final class PogoRide implements Component<EntityStore> {
     static final long HANDOFF_DELAY_NANOS = 120_000_000L;
 
     /** 0.3.30 stomp mode, every 0.1 s: dive faster, and WASD (camera-relative) pushes you sideways. */
+    /** 0.4.20: platform mode air steering. WASD (relative to where you look) pushes you sideways
+     *  through the air, up to PLATFORM_AIR_SPEED, so you can line up over the next platform. */
+    static final double PLATFORM_AIR_ACCEL = 24.0;   // blocks/s per second, same feel as stomp mode
+    static final double PLATFORM_AIR_SPEED = 7.0;    // no more pushing past this speed in the held direction
+
+    private static void platformPush(PogoRide state, InputTrace.Frame frame, Velocity velocity, HeadRotation head) {
+        if (velocity == null || head == null) return;
+        long now = System.nanoTime();
+        if (state.platformPushAt != 0 && now - state.platformPushAt < 100_000_000L) return;
+        double dt = state.platformPushAt == 0 ? 0.1 : Math.min(0.2, (now - state.platformPushAt) / 1e9);
+        state.platformPushAt = now;
+        double lx = frame.localX(), lz = frame.localZ();
+        double len = Math.hypot(lx, lz);
+        if (len <= 1e-5) return;
+        Vector3d wish = new Vector3d(lx / len, 0, lz / len).rotateY(head.getRotation().yaw());
+        double[] v = horizontalSpeed(state);
+        double along = v == null ? 0 : v[0] * wish.x + v[1] * wish.z;
+        double room = PLATFORM_AIR_SPEED - along;
+        if (room <= 0) return;
+        double push = Math.min(room, PLATFORM_AIR_ACCEL * dt);
+        velocity.addInstruction(new Vector3d(wish.x * push, 0, wish.z * push), new VelocityConfig(), ChangeVelocityType.Add);
+    }
+
     private static void stompModePush(PogoRide state, InputTrace.Frame frame, Velocity velocity,
                                       HeadRotation head) {
         if (velocity == null) return;
@@ -2875,7 +2957,7 @@ public final class PogoRide implements Component<EntityStore> {
         if (mismatch && now - state.leanLogAt < 250_000_000L) return;
         state.leanLogAt = now;
         Rotation3f b = body.getRotation();
-        System.out.println(String.format(java.util.Locale.ROOT,
+        PogoLog.log(String.format(java.util.Locale.ROOT,
             "[PogoLean] %s physics F%.0f L%.0f | pose %s | body pitch %.1f roll %.1f%s",
             state.riderId, -Math.toDegrees(tilt.pitch()), Math.toDegrees(tilt.roll()), state.leanClip,
             Math.toDegrees(b.pitch()), Math.toDegrees(b.roll()), mismatch ? "  OUT OF SYNC -> body set upright" : ""));
@@ -2941,7 +3023,7 @@ public final class PogoRide implements Component<EntityStore> {
         Sample activate(UUID id, byte slot) {
             Sample sample = new Sample(slot);
             states.put(id, sample);
-            System.out.println("[PogoTilt] Input session activated for " + id);
+            PogoLog.log("[PogoTilt] Input session activated for " + id);
             return sample;
         }
 
@@ -3035,7 +3117,7 @@ public final class PogoRide implements Component<EntityStore> {
                 long nowReport = System.nanoTime();
                 if (sample.packetReportAt == 0) sample.packetReportAt = nowReport;
                 if (nowReport - sample.packetReportAt >= 2_000_000_000L) {
-                    System.out.println("[PogoJump] " + player.getUuid() + " packets(2s, via " + via + "): "
+                    PogoLog.log("[PogoJump] " + player.getUuid() + " packets(2s, via " + via + "): "
                         + sample.packetCounts);
                     sample.packetCounts.clear();
                     sample.packetReportAt = nowReport;
@@ -3072,7 +3154,7 @@ public final class PogoRide implements Component<EntityStore> {
                         String value = "ground=" + s.onGround + " jumping=" + s.jumping
                             + " falling=" + s.falling;
                         if (!sample.description.equals(value)) {
-                            System.out.println("[PogoAttach] ClientMovement " + value);
+                            PogoLog.log("[PogoAttach] ClientMovement " + value);
                             sample.description = value;
                         }
                         if (!sample.groundKnown || sample.onGround != s.onGround) {
@@ -3085,12 +3167,12 @@ public final class PogoRide implements Component<EntityStore> {
                             + " crouching=" + s.crouching + " idle=" + s.idle + " horizontalIdle=" + s.horizontalIdle
                             + " sliding=" + s.sliding + " rolling=" + s.rolling + " gliding=" + s.gliding;
                         if (!keys.equals(sample.lastStates)) {
-                            System.out.println("[PogoJump] " + player.getUuid() + " states " + keys);
+                            PogoLog.log("[PogoJump] " + player.getUuid() + " states " + keys);
                             sample.lastStates = keys;
                         }
                         boolean shift = s.sprinting || s.walking;
                         if (shift != sample.shift) {
-                            System.out.println("[PogoJump] " + player.getUuid() + " shift=" + shift
+                            PogoLog.log("[PogoJump] " + player.getUuid() + " shift=" + shift
                                 + " (sprinting=" + s.sprinting + " walking=" + s.walking + ")");
                         }
                         sample.shift = shift;
@@ -3099,7 +3181,7 @@ public final class PogoRide implements Component<EntityStore> {
                         // 0.2.9: only jumps that start on the ground are Space presses. "jumping" while
                         // already airborne is the game's rising state after a launch, not a key press.
                         if (s.jumping && !sample.jumping && s.onGround && sample.pendingPresses < 32) {
-                            System.out.println("[PogoJump] " + player.getUuid() + " space (jump) ground=" + s.onGround);
+                            PogoLog.log("[PogoJump] " + player.getUuid() + " space (jump) ground=" + s.onGround);
                             sample.events.add(new Event(InteractionType.Primary, s.onGround, System.nanoTime()));
                             sample.pendingPresses++;
                         }
@@ -3107,7 +3189,7 @@ public final class PogoRide implements Component<EntityStore> {
                         // 0.3.28 test: a mid-air jump from the hidden jump charm = Space in the air.
                         if (s.extraJumpsUsed != sample.extraJumpsUsed) {
                             if (!s.onGround && s.extraJumpsUsed != 0 && sample.pendingPresses < 32) {
-                                System.out.println("[PogoJump] " + player.getUuid() + " MID-AIR SPACE (extra jump "
+                                PogoLog.log("[PogoJump] " + player.getUuid() + " MID-AIR SPACE (extra jump "
                                     + s.extraJumpsUsed + ")");
                                 sample.events.add(new Event(InteractionType.Primary, false, System.nanoTime()));
                                 sample.pendingPresses++;
@@ -3172,7 +3254,7 @@ public final class PogoRide implements Component<EntityStore> {
                                     String report = direction.name();
                                     if (!report.equals(sample.lastDirectionReport)) {
                                         sample.lastDirectionReport = report;
-                                        System.out.println("[PogoTilt] " + player.getUuid()
+                                        PogoLog.log("[PogoTilt] " + player.getUuid()
                                             + " direction=" + report);
                                     }
                                 }
@@ -3180,14 +3262,14 @@ public final class PogoRide implements Component<EntityStore> {
                             continue;
                         }
                         if (!update.initial) continue;
-                        System.out.println("[PogoAttach] Interaction " + update.interactionType);
+                        PogoLog.log("[PogoAttach] Interaction " + update.interactionType);
                         if (update.interactionType == InteractionType.Use) sample.usePressed = true;
                         // 0.3.53: right click gets off again (like F); Tab opens the menu.
                         if (update.interactionType == InteractionType.Secondary) sample.usePressed = true;
                         // 0.3.60: middle click (Pick) opens the pogo menu. It opens nothing on the client,
                         // so there's no inventory flash like Tab had.
                         if (update.interactionType == InteractionType.Pick) {
-                            System.out.println("[PogoJump] " + player.getUuid() + " " + update.interactionType + " while riding: pogo menu");
+                            PogoLog.log("[PogoJump] " + player.getUuid() + " " + update.interactionType + " while riding: pogo menu");
                             openMenuFromTab(player);
                         }
                         // 0.3.46: Q (Ability 1) toggles the headlight (E never reaches the server while riding).
@@ -3202,14 +3284,14 @@ public final class PogoRide implements Component<EntityStore> {
                                 sample.lightPressed = !sample.lightPressed;   // 0.3.63: the light flips on the press itself
                             } else if (sample.qRepeatLogged < 3) {
                                 sample.qRepeatLogged++;
-                                System.out.println("[PogoJump] " + player.getUuid() + " Q repeat after "
+                                PogoLog.log("[PogoJump] " + player.getUuid() + " Q repeat after "
                                     + (nowQ - sample.qLastSeen) / 1_000_000 + " ms");
                             }
                             sample.qLastSeen = nowQ;
                             if (!sample.qMenuDone && nowQ - sample.qHoldStart >= Q_HOLD_MENU_NANOS) {
                                 sample.qMenuDone = true;
                                 sample.lightPressed = !sample.lightPressed;   // undo the press's light flip
-                                System.out.println("[PogoJump] " + player.getUuid() + " held Q: pogo menu");
+                                PogoLog.log("[PogoJump] " + player.getUuid() + " held Q: pogo menu");
                                 openMenuFromTab(player);
                             }
                         }

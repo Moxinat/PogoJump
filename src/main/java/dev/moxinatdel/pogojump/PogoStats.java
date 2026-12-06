@@ -103,9 +103,9 @@ final class PogoStats {
                     } catch (RuntimeException bad) { /* skip a broken line */ }
                 }
             }
-            System.out.println("[PogoJump] pogo stats loaded: " + ENTRIES.size() + " players");
+            PogoLog.log("[PogoJump] pogo stats loaded: " + ENTRIES.size() + " players");
         } catch (IOException ex) {
-            System.out.println("[PogoJump] could not read " + file + ": " + ex);
+            PogoLog.log("[PogoJump] could not read " + file + ": " + ex);
         }
         for (Stat s : Stat.values()) HOLDER.put(s, computeHolder(s));
         Thread saver = new Thread(() -> {
@@ -133,7 +133,7 @@ final class PogoStats {
                 }
             }
         } catch (IOException ex) {
-            System.out.println("[PogoJump] could not read leaderboard.properties: " + ex);
+            PogoLog.log("[PogoJump] could not read leaderboard.properties: " + ex);
         }
         for (Stat s : Stat.values()) {
             try { MIN.put(s, Long.parseLong(p.getProperty("min." + s.id).trim())); }
@@ -158,7 +158,7 @@ final class PogoStats {
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
             dirty = true;
-            System.out.println("[PogoJump] could not write " + file + ": " + ex);
+            PogoLog.log("[PogoJump] could not write " + file + ": " + ex);
         }
     }
 
@@ -171,7 +171,7 @@ final class PogoStats {
             Files.copy(file, file.resolveSibling(name), StandardCopyOption.REPLACE_EXISTING);
             return name;
         } catch (IOException ex) {
-            System.out.println("[PogoJump] could not back up stats: " + ex);
+            PogoLog.log("[PogoJump] could not back up stats: " + ex);
             return null;
         }
     }
@@ -318,7 +318,7 @@ final class PogoStats {
     /** 0.3.75: a small title card too (not for players in a live ice arena game, so it never
      *  covers the countdown or OUT! titles). */
     static void announce(String text, String title, String sub) {
-        System.out.println("[PogoJump] record: " + text);
+        PogoLog.log("[PogoJump] record: " + text);
         for (PlayerRef p : Universe.get().getPlayers()) {
             if (!PogoRide.isRidingNow(p.getUuid())) continue;
             p.sendMessage(Message.raw("[PogoJump] " + text));

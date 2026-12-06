@@ -2,6 +2,110 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.23: quiet logs
+
+- **Much quieter server log.** The mod used to print several lines a second while you ride (movement, input, lean, every bounce, packets). Now only the important lines print by default:
+  - loading and saving,
+  - errors,
+  - ice arena games (start, knockouts, results),
+  - platform areas being created,
+  - resets and records,
+  - pogos returned after a logout.
+  - In your last session that's 9 lines instead of 1,225.
+- **`/pogo debuglog`** (admins) turns the detailed lines back on for testing or bug reports. Run it again to turn them off. They're always off again after a restart.
+- Under the hood: every log line now goes through one class (`PogoLog`), so it's one switch to change.
+- Gameplay is the same as 0.4.22.
+
+## PogoJump 0.4.22: /pogoplatforms fix
+
+- **`/pogoplatforms` was missing in 0.4.21.** The server refused to register it ("Invalid permission node"), because the game's automatic permission name for a command includes the mod's group, "Moxinat & DEL", and `&` isn't allowed in one. The other root commands (`/pogoice`, `/pogo`) already switch that automatic node off; `/pogoplatforms` now does too. Its commands still check for admin themselves, as before.
+- Everything else is the same as 0.4.21.
+
+## PogoJump 0.4.21: team mode, platform areas, more spectator spots, selection tool, chimney fix
+
+All new commands are admin only (the `pogojump.admin` permission, or the owner of a singleplayer world).
+
+### Team mode
+
+- `/pogoice setgamemode <arena> team` (or `normal`) switches an arena between the normal game and team mode.
+- `/pogoice setnumberofteams <arena> <2-4>` sets how many teams the arena has.
+- `/pogoice setteamspawn <arena> <team 1-4> <name> <radius> [colour]` makes a team pad where you stand.
+  - Build the pad yourself out of any blocks (carpet, coloured blocks, clay...). The mod doesn't place or check blocks; the pad is just the area.
+  - Stand in the middle and give half its width as the radius: 2.5 for a 5 x 5 pad, 5.5 for 11 x 11. Decimals are fine, and going a little over doesn't matter.
+  - **Team colour** (used in chat and the win title): add it to the end, e.g. `/pogoice setteamspawn icearenashowcase 1 Elves 2.5 green`.
+    - Colours: red, blue, green, yellow, orange, purple, pink, aqua, white, grey, or a hex code like `#ff8800`.
+    - A chosen colour is always used, even if another team has it. Run the command again with another colour to change it.
+    - Without one: a team named after a colour uses it. Otherwise the team keeps the colour it had, or gets a random one no other team is using (the message says which). It's saved, so it stays the same.
+- **Starting:** `/pogoice start <arena> [seconds]` takes everyone standing on a pad and puts them on that team.
+  - Each team is teleported into the part of the arena nearest its own pad (closer to its pad than to any other team's), spread out and facing the middle.
+  - Players land on any ice they can stand on in that part, at any height: the floor, a raised island or a floating chunk. They're never put in the air or inside stacked ice. If a team's part has no floor ice, they land on whatever ice is there.
+  - Empty teams are left out: 4 pads with nobody on yellow means a 3-team game.
+  - No auto-balancing: 5 on green and 6 on red is how the game goes.
+- **During the game:**
+  - Knocked-out players go back to their team's pad instead of a spectator spot.
+  - No knockout or stomp points for taking out a teammate.
+  - The HUD shows a team scoreboard (points and players left per team), the top player (MVP), and your own team.
+- **Winning:** the game ends when only one team has players left, or when time runs out. Teams with players left beat wiped-out teams, then the most points wins. Team points are the members' points added up (ice, stomps, knockouts, gold, survival).
+
+### More spectator spots
+
+- `/pogoice spectator <arena> [1-4]` sets spot 1 to 4 where you stand. Leaving the number out sets spot 1 (the old behaviour).
+- Knocked-out players in a normal game get a random spot out of the ones set.
+- `/pogoice spectator <arena> clear` removes them all.
+- Arenas saved by older versions keep their spot as spot 1.
+
+### Arenas from two corners
+
+- `/pogoice pos1` and `/pogoice pos2` mark the corners of a box at the block you stand in.
+- `/pogoice create <arena>` with no radius then scans that box (the radius form still works). The box includes 1 block below the lower corner, so the ice you stand on is caught.
+- `/pogoice create <arena> <radius>` still scans around you as before.
+- `rescan` uses the box too. Max 321 blocks a side.
+
+### Typing the optional numbers
+
+Hytale only accepts optional values as `--name=value`, so `start`, `spectator`, `create` and `respawn` now take the extra word directly as a second form of the command. `/pogoice start icearenashowcase 120`, `/pogoice spectator icearenashowcase 2`, `/pogoice create icearenashowcase 30` and `/pogoice respawn icearenashowcase 20 green` all work.
+
+### Wall jumping in a U-shaped chimney
+
+- When two parallel walls are within 10 blocks of each other and both at least 10 blocks tall, the pogo now treats them as a chimney and ignores any other wall, like the end wall of a U.
+  - **Wall lean help:** it leans for the two chimney walls only. Next to the end wall it no longer leans away from it; between the chimney walls you steer yourself, as before.
+  - **Sideways wall jumping:** in a chimney the lean help also works while you hold WASD. Within 2 blocks of a chimney wall it leans you away from that wall whatever you press, so you can face along the chimney and zig-zag up sideways: tilt left, kick off the left wall, it leans you right for the right wall, and so on. Between the walls WASD steers as normal. Outside chimneys nothing changed: holding WASD still turns the help off.
+  - **Wall kicks in a corner:** you kick off the chimney wall only, instead of diagonally away from both walls, so the end wall doesn't push you out of the chimney.
+- **Tubes** (tall walls on all four sides): the keys you hold pick the pair. Holding A or D uses the walls to your left and right; W or S uses the walls in front and behind. The other two walls are ignored, like the end wall of a U. With no keys held it leans away from the nearest wall, as before. A kick in a tube corner kicks off the wall the pogo is leaning away from.
+- A single wall, or two walls more than 10 blocks apart or under 10 blocks tall, work the same as before.
+
+### Platform areas (new)
+
+For platform climbs like a tower of ledges: landing at an angle used to fling you off the platform.
+
+- **Mark the area** around the climb (admin only):
+  - `/pogoplatforms create <name>` uses the area you selected with the game's selection tool, or your `/pogoplatforms pos1` and `pos2` corners (the same corners as `/pogoice pos1/pos2`).
+  - `/pogoplatforms create <name> <radius>` uses a box that many blocks around you instead.
+  - `/pogoplatforms delete <name>` and `/pogoplatforms list`.
+  - The area counts 4 blocks above its top, so landing on the top platform still counts.
+- **Inside a platform area:**
+  - The pogo stays upright, so every landing bounces you straight up instead of flinging you sideways.
+  - WASD moves you through the air (relative to where you look) instead of tilting, up to 7 blocks/s, so you can line up over the next platform as you come down.
+  - No flips, no sprint hops and no wall lean help in there. Stomp mode (crouch) still works.
+  - The server log says `platform mode ON (<name>)` and `platform mode off` as you go in and out.
+- Areas are saved in `platform_areas.txt` next to the ice arenas.
+
+### The game's selection tool
+
+- `/pogoice create <name>` (no radius) and `/pogoplatforms create <name>` can use the area picked with the game's own selection tool.
+- If you've set pos1/pos2, those are used first. They're cleared after a successful create, so the selection tool works next time.
+
+### Autofill
+
+- As you type a `/pogoice` or `/pogoplatforms` command, the game suggests:
+  - **Arena and platform names** that exist in your world. `repair` and `respawn` also offer `default` (ice outside arenas).
+  - **Choices** for team number (1-4), team name (Red, Blue, Green, Yellow), team colour, game mode (normal/team), number of teams (2-4), spectator spot (1-4, clear), ice stage (full/green/yellow/red) and game length (60, 120, 180, 300).
+- The command help now names the parts more clearly: `<name of arena>`, `<name of platform>`, `<team number>`, `<team name>`, `<team colour>`, `<game mode>`, `<number of teams>`, `<spectator spot>`.
+
+### Other
+
+- `/pogoice info` shows the box or radius, the game mode, each team's pad and how many spectator spots are set.
+
 ## PogoJump 0.4.19: clean-up for the repository
 
 Plays the same as 0.4.18. Only the project was tidied.

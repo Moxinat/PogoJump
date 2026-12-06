@@ -48,10 +48,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * 0.3.50: named ice arenas (pogo spleef), as planned in the design chat.
  *
  *   /pogoice create <name> <radius>          scan around you once and save every ice block's position
+ *   /pogoice pos1 / pos2, create <name>      0.4.20: or scan the box between two corners you stood at
  *   /pogoice rescan <name>                   scan again after editing (keeps ice that pogos broke)
  *   /pogoice reset <name>                    every saved ice block back to full, instantly
  *   /pogoice losey <name> <y>                fall below this height and you're out
- *   /pogoice spectator <name>                this arena's own teleport spot (where you stand)
+ *   /pogoice spectator <name> [1-4|clear]    this arena's own teleport spots (where you stand); out players get a random one
+ *   /pogoice setgamemode <name> normal|team  0.4.20 team mode
+ *   /pogoice setnumberofteams <name> <2-4>
+ *   /pogoice setteamspawn <name> <team> <teamname> <radius>   team pad (square, centred where you stand)
  *   /pogoice repair <name> <secs>            cracked ice heals 1 stage per N s left alone (0 = off)
  *   /pogoice respawn <name> <secs> [stage]   gone ice comes back after N s (full/green/yellow/red; 0 = off)
  *   /pogoice start <name> [secs] / stop <name>
@@ -76,7 +80,16 @@ final class PogoIceArena {
         String world;
         int cx, cy, cz, radius;
         Integer loseY;                 // null = 1 below the lowest ice layer
-        double[] spectator;            // x, y, z, yaw; null = the server-wide spot
+        final double[][] spectators = new double[4][];   // 0.4.20: up to 4 spots (x, y, z, yaw); none = the server-wide spot
+        int[] box;                     // 0.4.20: x0 y0 z0 x1 y1 z1 scanned for ice; null = centre +- radius
+        boolean teamMode;              // 0.4.20
+        int teamCount = 2;
+        final Team[] teams = new Team[4];
+        final Map<UUID, Integer> teamOf = new ConcurrentHashMap<>();   // running game: player -> team index
+        final List<Integer> teamsInPlay = new java.util.concurrent.CopyOnWriteArrayList<>();
+        volatile boolean teamGame;     // this game was started in team mode
+        final Map<UUID, double[]> startSpot = new ConcurrentHashMap<>();
+        long entryGraceUntil;
         volatile Settings settings = new Settings(0, 0, 0);   // arenas: no timers until set
         final List<int[]> spots = new ArrayList<>();
         int minX, maxX, minZ, maxZ, lowY, highY;
@@ -109,6 +122,14 @@ final class PogoIceArena {
 
         Arena(String name) { this.name = name; }
 
+        int[] scanBox() {
+            return box != null ? box : new int[] { cx - radius, Math.max(0, cy - radius), cz - radius,
+                cx + radius, Math.min(319, cy + radius), cz + radius };
+        }
+
+        boolean hasSpectator() { for (double[] d : spectators) if (d != null) return true; return false; }
+        int spectatorCount() { int n = 0; for (double[] d : spectators) if (d != null) n++; return n; }
+
         void bounds() {
             minX = minZ = lowY = Integer.MAX_VALUE;
             maxX = maxZ = highY = Integer.MIN_VALUE;
@@ -126,6 +147,111 @@ final class PogoIceArena {
             return !spots.isEmpty() && p.x >= minX && p.x < maxX + 1 && p.z >= minZ && p.z < maxZ + 1
                 && p.y >= lowY - below && p.y <= highY + above;
         }
+    }
+
+    /** 0.4.20: a team's pad: players standing on it at /pogoice start play for this team. */
+    static final class Team {
+        String name;
+        double[] spot;   // pad centre x, y, z, yaw
+        String colour;   // 0.4.20: random pick when the name isn't a colour (saved, so it stays the same)
+        double radius;   // half the pad's width, from where the admin stood (5 x 5 pad = 2.5)
+        boolean on(Vector3d p) {
+            return spot != null && Math.abs(p.x - spot[0]) <= radius && Math.abs(p.z - spot[2]) <= radius
+                && p.y >= spot[1] - 2 && p.y <= spot[1] + 4;
+        }
+    }
+
+    static final String[] TEAM_DEFAULTS = { "Red", "Blue", "Green", "Yellow" };
+    private static final String[] TEAM_DEFAULT_COLOURS = { "#ff5555", "#5599ff", "#55dd55", "#ffdd44" };
+
+    static String teamName(Arena a, int k) {
+        Team t = k >= 0 && k < 4 ? a.teams[k] : null;
+        return t != null && t.name != null ? t.name : TEAM_DEFAULTS[Math.max(0, Math.min(3, k))];
+    }
+
+    /** A colour for chat and titles: the team name if it is one, else the random colour it was given, else the team number's default. */
+    static String teamColour(Arena a, int k) {
+        Team t = k >= 0 && k < 4 ? a.teams[k] : null;
+        if (t != null && t.colour != null) return t.colour;   // chosen with the command, or a random pick
+        String named = namedColour(teamName(a, k));
+        if (named != null) return named;
+        return TEAM_DEFAULT_COLOURS[Math.max(0, Math.min(3, k))];
+    }
+
+    /** Colours a random pick can get, with names for the setup message. */
+    private static final String[][] RANDOM_COLOURS = {
+        { "red", "#ff5555" }, { "blue", "#5599ff" }, { "green", "#55dd55" }, { "yellow", "#ffdd44" }, { "orange", "#ff9933" },
+        { "purple", "#bb77ff" }, { "pink", "#ff77cc" }, { "aqua", "#55dddd" }, { "white", "#ffffff" } };
+
+    /** A random colour no other team in this arena already shows. */
+    static String[] pickColour(Arena a, int except) {
+        List<String> used = new ArrayList<>();
+        for (int k = 0; k < 4; k++) if (k != except && a.teams[k] != null && a.teams[k].spot != null) used.add(teamColour(a, k));
+        List<String[]> free = new ArrayList<>();
+        for (String[] c : RANDOM_COLOURS) if (!used.contains(c[1])) free.add(c);
+        if (free.isEmpty()) free = java.util.Arrays.asList(RANDOM_COLOURS);
+        return free.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(free.size()));
+    }
+
+    /** A colour typed in setteamspawn: a colour name or a hex code (#rrggbb or rrggbb), else null. */
+    static String parseColour(String text) {
+        String c = text.trim().toLowerCase(Locale.ROOT);
+        if (c.matches("#?[0-9a-f]{6}")) return c.startsWith("#") ? c : "#" + c;
+        return namedColour(c);
+    }
+
+    /** The colour a team name means, or null if the name isn't a colour. */
+    static String namedColour(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        return switch (n) {
+            case "red", "crimson" -> "#ff5555";
+            case "blue", "navy" -> "#5599ff";
+            case "green", "lime" -> "#55dd55";
+            case "yellow", "gold" -> "#ffdd44";
+            case "orange" -> "#ff9933";
+            case "purple", "violet" -> "#bb77ff";
+            case "pink" -> "#ff77cc";
+            case "white", "snow" -> "#ffffff";
+            case "black", "grey", "gray", "silver" -> "#aaaaaa";
+            case "aqua", "cyan", "teal", "ice" -> "#55dddd";
+            default -> null;
+        };
+    }
+
+    static int teamPoints(Arena a, int k) {
+        int sum = 0;
+        for (Map.Entry<UUID, Integer> e : a.teamOf.entrySet()) if (e.getValue() == k) sum += a.points.getOrDefault(e.getKey(), 0);
+        return sum;
+    }
+
+    static int teamAlive(Arena a, int k) {
+        int n = 0;
+        for (UUID id : a.alive) { Integer t = a.teamOf.get(id); if (t != null && t == k) n++; }
+        return n;
+    }
+
+    static int teamSize(Arena a, int k) {
+        int n = 0;
+        for (Integer t : a.teamOf.values()) if (t == k) n++;
+        return n;
+    }
+
+    /** Teams with players left first, then most points, then most players left. */
+    static List<Integer> teamStandings(Arena a) {
+        List<Integer> order = new ArrayList<>(a.teamsInPlay);
+        order.sort((x, y) -> {
+            int c = Boolean.compare(teamAlive(a, y) > 0, teamAlive(a, x) > 0);
+            if (c == 0) c = Integer.compare(teamPoints(a, y), teamPoints(a, x));
+            if (c == 0) c = Integer.compare(teamAlive(a, y), teamAlive(a, x));
+            return c;
+        });
+        return order;
+    }
+
+    private static boolean sameTeam(Arena a, UUID x, UUID y) {
+        if (!a.teamGame || x == null || y == null) return false;
+        Integer tx = a.teamOf.get(x), ty = a.teamOf.get(y);
+        return tx != null && tx.equals(ty);
     }
 
     /** Who broke the ice under a player, and when (for knockout credit). */
@@ -239,6 +365,7 @@ final class PogoIceArena {
         long now = System.nanoTime();
         for (Arena a : arenas()) {
             if (!a.live() || !a.alive.contains(by) || !a.alive.contains(target)) continue;
+            if (sameTeam(a, by, target)) return;   // 0.4.20: no points for stomping a teammate
             String pair = by + ">" + target;
             Long last = a.stompPaid.get(pair);
             if (last != null && now - last < STOMP_POINT_COOLDOWN_NANOS) return;
@@ -288,7 +415,24 @@ final class PogoIceArena {
                         case "world" -> { if (a != null) a.world = line.substring(6); }
                         case "centre" -> { if (a != null) { a.cx = i(p[1]); a.cy = i(p[2]); a.cz = i(p[3]); a.radius = i(p[4]); } }
                         case "losey" -> { if (a != null) a.loseY = i(p[1]); }
-                        case "spectator" -> { if (a != null) a.spectator = doubles(p, 1); }
+                        case "spectator" -> { if (a != null) a.spectators[0] = doubles(p, 1); }
+                        case "spectatorslot" -> { if (a != null) { int k = i(p[1]); if (k >= 0 && k < 4) a.spectators[k] = doubles(p, 2); } }
+                        case "box" -> { if (a != null) a.box = new int[] { i(p[1]), i(p[2]), i(p[3]), i(p[4]), i(p[5]), i(p[6]) }; }
+                        case "mode" -> { if (a != null) a.teamMode = p[1].equals("team"); }
+                        case "teams" -> { if (a != null) a.teamCount = Math.max(2, Math.min(4, i(p[1]))); }
+                        case "team" -> {
+                            if (a != null) {
+                                int k = i(p[1]);
+                                if (k >= 0 && k < 4) {
+                                    Team t = new Team();
+                                    t.radius = Double.parseDouble(p[2]);
+                                    t.spot = doubles(p, 3);
+                                    t.name = p.length > 7 ? p[7] : TEAM_DEFAULTS[k];
+                                    if (p.length > 8) t.colour = p[8];
+                                    a.teams[k] = t;
+                                }
+                            }
+                        }
                         case "timers" -> { if (a != null) a.settings = new Settings(i(p[1]), i(p[2]), i(p[3])); }
                         case "ice" -> { if (a != null) a.spots.add(new int[] { i(p[1]), i(p[2]), i(p[3]) }); }
                         default -> { }
@@ -299,9 +443,9 @@ final class PogoIceArena {
             }
             for (Arena a : ARENAS.values()) a.bounds();
             reindex();
-            System.out.println("[PogoJump] ice arenas loaded: " + ARENAS.size() + ", default timers " + defaults);
+            PogoLog.log("[PogoJump] ice arenas loaded: " + ARENAS.size() + ", default timers " + defaults);
         } catch (IOException | RuntimeException ex) {
-            System.out.println("[PogoJump] could not read " + file + ": " + ex);
+            PogoLog.log("[PogoJump] could not read " + file + ": " + ex);
         }
     }
 
@@ -322,7 +466,7 @@ final class PogoIceArena {
         a.radius = Math.max(a.maxX - a.minX, a.maxZ - a.minZ) / 2 + 1;
         ARENAS.put(a.name, a);
         save();
-        System.out.println("[PogoJump] imported the 0.3.49 ice arena as \"arena\"");
+        PogoLog.log("[PogoJump] imported the 0.3.49 ice arena as \"arena\"");
     }
 
     private static int i(String s) { return Integer.parseInt(s); }
@@ -343,7 +487,17 @@ final class PogoIceArena {
             out.append("world ").append(a.world).append('\n');
             out.append("centre ").append(a.cx).append(' ').append(a.cy).append(' ').append(a.cz).append(' ').append(a.radius).append('\n');
             if (a.loseY != null) out.append("losey ").append(a.loseY).append('\n');
-            if (a.spectator != null) out.append("spectator ").append(fmt(a.spectator)).append('\n');
+            if (a.spectators[0] != null) out.append("spectator ").append(fmt(a.spectators[0])).append('\n');
+            for (int k = 1; k < 4; k++) if (a.spectators[k] != null) out.append("spectatorslot ").append(k).append(' ').append(fmt(a.spectators[k])).append('\n');
+            if (a.box != null) out.append("box ").append(a.box[0]).append(' ').append(a.box[1]).append(' ').append(a.box[2]).append(' ')
+                .append(a.box[3]).append(' ').append(a.box[4]).append(' ').append(a.box[5]).append('\n');
+            if (a.teamMode) out.append("mode team\n");
+            if (a.teamCount != 2) out.append("teams ").append(a.teamCount).append('\n');
+            for (int k = 0; k < 4; k++) {
+                Team t = a.teams[k];
+                if (t != null && t.spot != null) out.append("team ").append(k).append(' ').append(String.format(Locale.ROOT, "%.2f", t.radius)).append(' ').append(fmt(t.spot))
+                    .append(' ').append(t.name).append(t.colour != null ? " " + t.colour : "").append('\n');
+            }
             Settings s = a.settings;
             out.append("timers ").append(s.repair()).append(' ').append(s.respawn()).append(' ').append(s.respawnStage()).append('\n');
             for (int[] p : a.spots) out.append("ice ").append(p[0]).append(' ').append(p[1]).append(' ').append(p[2]).append('\n');
@@ -352,7 +506,7 @@ final class PogoIceArena {
             Files.createDirectories(file.getParent());
             Files.writeString(file, out.toString(), StandardCharsets.UTF_8);
         } catch (IOException ex) {
-            System.out.println("[PogoJump] could not write " + file + ": " + ex);
+            PogoLog.log("[PogoJump] could not write " + file + ": " + ex);
         }
     }
 
@@ -374,9 +528,15 @@ final class PogoIceArena {
         try { return Universe.get().getWorld(a.world); } catch (RuntimeException ex) { return null; }
     }
 
-    /** Where knocked-out players go: the arena's own spot, else the server-wide one, else just off the arena's edge. */
-    private static double[] spectatorFor(Arena a) {
-        if (a.spectator != null) return a.spectator;
+    /** Where a knocked-out player goes: their team's pad in a team game, else a random one of the arena's
+     *  own spots, else the server-wide one, else just off the arena's edge. */
+    private static double[] spectatorFor(Arena a, UUID id) {
+        Integer k = id == null || !a.teamGame ? null : a.teamOf.get(id);
+        Team t = k == null ? null : a.teams[k];
+        if (t != null && t.spot != null) return t.spot;
+        List<double[]> own = new ArrayList<>();
+        for (double[] d : a.spectators) if (d != null) own.add(d);
+        if (!own.isEmpty()) return own.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(own.size()));
         if (spectatorSpot != null && a.world.equals(spectatorWorld)) return spectatorSpot;
         return new double[] { a.maxX + 4.5, a.highY + 4, (a.minZ + a.maxZ) / 2.0 + 0.5, (float) (Math.PI / 2) };
     }
@@ -392,15 +552,16 @@ final class PogoIceArena {
 
     /** World thread: find every ice block within radius of the centre. Sections whose palette has
      *  no ice are skipped without reading a single block, so a big radius is cheap. */
-    private static Scan scan(World world, int cx, int cy, int cz, int r) {
+    private static Scan scan(World world, int[] b) {
         SectionReader blocks = new SectionReader(world.getChunkStore());
         IntArrayList ice = new IntArrayList();
         for (int s = 0; s < PogoIce.STAGES.length; s++) ice.add(PogoIce.idOf(s));
         List<int[]> found = new ArrayList<>();
         int unloaded = 0, read = 0;
-        int y0 = Math.max(0, cy - r), y1 = Math.min(319, cy + r);
-        for (int sx = Math.floorDiv(cx - r, 32); sx <= Math.floorDiv(cx + r, 32); sx++)
-            for (int sz = Math.floorDiv(cz - r, 32); sz <= Math.floorDiv(cz + r, 32); sz++)
+        int x0 = b[0], x1 = b[3], z0 = b[2], z1 = b[5];
+        int y0 = Math.max(0, b[1]), y1 = Math.min(319, b[4]);
+        for (int sx = Math.floorDiv(x0, 32); sx <= Math.floorDiv(x1, 32); sx++)
+            for (int sz = Math.floorDiv(z0, 32); sz <= Math.floorDiv(z1, 32); sz++)
                 for (int sy = y0 >> 5; sy <= y1 >> 5; sy++) {
                     int bx = sx * 32, by = sy * 32, bz = sz * 32;
                     if (!blocks.hasStorageInMemory(bx, by, bz)) { unloaded++; continue; }
@@ -411,9 +572,9 @@ final class PogoIceArena {
                         if (bs != null && !bs.containsAny(ice)) continue;
                     } catch (RuntimeException ignored) { /* no palette: read the blocks */ }
                     read++;
-                    for (int x = Math.max(bx, cx - r); x <= Math.min(bx + 31, cx + r); x++)
+                    for (int x = Math.max(bx, x0); x <= Math.min(bx + 31, x1); x++)
                         for (int y = Math.max(by, y0); y <= Math.min(by + 31, y1); y++)
-                            for (int z = Math.max(bz, cz - r); z <= Math.min(bz + 31, cz + r); z++)
+                            for (int z = Math.max(bz, z0); z <= Math.min(bz + 31, z1); z++)
                                 if (PogoIce.stageOf(blocks.getBlock(x, y, z)) >= 0) found.add(new int[] { x, y, z });
                 }
         return new Scan(found, unloaded, read);
@@ -438,12 +599,18 @@ final class PogoIceArena {
     /** 0.3.65: titles queue up on the client, so each one sets its own short duration, and the one
      *  still showing is cleared first (the countdown was taking ~5 s per number). */
     private static void titleTo(Arena a, String title, String sub, boolean major, float seconds) {
+        titleTo(a, title, sub, major, seconds, null);
+    }
+
+    private static void titleTo(Arena a, String title, String sub, boolean major, float seconds, String colour) {
         for (Ref<EntityStore> ref : a.players.values()) {
             PlayerRef p = refOf(ref);
             if (p == null) continue;
             try {
+                Message head = Message.raw(title);
+                if (colour != null) head = head.color(colour);
                 EventTitleUtil.hideEventTitleFromPlayer(p, 0f);
-                EventTitleUtil.showEventTitleToPlayer(p, Message.raw(title), Message.raw(sub), major, null,
+                EventTitleUtil.showEventTitleToPlayer(p, head, Message.raw(sub), major, null,
                     seconds, 0.05f, Math.min(0.3f, seconds * 0.2f));
             } catch (RuntimeException ignored) { }
         }
@@ -456,7 +623,21 @@ final class PogoIceArena {
         }
     }
 
+    /** 0.4.20: one chat line in a colour (team lines). */
+    private static void tell(Arena a, String text, String colour) {
+        for (Ref<EntityStore> ref : a.players.values()) {
+            PlayerRef p = refOf(ref);
+            if (p != null) p.sendMessage(Message.raw("[Ice Arena] " + text).color(colour));
+        }
+    }
+
     private static String name(Arena a, UUID id) { return a.names.getOrDefault(id, "?"); }
+
+    /** "Name" or "Name (Red)" in a team game. */
+    private static String tagged(Arena a, UUID id) {
+        Integer k = a.teamGame ? a.teamOf.get(id) : null;
+        return k == null ? name(a, id) : name(a, id) + " (" + teamName(a, k) + ")";
+    }
 
     /** Standings: survivors first, then by points, then knockouts, then who lasted longer. */
     static List<UUID> standings(Arena a) {
@@ -476,6 +657,7 @@ final class PogoIceArena {
         a.running = false;
         a.goldSpot = null;   // the reset 3 s later turns it back into ice
         for (UUID id : a.alive) a.add(a.points, id, PTS_SURVIVE);
+        if (a.teamGame) { endTeams(a, world, reason); return; }
         List<UUID> order = standings(a);
         List<String> winners = new ArrayList<>();
         if (!order.isEmpty() && (a.alive.contains(order.get(0)) || a.startedWith > 1)) {
@@ -501,11 +683,66 @@ final class PogoIceArena {
                 + a.golds.getOrDefault(id, 0) + " gold)");
         }
         tell(a, "Arena resets in 3 s.");
-        System.out.println("[PogoJump] ice arena " + a.name + " game over: " + title + " (" + reason + ")");
+        PogoLog.log("[PogoJump] ice arena " + a.name + " game over: " + title + " (" + reason + ")");
         new Thread(() -> {
             try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
             try { world.execute(() -> resetNow(a, world)); } catch (RuntimeException ignored) { }
         }, "PogoJump-ice-reset").start();
+    }
+
+    /** 0.4.20: results for a team game (survival points already added). */
+    private static void endTeams(Arena a, World world, String reason) {
+        List<Integer> order = teamStandings(a);
+        List<Integer> winners = new ArrayList<>();
+        if (!order.isEmpty()) {
+            int top = order.get(0);
+            boolean topAlive = teamAlive(a, top) > 0;
+            if (topAlive || a.teamsInPlay.size() > 1) {
+                for (int k : order)
+                    if ((teamAlive(a, k) > 0) == topAlive && teamPoints(a, k) == teamPoints(a, top)) winners.add(k);
+            }
+        }
+        String title, sub, colour = null;
+        if (winners.isEmpty()) { title = "NO WINNER"; sub = reason; }
+        else if (winners.size() == 1) {
+            int w = winners.get(0);
+            title = teamName(a, w).toUpperCase(Locale.ROOT) + " WINS!";
+            sub = teamPoints(a, w) + " points - " + reason;
+            colour = teamColour(a, w);
+        } else {
+            List<String> names = new ArrayList<>();
+            for (int k : winners) names.add(teamName(a, k));
+            title = "TIE!";
+            sub = String.join(" & ", names);
+        }
+        a.resultTitle = title;
+        a.resultSub = sub;
+        a.resultsUntil = System.nanoTime() + RESULTS_NANOS;
+        titleTo(a, title, sub, true, 4.0f, colour);
+        tell(a, "Game over (" + reason + ") - " + title);
+        int rank = 1;
+        for (int k : order)
+            tell(a, rank++ + ". " + teamName(a, k) + " - " + teamPoints(a, k) + " pts (" + teamAlive(a, k) + "/" + teamSize(a, k)
+                + " standing)", teamColour(a, k));
+        for (UUID id : standings(a)) {
+            if (!a.teamOf.containsKey(id)) continue;
+            tell(a, "   " + tagged(a, id) + " - " + a.points.getOrDefault(id, 0) + " pts ("
+                + (a.alive.contains(id) ? "survived" : "out") + ", " + a.kos.getOrDefault(id, 0) + " KO, "
+                + a.stomps.getOrDefault(id, 0) + " stomps, " + a.iceBroken.getOrDefault(id, 0) + " ice, "
+                + a.golds.getOrDefault(id, 0) + " gold)");
+        }
+        tell(a, "Arena resets in 3 s.");
+        PogoLog.log("[PogoJump] ice arena " + a.name + " team game over: " + title + " (" + reason + ")");
+        new Thread(() -> {
+            try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
+            try { world.execute(() -> resetNow(a, world)); } catch (RuntimeException ignored) { }
+        }, "PogoJump-ice-reset").start();
+    }
+
+    private static int teamsLeft(Arena a) {
+        int n = 0;
+        for (int k : a.teamsInPlay) if (teamAlive(a, k) > 0) n++;
+        return n;
     }
 
     /** Fell below the floor: out now (title, credit), teleported out a second later. */
@@ -520,13 +757,18 @@ final class PogoIceArena {
         a.outTeleportAt.put(id, now + OUT_TELEPORT_DELAY_NANOS);
         String who = name(a, id);
         Hole hole = a.lastHole.get(id);
+        Integer team = a.teamGame ? a.teamOf.get(id) : null;
+        String left = team == null ? a.alive.size() + " left." : teamName(a, team) + " has " + teamAlive(a, team) + " left.";
+        if (team != null) who = tagged(a, id);
         if (hole != null && hole.by() != null && !hole.by().equals(id) && now - hole.at() < KO_CREDIT_NANOS
-            && a.players.containsKey(hole.by())) {
+            && a.players.containsKey(hole.by()) && !sameTeam(a, hole.by(), id)) {
             a.add(a.kos, hole.by(), 1);
             a.add(a.points, hole.by(), PTS_KO);
-            tell(a, name(a, hole.by()) + " knocked out " + who + "! (+" + PTS_KO + ") " + a.alive.size() + " left.");
+            tell(a, tagged(a, hole.by()) + " knocked out " + who + "! (+" + PTS_KO + ") " + left);
+        } else if (team != null) {
+            tell(a, who + " " + how + "! " + left, teamColour(a, team));
         } else {
-            tell(a, who + " " + how + "! " + a.alive.size() + " left.");
+            tell(a, who + " " + how + "! " + left);
         }
         if (playerRef != null) {
             try {
@@ -535,8 +777,11 @@ final class PogoIceArena {
                     Message.raw(subtitle), true, null, 2.0f, 0.05f, 0.3f);
             } catch (RuntimeException ignored) { }
         }
-        System.out.println("[PogoJump] ice arena " + a.name + ": " + who + " out (" + a.alive.size() + " left)");
-        if (a.alive.isEmpty() || (a.startedWith > 1 && a.alive.size() <= 1))
+        PogoLog.log("[PogoJump] ice arena " + a.name + ": " + who + " out (" + a.alive.size() + " left)");
+        if (a.teamGame) {
+            if (a.alive.isEmpty() || (a.teamsInPlay.size() > 1 && teamsLeft(a) <= 1))
+                end(a, world, a.alive.isEmpty() ? "everyone fell" : "last team standing");
+        } else if (a.alive.isEmpty() || (a.startedWith > 1 && a.alive.size() <= 1))
             end(a, world, a.alive.isEmpty() ? "everyone fell" : "last one standing");
     }
 
@@ -679,7 +924,7 @@ final class PogoIceArena {
             idleSince.keySet().removeIf(r -> !r.isValid());
             PogoBreakSystems.forgetCracks(ref);
             commands.removeEntity(ref, com.hypixel.hytale.component.RemoveReason.REMOVE);
-            System.out.println("[PogoJump] ice arena: removed a pogo left unridden for 5 s");
+            PogoLog.log("[PogoJump] ice arena: removed a pogo left unridden for 5 s");
         }
     }
 
@@ -711,7 +956,7 @@ final class PogoIceArena {
                         a.outTeleportAt.remove(id);
                         boolean pocketed = PogoRide.pocket(ref, commands);
                         if (!pocketed && a.lostPogo.remove(id)) PogoRide.givePogo(ref, commands);   // 0.3.71
-                        double[] spot = spectatorFor(a);
+                        double[] spot = spectatorFor(a, id);
                         commands.putComponent(ref, Teleport.getComponentType(), Teleport.createExact(
                             new Vector3d(spot[0], spot[1], spot[2]), new Rotation3f(0f, (float) spot[3], 0f)));
                     }
@@ -719,7 +964,15 @@ final class PogoIceArena {
                     // The wall: players keep in, everyone else keeps out.
                     boolean playing = a.alive.contains(id);
                     boolean inside = insideWall(a, p);
-                    if (playing && !inside) wallTeleport(ref, clampInside(a, p), t, chunk, index, commands);
+                    long tnow = System.nanoTime();
+                    double[] start = playing && !inside && !a.live() ? a.startSpot.get(id) : null;
+                    if (playing && !inside && tnow < a.entryGraceUntil) { /* 0.4.20: team teleport still landing */ }
+                    else if (start != null) {   // countdown, still outside: back to their start spot
+                        if (commands.getComponent(ref, Teleport.getComponentType()) == null)
+                            commands.putComponent(ref, Teleport.getComponentType(), Teleport.createExact(
+                                new Vector3d(start[0], start[1], start[2]), new Rotation3f(0f, (float) start[3], 0f)));
+                    }
+                    else if (playing && !inside) wallTeleport(ref, clampInside(a, p), t, chunk, index, commands);
                     else if (!playing && inside) wallTeleport(ref, pushOutside(a, p), t, chunk, index, commands);
                     shimmer(a, world, id, p);
                     if (playing && a.live() && p.y < a.loseHeight()) knockOut(a, world, id, playerRef);
@@ -756,7 +1009,8 @@ final class PogoIceArena {
             goldTick(a, world, now);
             if (left != a.lastAnnounced && (left == 60 || left == 30 || left <= 10)) {
                 a.lastAnnounced = left;
-                titleTo(a, left <= 10 ? Integer.toString(left) : left + " SECONDS", a.alive.size() + " still standing", left <= 3,
+                titleTo(a, left <= 10 ? Integer.toString(left) : left + " SECONDS",
+                    a.teamGame ? teamsLeft(a) + " teams, " + a.alive.size() + " still standing" : a.alive.size() + " still standing", left <= 3,
                     left <= 10 ? 0.75f : 1.5f);
             }
         }
@@ -766,13 +1020,18 @@ final class PogoIceArena {
 
     static AbstractCommandCollection command() {
         AbstractCommandCollection root = new AbstractCommandCollection("pogoice",
-            "Pogo ice arenas: create, rescan, reset, losey, spectator, repair, respawn, start, stop, info, list, delete") { };
+            "Pogo ice arenas: pos1, pos2, create, rescan, reset, losey, spectator, setgamemode, setnumberofteams, setteamspawn, repair, respawn, start, stop, info, list, delete") { };
         root.requireNoPermission();
+        root.addSubCommand(new PosCommand(true));
+        root.addSubCommand(new PosCommand(false));
         root.addSubCommand(new CreateCommand());
         root.addSubCommand(new RescanCommand());
         root.addSubCommand(new ResetCommand());
         root.addSubCommand(new LoseYCommand());
         root.addSubCommand(new SpectatorCommand());
+        root.addSubCommand(new GameModeCommand());
+        root.addSubCommand(new TeamCountCommand());
+        root.addSubCommand(new TeamSpawnCommand());
         root.addSubCommand(new RepairCommand());
         root.addSubCommand(new RespawnCommand());
         root.addSubCommand(new StartCommand());
@@ -785,13 +1044,96 @@ final class PogoIceArena {
 
     static AbstractPlayerCommand spectatorTeleportCommand() { return new SetSpectatorTeleportCommand(); }
 
-    private abstract static class Sub extends AbstractPlayerCommand {
+    abstract static class Sub extends AbstractPlayerCommand {
         Sub(String name, String desc) { super(name, desc); requireNoPermission(); }
     }
 
     private abstract static class Named extends Sub {
-        final RequiredArg<String> arena = withRequiredArg("name", "Arena name", ArgTypes.STRING);
-        Named(String name, String desc) { super(name, desc); }
+        final RequiredArg<String> arena;
+        Named(String name, String desc) { this(name, desc, false); }
+        /** withDefault: also suggest "default" (ice outside arenas). */
+        Named(String name, String desc, boolean withDefault) {
+            super(name, desc);
+            arena = withRequiredArg("name of arena", "Arena name", ArgTypes.STRING).suggest(arenaNames(withDefault));
+        }
+    }
+
+    // ---------------------------------------------------------------- 0.4.20 autofill suggestions
+
+    /** The arena names in the sender's world (the game shows them as you type). */
+    static com.hypixel.hytale.server.core.command.system.suggestion.SuggestionProvider arenaNames(boolean withDefault) {
+        return (sender, text, typed, result) -> {
+            String world = worldOf(sender);
+            String t = text.trim().toLowerCase(Locale.ROOT);
+            List<Arena> all;
+            synchronized (PogoIceArena.class) { all = new ArrayList<>(ARENAS.values()); }
+            for (Arena a : all)
+                if ((world == null || world.equals(a.world)) && a.name.startsWith(t)) result.suggest(a.name);
+            if (withDefault && DEFAULT_NAME.startsWith(t)) result.suggest(DEFAULT_NAME);
+        };
+    }
+
+    /** A fixed list of choices, narrowed to what's been typed so far. */
+    static com.hypixel.hytale.server.core.command.system.suggestion.SuggestionProvider choices(String... values) {
+        return (sender, text, typed, result) -> {
+            String t = text.trim().toLowerCase(Locale.ROOT);
+            for (String v : values) if (v.toLowerCase(Locale.ROOT).startsWith(t)) result.suggest(v);
+        };
+    }
+
+    static String worldOf(com.hypixel.hytale.server.core.command.system.CommandSender sender) {
+        try {
+            if (sender instanceof PlayerRef p && p.getWorldUuid() != null) {
+                World w = Universe.get().getWorld(p.getWorldUuid());
+                return w == null ? null : w.getName();
+            }
+        } catch (RuntimeException ignored) { }
+        return null;
+    }
+
+    static final String[] COLOUR_CHOICES = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "aqua", "white", "grey" };
+    /** Suggestions for the extra words of the usage variants, by argument name. */
+    private static final Map<String, com.hypixel.hytale.server.core.command.system.suggestion.SuggestionProvider> EXTRA_CHOICES = Map.of(
+        "spectator spot", choices("1", "2", "3", "4", "clear"),
+        "stage", choices("full", "green", "yellow", "red"),
+        "seconds", choices("60", "120", "180", "300"),
+        "team number", choices("1", "2", "3", "4"),
+        "team name", choices("Red", "Blue", "Green", "Yellow"),
+        "team colour", choices(COLOUR_CHOICES));
+
+    /** 0.4.20: Hytale's optional args need --name=value, so commands with an extra word at the end
+     *  (start <name> 120, spectator <name> 2, create <name> 30) get a usage variant with it required. */
+    private interface Runner {
+        void run(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world, String[] args);
+    }
+
+    private static final class Extra extends AbstractPlayerCommand {
+        private final List<RequiredArg<String>> args = new ArrayList<>();
+        private final Runner runner;
+        /** names: arg name, description, arg name, description... (the arena name comes first). */
+        Extra(String desc, Runner runner, String... names) { this(desc, false, runner, names); }
+        Extra(String desc, boolean withDefault, Runner runner, String... names) {
+            super(desc);
+            requireNoPermission();
+            this.runner = runner;
+            args.add(withRequiredArg("name of arena", "Arena name", ArgTypes.STRING).suggest(arenaNames(withDefault)));
+            for (int i = 0; i + 1 < names.length; i += 2) {
+                RequiredArg<String> arg = withRequiredArg(names[i], names[i + 1], ArgTypes.STRING);
+                var choices = EXTRA_CHOICES.get(names[i]);
+                args.add(choices != null ? arg.suggest(choices) : arg);
+            }
+        }
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            String[] values = new String[args.size()];
+            for (int i = 0; i < values.length; i++) values[i] = args.get(i).get(context);
+            runner.run(store, ref, player, world, values);
+        }
+    }
+
+    private static Integer number(PlayerRef player, String text, String what) {
+        try { return Integer.parseInt(text.trim()); }
+        catch (NumberFormatException ex) { say(player, what + " must be a whole number."); return null; }
     }
 
     private static double[] standingSpot(Store<EntityStore> store, Ref<EntityStore> ref) {
@@ -802,27 +1144,119 @@ final class PogoIceArena {
         return new double[] { p.x, p.y, p.z, r == null ? 0 : r.yaw() };
     }
 
-    private static final class CreateCommand extends Named {
-        private final RequiredArg<Integer> radius = withRequiredArg("radius", "Blocks around you to scan for ice", ArgTypes.INTEGER);
-        CreateCommand() { super("create", "Make an arena: scan around you once and save every ice block"); }
+    /** 0.4.20: each admin's two selection corners (block they stand in), in memory only. */
+    private static final Map<UUID, Object[]> POS1 = new ConcurrentHashMap<>(), POS2 = new ConcurrentHashMap<>();
+    static final int MAX_SIDE = MAX_RADIUS * 2 + 1;
+
+    static final class PosCommand extends Sub {
+        private final boolean first;
+        PosCommand(boolean first) {
+            super(first ? "pos1" : "pos2", "Mark corner " + (first ? 1 : 2) + " of a box where you stand (then /pogoice create or /pogoplatforms create)");
+            this.first = first;
+        }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            if (!PogoAdmin.check(player)) return;
+            TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
+            if (t == null) return;
+            Vector3d p = t.getPosition();
+            int[] at = { (int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z) };
+            (first ? POS1 : POS2).put(player.getUuid(), new Object[] { world.getName(), at });
+            String msg = "Corner " + (first ? 1 : 2) + " set to " + at[0] + " " + at[1] + " " + at[2] + ".";
+            int[] box = selection(player.getUuid(), world.getName());
+            if (box != null) msg += " Box: " + (box[3] - box[0] + 1) + " x " + (box[4] - box[1] + 1) + " x " + (box[5] - box[2] + 1)
+                + " (includes 1 block below the lower corner). Now /pogoice create <name> or /pogoplatforms create <name>.";
+            else msg += " Now stand at the opposite corner and /pogoice " + (first ? "pos2" : "pos1") + ".";
+            say(player, msg);
+        }
+    }
+
+    /** 0.4.20: the box a create command should use: this admin's pos1/pos2 if both are set in this world
+     *  (call clearPos after a successful create), else the area picked with the game's own selection tool, else null.
+     *  [6] = 1 for pos1/pos2, 2 for the selection tool. */
+    static int[] pickedBox(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        int[] box = selection(player.getUuid(), world.getName());
+        if (box != null) {
+            return new int[] { box[0], box[1], box[2], box[3], box[4], box[5], 1 };
+        }
+        int[] tool = gameSelection(store, ref, player);
+        return tool == null ? null : new int[] { tool[0], tool[1], tool[2], tool[3], tool[4], tool[5], 2 };
+    }
+
+    static void clearPos(UUID id) { POS1.remove(id); POS2.remove(id); }
+
+    /** 0.4.20: the area selected with the game's builder selection tool (inclusive), or null. */
+    static int[] gameSelection(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player) {
+        try {
+            Player p = store.getComponent(ref, Player.getComponentType());
+            if (p == null) return null;
+            var state = com.hypixel.hytale.builtin.buildertools.BuilderToolsPlugin.getState(p, player);
+            var sel = state == null ? null : state.getSelection();
+            if (sel == null || !sel.hasSelectionBounds()) return null;
+            var a = sel.getSelectionMin();
+            var b = sel.getSelectionMax();
+            return new int[] { Math.min(a.x, b.x), Math.max(0, Math.min(a.y, b.y)), Math.min(a.z, b.z),
+                Math.max(a.x, b.x), Math.min(319, Math.max(a.y, b.y)), Math.max(a.z, b.z) };
+        } catch (Throwable t) {   // builder tools off or changed: just no selection
+            return null;
+        }
+    }
+
+    /** The box between this admin's two corners (1 block extra below, for the ice you stand on), or null. */
+    static int[] selection(UUID id, String world) {
+        Object[] a = POS1.get(id), b = POS2.get(id);
+        if (a == null || b == null || !world.equals(a[0]) || !world.equals(b[0])) return null;
+        int[] p = (int[]) a[1], q = (int[]) b[1];
+        return new int[] { Math.min(p[0], q[0]), Math.max(0, Math.min(p[1], q[1]) - 1), Math.min(p[2], q[2]),
+            Math.max(p[0], q[0]), Math.min(319, Math.max(p[1], q[1])), Math.max(p[2], q[2]) };
+    }
+
+    private static final class CreateCommand extends Named {
+        CreateCommand() {
+            super("create", "Make an arena from your pos1/pos2 box (or add a radius to scan around you) and save every ice block");
+            addUsageVariant(new Extra("Make an arena: scan this many blocks around you and save every ice block",
+                (st, rf, pl, wo, v) -> run(st, rf, pl, wo, v[0], v[1]), "radius", "Blocks around you to scan for ice"));
+        }
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            run(store, ref, player, world, arena.get(context), null);
+        }
+        private static void run(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world, String rawName, String radiusText) {
             if (!PogoAdmin.check(player)) return;   // 0.4.17: admins only
-            String name = arena.get(context).toLowerCase(Locale.ROOT);
+            String name = rawName.toLowerCase(Locale.ROOT);
             if (name.equals(DEFAULT_NAME)) { say(player, "\"default\" is reserved for ice outside arenas. Pick another name."); return; }
             if (!name.matches("[a-z0-9_\\-]{1,32}")) { say(player, "Use letters, numbers, - or _ for the name."); return; }
             Arena old = find(name);
             if (old != null && old.running) { say(player, "\"" + name + "\" is mid-game. /pogoice stop " + name + " first."); return; }
-            int r = Math.max(1, Math.min(MAX_RADIUS, radius.get(context)));
-            TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
-            if (t == null) return;
-            Vector3d p = t.getPosition();
+            boolean fromTool = false;
+            Integer given = null;
+            if (radiusText != null) { given = number(player, radiusText, "Radius"); if (given == null) return; }
             Arena a = new Arena(name);
             a.world = world.getName();
-            a.cx = (int) Math.floor(p.x); a.cy = (int) Math.floor(p.y); a.cz = (int) Math.floor(p.z); a.radius = r;
-            if (old != null) { a.loseY = old.loseY; a.spectator = old.spectator; a.settings = old.settings; }
+            if (given == null || given <= 0) {
+                int[] box = pickedBox(store, ref, player, world);
+                if (box == null) { say(player, "Give a radius (/pogoice create " + name + " 30), select the area with the game's selection tool, or mark a box with /pogoice pos1 and /pogoice pos2."); return; }
+                fromTool = box[6] == 2;
+                box = java.util.Arrays.copyOf(box, 6);
+                if (box[3] - box[0] + 1 > MAX_SIDE || box[5] - box[2] + 1 > MAX_SIDE) { say(player, "That box is too big (max " + MAX_SIDE + " blocks a side)."); return; }
+                a.box = box;
+                a.cx = (box[0] + box[3]) / 2; a.cy = (box[1] + box[4]) / 2; a.cz = (box[2] + box[5]) / 2;
+                a.radius = Math.max(box[3] - box[0], box[5] - box[2]) / 2 + 1;
+            } else {
+                int r = Math.max(1, Math.min(MAX_RADIUS, given));
+                TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
+                if (t == null) return;
+                Vector3d p = t.getPosition();
+                a.cx = (int) Math.floor(p.x); a.cy = (int) Math.floor(p.y); a.cz = (int) Math.floor(p.z); a.radius = r;
+            }
+            if (old != null) {
+                a.loseY = old.loseY; a.settings = old.settings;
+                System.arraycopy(old.spectators, 0, a.spectators, 0, 4);
+                System.arraycopy(old.teams, 0, a.teams, 0, 4);
+                a.teamMode = old.teamMode; a.teamCount = old.teamCount;
+            }
             long started = System.nanoTime();
-            Scan scan = scan(world, a.cx, a.cy, a.cz, r);
+            Scan scan = scan(world, a.scanBox());
             a.spots.addAll(scan.found());
             a.bounds();
             synchronized (PogoIceArena.class) { ARENAS.put(name, a); }
@@ -830,10 +1264,12 @@ final class PogoIceArena {
             save();
             int restored = resetNow(a, world);
             long ms = (System.nanoTime() - started) / 1_000_000;
-            say(player, (old != null ? "Replaced" : "Created") + " arena \"" + name + "\": " + a.spots.size() + " ice blocks on " + layers(a)
+            if (a.box != null && !fromTool) clearPos(player.getUuid());   // used up, so the selection tool works next time
+            say(player, (old != null ? "Replaced" : "Created") + " arena \"" + name + "\"" + (a.box != null ? (fromTool ? " from your selection" : " from your pos1/pos2 box") : "")
+                + ": " + a.spots.size() + " ice blocks on " + layers(a)
                 + ", all set to full (" + restored + "). Lose height: y " + a.loseHeight() + ". Scan took " + ms + " ms."
                 + (scan.unloadedSections() > 0 ? " " + scan.unloadedSections() + " chunk sections weren't loaded - stand closer and /pogoice rescan " + name + "." : ""));
-            System.out.println("[PogoJump] ice arena " + name + " created: " + a.spots.size() + " ice, " + scan.sectionsRead()
+            PogoLog.log("[PogoJump] ice arena " + name + " created: " + a.spots.size() + " ice, " + scan.sectionsRead()
                 + " sections read, " + scan.unloadedSections() + " unloaded, " + ms + " ms");
         }
     }
@@ -847,7 +1283,7 @@ final class PogoIceArena {
             if (a == null) return;
             if (!a.world.equals(world.getName())) { say(player, "That arena is in world " + a.world + "."); return; }
             if (a.running) { say(player, "Mid-game. /pogoice stop " + a.name + " first."); return; }
-            Scan scan = scan(world, a.cx, a.cy, a.cz, a.radius);
+            Scan scan = scan(world, a.scanBox());
             Set<Long> seen = new HashSet<>();
             List<int[]> next = new ArrayList<>();
             for (int[] s : scan.found()) if (seen.add(key(s[0], s[1], s[2]))) next.add(s);
@@ -895,16 +1331,143 @@ final class PogoIceArena {
     }
 
     private static final class SpectatorCommand extends Named {
-        SpectatorCommand() { super("spectator", "Set this arena's own knocked-out teleport spot to where you stand"); }
+        SpectatorCommand() {
+            super("spectator", "Set this arena's knocked-out teleport spot 1 to where you stand (add 2-4 for more spots, or clear)");
+            addUsageVariant(new Extra("Set one of this arena's knocked-out teleport spots (1-4) to where you stand, or clear them",
+                (st, rf, pl, wo, v) -> run(st, rf, pl, wo, v[0], v[1]), "spectator spot", "Spot 1 to 4 (out players get a random one), or clear"));
+        }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            run(store, ref, player, world, arena.get(context), "1");
+        }
+        private static void run(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world, String name, String slotText) {
             if (!PogoAdmin.check(player)) return;   // 0.4.17: admins only
+            Arena a = need(player, name);
+            if (a == null) return;
+            String which = slotText.trim().toLowerCase(Locale.ROOT);
+            if (which.equals("clear")) {
+                java.util.Arrays.fill(a.spectators, null);
+                save();
+                say(player, "Cleared \"" + a.name + "\"'s spectator spots. Out players use the server-wide spot (/pogosetspectatorteleport) or the arena edge.");
+                return;
+            }
+            int k;
+            try { k = Integer.parseInt(which); } catch (NumberFormatException ex) { k = 0; }
+            if (k < 1 || k > 4) { say(player, "Spot must be 1, 2, 3, 4 or clear."); return; }
+            if (!a.world.equals(world.getName())) { say(player, "Stand in the arena's world (" + a.world + ")."); return; }
+            double[] spot = standingSpot(store, ref);
+            if (spot == null) return;
+            a.spectators[k - 1] = spot;
+            save();
+            say(player, String.format(Locale.ROOT, "\"%s\" spectator spot %d set to %.1f %.1f %.1f. %d spot(s) set; knocked-out players get a random one%s.",
+                a.name, k, spot[0], spot[1], spot[2], a.spectatorCount(), a.teamMode ? " (in team mode they go back to their team pad instead)" : ""));
+        }
+    }
+
+    private static final class GameModeCommand extends Named {
+        private final RequiredArg<String> mode = withRequiredArg("game mode", "normal or team", ArgTypes.STRING).suggest(choices("normal", "team"));
+        GameModeCommand() { super("setgamemode", "Normal (everyone standing on the ice plays) or team mode (players pick a team pad)"); }
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            if (!PogoAdmin.check(player)) return;
             Arena a = need(player, arena.get(context));
             if (a == null) return;
-            if (!a.world.equals(world.getName())) { say(player, "Stand in the arena's world (" + a.world + ")."); return; }
-            a.spectator = standingSpot(store, ref);
+            String m = mode.get(context).trim().toLowerCase(Locale.ROOT);
+            if (!m.equals("normal") && !m.equals("team") && !m.equals("teams")) { say(player, "Mode must be normal or team."); return; }
+            if (a.running) { say(player, "Mid-game. /pogoice stop " + a.name + " first."); return; }
+            a.teamMode = !m.equals("normal");
             save();
-            say(player, "Knocked-out players from \"" + a.name + "\" now go to " + fmt(a.spectator).substring(0, fmt(a.spectator).lastIndexOf(' ')) + ".");
+            if (!a.teamMode) { say(player, "\"" + a.name + "\" is in normal mode: everyone standing on the ice when you start plays."); return; }
+            int set = 0;
+            for (int k = 0; k < a.teamCount; k++) if (a.teams[k] != null && a.teams[k].spot != null) set++;
+            say(player, "\"" + a.name + "\" is in team mode with " + a.teamCount + " teams (" + set + " pad(s) set). "
+                + "/pogoice setnumberofteams " + a.name + " <2-4>, then /pogoice setteamspawn " + a.name + " <team> <name> <radius> for each.");
+        }
+    }
+
+    private static final class TeamCountCommand extends Named {
+        private final RequiredArg<Integer> count = withRequiredArg("number of teams", "2 to 4", ArgTypes.INTEGER).suggest(choices("2", "3", "4"));
+        TeamCountCommand() { super("setnumberofteams", "How many teams an arena's team mode has (2 to 4)"); }
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            if (!PogoAdmin.check(player)) return;
+            Arena a = need(player, arena.get(context));
+            if (a == null) return;
+            int n = count.get(context);
+            if (n < 2 || n > 4) { say(player, "Teams must be 2, 3 or 4."); return; }
+            if (a.running) { say(player, "Mid-game. /pogoice stop " + a.name + " first."); return; }
+            a.teamCount = n;
+            save();
+            StringBuilder missing = new StringBuilder();
+            for (int k = 0; k < n; k++) if (a.teams[k] == null || a.teams[k].spot == null) missing.append(missing.length() == 0 ? "" : ", ").append(k + 1);
+            say(player, "\"" + a.name + "\" now has " + n + " teams." + (missing.length() > 0 ? " No pad yet for team " + missing
+                + ": /pogoice setteamspawn " + a.name + " <team> <name> <radius>." : " All pads are set.")
+                + (a.teamMode ? "" : " (Turn it on with /pogoice setgamemode " + a.name + " team.)"));
+        }
+    }
+
+    private static final class TeamSpawnCommand extends Named {
+        private final RequiredArg<Integer> team = withRequiredArg("team number", "Team number 1 to 4", ArgTypes.INTEGER).suggest(choices("1", "2", "3", "4"));
+        private final RequiredArg<String> teamName = withRequiredArg("team name", "Team name, e.g. Red", ArgTypes.STRING).suggest(choices("Red", "Blue", "Green", "Yellow"));
+        private final RequiredArg<Double> radius = withRequiredArg("radius", "Half the pad's width from where you stand, e.g. 2.5 for a 5 x 5 pad", ArgTypes.DOUBLE);
+        TeamSpawnCommand() {
+            super("setteamspawn", "Set a team's pad where you stand: players on it at start play for that team, and come back here when out");
+            addUsageVariant(new Extra("Set a team's pad where you stand, with a team colour",
+                (st, rf, pl, wo, v) -> {
+                    Integer k = number(pl, v[1], "Team");
+                    double r;
+                    try { r = Double.parseDouble(v[3].trim()); } catch (NumberFormatException ex) { say(pl, "Radius must be a number, e.g. 2.5."); return; }
+                    if (k != null) run(st, rf, pl, wo, v[0], k, v[2], r, v[4]);
+                },
+                "team number", "Team number 1 to 4", "team name", "Team name, e.g. Red", "radius", "Half the pad's width, e.g. 2.5",
+                "team colour", "red, blue, green, yellow, orange, purple, pink, aqua, white, grey or a hex code like #ff8800"));
+        }
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            run(store, ref, player, world, arena.get(context), team.get(context), teamName.get(context), radius.get(context), null);
+        }
+        private static void run(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world,
+            String arenaName, int k, String rawTeamName, double r, String colourText) {
+            if (!PogoAdmin.check(player)) return;
+            Arena a = need(player, arenaName);
+            if (a == null) return;
+            if (k < 1 || k > 4) { say(player, "Team must be 1 to 4."); return; }
+            String n = rawTeamName.trim();
+            String chosen = null;
+            if (colourText != null) {
+                chosen = parseColour(colourText);
+                if (chosen == null) { say(player, "Colour must be red, blue, green, yellow, orange, purple, pink, aqua, white, grey or a hex code like #ff8800."); return; }
+            }
+            if (!n.matches("[A-Za-z0-9_\\-]{1,16}")) { say(player, "Use letters, numbers, - or _ for the team name (up to 16)."); return; }
+            if (r < 0.5 || r > 16) { say(player, "Radius must be 0.5 to 16."); return; }
+            if (!a.world.equals(world.getName())) { say(player, "Stand in the arena's world (" + a.world + ")."); return; }
+            if (a.running) { say(player, "Mid-game. /pogoice stop " + a.name + " first."); return; }
+            double[] spot = standingSpot(store, ref);
+            if (spot == null) return;
+            Team t = new Team();
+            t.name = n; t.spot = spot; t.radius = r;
+            String colourNote = "";
+            Team old = a.teams[k - 1];
+            if (chosen != null) {                          // given: always used, even if another team has it
+                t.colour = chosen;
+                colourNote = " Team colour: " + colourText.trim().toLowerCase(Locale.ROOT) + ".";
+            } else if (namedColour(n) == null) {
+                if (old != null && old.colour != null) t.colour = old.colour;   // keep the colour it had
+                else {
+                    String[] pick = pickColour(a, k - 1);
+                    t.colour = pick[1];
+                    colourNote = " " + n + " isn't a colour name, so it got " + pick[0]
+                        + " (add a colour to the end of the command to choose one).";
+                }
+            }
+            a.teams[k - 1] = t;
+            save();
+            double side = r * 2;
+            say(player, String.format(Locale.ROOT, "Team %d \"%s\" pad for \"%s\": a %.1f x %.1f block square centred where you stand (%.0f %.0f %.0f). "
+                + "Players standing on it at /pogoice start play for %s, and come back here when they're out.%s%s%s",
+                k, n, a.name, side, side, Math.floor(spot[0]), Math.floor(spot[1]), Math.floor(spot[2]), n,
+                k > a.teamCount ? " Note: only teams 1-" + a.teamCount + " play (/pogoice setnumberofteams " + a.name + " " + k + ")." : "",
+                a.teamMode ? "" : " Turn team mode on with /pogoice setgamemode " + a.name + " team.", colourNote));
         }
     }
 
@@ -927,7 +1490,7 @@ final class PogoIceArena {
 
     private static final class RepairCommand extends Named {
         private final RequiredArg<Integer> seconds = withRequiredArg("seconds", "Seconds per stage healed (0 = off)", ArgTypes.INTEGER);
-        RepairCommand() { super("repair", "Cracked ice heals 1 stage every N s nobody cracks it (\"default\" = ice outside arenas)"); }
+        RepairCommand() { super("repair", "Cracked ice heals 1 stage every N s nobody cracks it (\"default\" = ice outside arenas)", true); }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
             if (!PogoAdmin.check(player)) return;   // 0.4.17: admins only
@@ -953,14 +1516,20 @@ final class PogoIceArena {
 
     private static final class RespawnCommand extends Named {
         private final RequiredArg<Integer> seconds = withRequiredArg("seconds", "Seconds until gone ice comes back (0 = never)", ArgTypes.INTEGER);
-        private final DefaultArg<String> stage = withDefaultArg("stage", "Comes back as full, green, yellow or red", ArgTypes.STRING, "full", "full");
-        RespawnCommand() { super("respawn", "Gone ice comes back after N s at a chosen stage (\"default\" = ice outside arenas)"); }
+        RespawnCommand() {
+            super("respawn", "Gone ice comes back full after N s (add green/yellow/red for another stage; \"default\" = ice outside arenas)", true);
+            addUsageVariant(new Extra("Gone ice comes back after N s at a chosen stage", true,
+                (st, rf, pl, wo, v) -> { Integer n = number(pl, v[1], "Seconds"); if (n != null) run(pl, v[0], n, v[2]); },
+                "seconds", "Seconds until gone ice comes back (0 = never)", "stage", "full, green, yellow or red"));
+        }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            run(player, arena.get(context), seconds.get(context), "full");
+        }
+        private static void run(PlayerRef player, String name, int secondsIn, String stageText) {
             if (!PogoAdmin.check(player)) return;   // 0.4.17: admins only
-            String name = arena.get(context);
-            int secs = Math.max(0, Math.min(36000, seconds.get(context)));
-            int st = PogoIce.parseStage(stage.get(context));
+            int secs = Math.max(0, Math.min(36000, secondsIn));
+            int st = PogoIce.parseStage(stageText);
             if (st < 0) { say(player, "Stage must be full, green, yellow or red."); return; }
             String what;
             if (name.equalsIgnoreCase(DEFAULT_NAME)) {
@@ -981,34 +1550,66 @@ final class PogoIceArena {
     }
 
     private static final class StartCommand extends Named {
-        private final DefaultArg<Integer> seconds = withDefaultArg("seconds", "Game length in seconds",
-            ArgTypes.INTEGER, DEFAULT_SECONDS, Integer.toString(DEFAULT_SECONDS));
-        StartCommand() { super("start", "Reset an arena and start a game with everyone standing in it"); }
+        StartCommand() {
+            super("start", "Reset an arena and start a " + DEFAULT_SECONDS + " s game (add a number for another length)");
+            addUsageVariant(new Extra("Reset an arena and start a game this many seconds long",
+                (st, rf, pl, wo, v) -> { Integer n = number(pl, v[1], "Seconds"); if (n != null) run(st, rf, pl, wo, v[0], n); },
+                "seconds", "Game length in seconds"));
+        }
         @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            run(store, ref, player, world, arena.get(context), DEFAULT_SECONDS);
+        }
+        private static void run(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world, String name, int secondsIn) {
             if (!PogoAdmin.check(player)) return;   // 0.4.17: admins only
-            Arena a = need(player, arena.get(context));
+            Arena a = need(player, name);
             if (a == null) return;
             if (!a.world.equals(world.getName())) { say(player, "Run this in the arena's world (" + a.world + ")."); return; }
             if (a.spots.isEmpty()) { say(player, "\"" + a.name + "\" has no ice. Build it, then /pogoice rescan " + a.name + "."); return; }
             if (a.running) { say(player, "A game is already running (/pogoice stop " + a.name + ")."); return; }
-            int secs = Math.max(10, Math.min(3600, seconds.get(context)));
+            int secs = Math.max(10, Math.min(3600, secondsIn));
             resetNow(a, world);
             a.alive.clear(); a.players.clear(); a.names.clear(); a.points.clear(); a.kos.clear();
             a.iceBroken.clear(); a.stomps.clear(); a.lastHole.clear(); a.outTeleportAt.clear();
             a.outOrder.clear(); a.stompPaid.clear(); a.golds.clear(); a.goldSpot = null;
             a.offPogoSince.clear(); a.offPogoShown.clear(); a.lostPogo.clear();
+            a.teamOf.clear(); a.teamsInPlay.clear(); a.startSpot.clear(); a.entryGraceUntil = 0;
+            a.teamGame = a.teamMode;
+            List<Integer> pads = new ArrayList<>();
+            if (a.teamGame) {
+                for (int k = 0; k < a.teamCount; k++) if (a.teams[k] != null && a.teams[k].spot != null) pads.add(k);
+                if (pads.isEmpty()) {
+                    say(player, "\"" + a.name + "\" is in team mode but has no team pads. /pogoice setteamspawn " + a.name
+                        + " <team> <name> <radius>, or /pogoice setgamemode " + a.name + " normal.");
+                    return;
+                }
+            }
             for (PlayerRef p : Universe.get().getPlayers()) {
                 Ref<EntityStore> r = p.getReference();
                 if (r == null || !r.isValid() || r.getStore() != store) continue;
                 TransformComponent t = store.getComponent(r, TransformComponent.getComponentType());
-                if (t == null || !a.contains(t.getPosition(), 0.5, 6)) continue;
+                if (t == null) continue;
                 if (isPlaying(p.getUuid())) continue;
+                if (a.teamGame) {
+                    Integer on = null;
+                    for (int k : pads) if (a.teams[k].on(t.getPosition())) { on = k; break; }
+                    if (on == null) continue;
+                    a.teamOf.put(p.getUuid(), on);
+                    if (!a.teamsInPlay.contains(on)) a.teamsInPlay.add(on);
+                } else if (!a.contains(t.getPosition(), 0.5, 6)) continue;
                 a.alive.add(p.getUuid());
                 a.players.put(p.getUuid(), r);
                 a.names.put(p.getUuid(), p.getUsername());
             }
-            if (a.alive.isEmpty()) { say(player, "Nobody is standing in \"" + a.name + "\"."); return; }
+            if (a.alive.isEmpty()) {
+                say(player, a.teamGame ? "Nobody is standing on a team pad for \"" + a.name + "\"." : "Nobody is standing in \"" + a.name + "\".");
+                a.teamGame = false;
+                return;
+            }
+            if (a.teamGame) {
+                java.util.Collections.sort(a.teamsInPlay);
+                placeTeams(a, store, world);
+            }
             if (!a.players.containsKey(player.getUuid())) {   // the host sees the titles and HUD too
                 a.players.put(player.getUuid(), ref);
                 a.names.put(player.getUuid(), player.getUsername());
@@ -1022,9 +1623,89 @@ final class PogoIceArena {
             a.lastCountdown = -1;
             a.resultsUntil = 0;
             a.running = true;
-            tell(a, "Ice arena! " + a.startedWith + " player(s), " + secs + " s. The ice can't break until GO.");
-            System.out.println("[PogoJump] ice arena " + a.name + " starting: " + a.startedWith + " players, " + secs + " s");
+            if (a.teamGame) {
+                StringBuilder line = new StringBuilder();
+                for (int k : a.teamsInPlay) line.append(line.length() == 0 ? "" : ", ").append(teamName(a, k)).append(" (").append(teamSize(a, k)).append(')');
+                tell(a, "Team ice arena! " + line + " - " + secs + " s. Get on your pogo; the ice can't break until GO.");
+                for (Map.Entry<UUID, Integer> e : a.teamOf.entrySet()) {
+                    PlayerRef p = refOf(a.players.get(e.getKey()));
+                    if (p != null) p.sendMessage(Message.raw("[Ice Arena] You're on " + teamName(a, e.getValue()) + "!").color(teamColour(a, e.getValue())));
+                }
+            } else {
+                tell(a, "Ice arena! " + a.startedWith + " player(s), " + secs + " s. The ice can't break until GO.");
+            }
+            PogoLog.log("[PogoJump] ice arena " + a.name + " starting: " + a.startedWith + " players" + (a.teamGame ? " in "
+                + a.teamsInPlay.size() + " teams" : "") + ", " + secs + " s");
         }
+    }
+
+    /** 0.4.20: teleport each team onto standable ice (any height) in the part of the arena nearest its own pad,
+     *  spread out, facing the middle. */
+    private static void placeTeams(Arena a, Store<EntityStore> store, World world) {
+        // Any ice you can stand on, at any height: nothing solid (ice or anything else) in the 2 blocks
+        // above it. So players only ever land on ice, never in the air or inside a stack.
+        Set<Long> ice = new HashSet<>();
+        for (int[] s : a.spots) ice.add(key(s[0], s[1], s[2]));
+        SectionReader blocks = world == null ? null : new SectionReader(world.getChunkStore());
+        List<int[]> top = new ArrayList<>();
+        for (int[] s : a.spots) {
+            boolean clear = true;
+            for (int up = 1; up <= 2 && clear; up++) {
+                int y = s[1] + up;
+                if (ice.contains(key(s[0], y, s[2]))) clear = false;
+                else if (blocks != null && y < 320 && blocks.hasStorageInMemory(s[0], y, s[2])
+                    && SpawnPogoInteraction.isSolid(blocks.getBlock(s[0], y, s[2]))) clear = false;
+            }
+            if (clear) top.add(s);
+        }
+        if (top.isEmpty()) top = new ArrayList<>(a.spots);
+        double mx = (a.minX + a.maxX + 1) / 2.0, mz = (a.minZ + a.maxZ + 1) / 2.0;
+        int teams = a.teamsInPlay.size();
+        java.util.Random rnd = new java.util.Random();
+        List<double[]> taken = new ArrayList<>();
+        for (int ti = 0; ti < teams; ti++) {
+            int k = a.teamsInPlay.get(ti);
+            List<UUID> members = new ArrayList<>();
+            for (Map.Entry<UUID, Integer> e : a.teamOf.entrySet()) if (e.getValue() == k) members.add(e.getKey());
+            // Each team's share of the ice is the part closer to its own pad than to any other team's pad.
+            List<int[]> slice = new ArrayList<>();
+            for (int[] s : top) {
+                int nearest = -1;
+                double bestD = Double.MAX_VALUE;
+                for (int other : a.teamsInPlay) {
+                    double[] pad = a.teams[other].spot;
+                    double d = Math.hypot(pad[0] - (s[0] + 0.5), pad[2] - (s[2] + 0.5));
+                    if (d < bestD) { bestD = d; nearest = other; }
+                }
+                if (teams == 1 || nearest == k) slice.add(s);
+            }
+            if (slice.size() < members.size()) slice = new ArrayList<>(top);
+            java.util.Collections.shuffle(slice, rnd);
+            for (UUID id : members) {
+                int[] pick = null;
+                for (int pass = 0; pass < 3 && pick == null; pass++) {
+                    for (int[] s : slice) {
+                        boolean edge = s[0] == a.minX || s[0] == a.maxX || s[2] == a.minZ || s[2] == a.maxZ;
+                        if (pass == 0 && edge) continue;
+                        double need = pass == 2 ? 0 : 2.5;
+                        boolean clear = true;
+                        for (double[] t : taken) if (Math.hypot(t[0] - (s[0] + 0.5), t[2] - (s[2] + 0.5)) < need) { clear = false; break; }
+                        if (clear) { pick = s; break; }
+                    }
+                }
+                if (pick == null) pick = top.get(rnd.nextInt(top.size()));
+                double x = pick[0] + 0.5, y = pick[1] + 1.05, z = pick[2] + 0.5;
+                float yaw = (float) Math.atan2(-(mx - x), -(mz - z));   // yaw 0 looks toward -Z
+                double[] spot = { x, y, z, yaw };
+                taken.add(spot);
+                a.startSpot.put(id, spot);
+                Ref<EntityStore> r = a.players.get(id);
+                if (r != null && r.isValid())
+                    store.putComponent(r, Teleport.getComponentType(), Teleport.createExact(new Vector3d(x, y, z),
+                        new Rotation3f(0f, yaw, 0f), new Rotation3f(0f, yaw, 0f)));
+            }
+        }
+        a.entryGraceUntil = System.nanoTime() + 1_500_000_000L;
     }
 
     private static final class StopCommand extends Named {
@@ -1053,11 +1734,23 @@ final class PogoIceArena {
             if (name.equalsIgnoreCase(DEFAULT_NAME)) { say(player, "Ice outside arenas: " + timers(defaults) + "."); return; }
             Arena a = need(player, name);
             if (a == null) return;
-            double[] spot = spectatorFor(a);
-            say(player, "\"" + a.name + "\" in " + a.world + " | centre " + a.cx + " " + a.cy + " " + a.cz + ", radius " + a.radius
+            double[] spot = spectatorFor(a, null);
+            StringBuilder teamInfo = new StringBuilder();
+            if (a.teamMode) {
+                teamInfo.append(" | team mode, ").append(a.teamCount).append(" teams:");
+                for (int k = 0; k < a.teamCount; k++) {
+                    Team t = a.teams[k];
+                    teamInfo.append(' ').append(k + 1).append('=').append(t == null || t.spot == null ? "(no pad)"
+                        : t.name + String.format(Locale.ROOT, "@%.0f,%.0f,%.0f r%.1f", Math.floor(t.spot[0]), Math.floor(t.spot[1]), Math.floor(t.spot[2]), t.radius));
+                }
+            } else teamInfo.append(" | normal mode");
+            int[] b = a.scanBox();
+            say(player, "\"" + a.name + "\" in " + a.world + " | " + (a.box != null ? "box " + b[0] + " " + b[1] + " " + b[2] + " to " + b[3] + " " + b[4] + " " + b[5]
+                : "centre " + a.cx + " " + a.cy + " " + a.cz + ", radius " + a.radius)
                 + " | " + a.spots.size() + " ice on " + layers(a) + " | out below y " + a.loseHeight()
                 + " | spectators to " + String.format(Locale.ROOT, "%.1f %.1f %.1f", spot[0], spot[1], spot[2])
-                + (a.spectator != null ? " (arena's own)" : spectatorSpot != null && a.world.equals(spectatorWorld) ? " (server-wide)" : " (arena edge)")
+                + (a.hasSpectator() ? " (one of the arena's " + a.spectatorCount() + ")" : spectatorSpot != null && a.world.equals(spectatorWorld) ? " (server-wide)" : " (arena edge)")
+                + teamInfo
                 + " | " + timers(a.settings)
                 + " | game: " + (a.running ? a.alive.size() + " standing, " + Math.max(0, (int) ((a.endAt - System.nanoTime()) / 1e9)) + " s left" : "not running"));
         }

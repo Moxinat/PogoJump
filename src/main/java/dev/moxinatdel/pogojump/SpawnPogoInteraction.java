@@ -79,7 +79,7 @@ public final class SpawnPogoInteraction extends SimpleInstantInteraction {
             topFace = look != null && look.getPosition().y > block.y + 1.0;
         }
         if (!topFace) {
-            System.out.println("[PogoJump] placement rejected: not the top face (block " + block + ", hit " + hit + ")");
+            PogoLog.log("[PogoJump] placement rejected: not the top face (block " + block + ", hit " + hit + ")");
             fail(context, null, null);   // 0.3.5: silent, like vanilla
             return;
         }
@@ -124,7 +124,7 @@ public final class SpawnPogoInteraction extends SimpleInstantInteraction {
         holder.addComponent(Interactions.getComponentType(), interactions);
 
         commands.addEntity(holder, AddReason.SPAWN);
-        System.out.println("[PogoJump] Spawned pogo at " + position);
+        PogoLog.log("[PogoJump] Spawned pogo at " + position);
         consumeHeldPogo(user, commands);
     }
 

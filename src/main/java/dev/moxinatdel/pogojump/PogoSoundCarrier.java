@@ -103,7 +103,7 @@ final class PogoSoundCarrier {
     private static void spawn(Ref<EntityStore> rider, Vector3d riderPos, CommandBuffer<EntityStore> commands, long now) {
         ModelAsset asset = ModelAsset.getAssetMap().getAsset(MODEL_ID);
         if (asset == null) {
-            if (!warnedModel) { warnedModel = true; System.out.println("[PogoJump] sound carrier model not found: " + MODEL_ID); }
+            if (!warnedModel) { warnedModel = true; PogoLog.log("[PogoJump] sound carrier model not found: " + MODEL_ID); }
             return;
         }
         try {
@@ -120,7 +120,7 @@ final class PogoSoundCarrier {
             Ref<EntityStore> ref = commands.addEntity(holder, AddReason.SPAWN);
             if (ref != null) CARRIERS.put(ref, new Carrier(rider, now));
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] could not spawn sound carrier: " + ex);
+            PogoLog.log("[PogoJump] could not spawn sound carrier: " + ex);
         }
     }
 

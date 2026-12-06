@@ -340,7 +340,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
                 int style = Integer.parseInt(data.flipStyle.trim());
                 if (style >= 0 && style < PogoFlipSpin.STYLE_NAMES.length) {
                     PogoRide.setFlipStyle(ref, store, playerRef.getUuid(), style);
-                    System.out.println("[PogoJump] " + playerRef.getUuid() + " flip style: " + PogoFlipSpin.STYLE_NAMES[style]);
+                    PogoLog.log("[PogoJump] " + playerRef.getUuid() + " flip style: " + PogoFlipSpin.STYLE_NAMES[style]);
                     playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(
                         "[PogoJump] Flip style: " + PogoFlipSpin.STYLE_NAMES[style]));
                 }
@@ -351,7 +351,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             if (data.tab.equals(statTab)) return;
             statTab = data.tab;
         } else if (data.tab != null) {
-            System.out.println("[PogoJump] Native tab selected: " + data.tab);
+            PogoLog.log("[PogoJump] Native tab selected: " + data.tab);
             if (!List.of("skins", "leaderboard", "customize").contains(data.tab)) return;
             var saved = store.getComponent(ref, PogoPlayerData.getComponentType());
             if (tab.equals(data.tab)) return;
@@ -420,7 +420,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             previewSkinId = data.preview;
         } else {
             if ("SelectedTabChanged".equals(data.action) || "StatTabChanged".equals(data.action)) {
-                System.out.println("[PogoJump] Native tab event missing SelectedTab");
+                PogoLog.log("[PogoJump] Native tab event missing SelectedTab");
                 return;
             }
             sendUpdate(new UICommandBuilder(), new UIEventBuilder(), false);

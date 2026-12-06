@@ -106,7 +106,7 @@ final class PogoIce {
         if (world == null || feet == null || amount <= 0) return;
         int x = (int) Math.floor(feet.x), y = (int) Math.floor(feet.y - 0.05), z = (int) Math.floor(feet.z);
         try { world.execute(() -> crack(world, x, y, z, amount, punch, amount >= 2, by)); }
-        catch (RuntimeException ex) { System.out.println("[PogoJump] could not queue ice crack: " + ex); }
+        catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not queue ice crack: " + ex); }
     }
 
     /** World thread: crack the ice at this block. Returns true if it changed. */
@@ -217,7 +217,7 @@ final class PogoIce {
             return BlockOperations.setBlock(chunks, section, x, y, z, id, type,
                 RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, SetBlockSettings.NO_DROP_ITEMS);
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] ice block change failed: " + ex);
+            PogoLog.log("[PogoJump] ice block change failed: " + ex);
             return false;
         }
     }
@@ -295,7 +295,7 @@ final class PogoIce {
             players.getSpatialStructure().collect(at, ParticleUtil.DEFAULT_PARTICLE_DISTANCE, refs);
             ParticleUtil.spawnParticleEffect(system, at, 0f, 0f, 0f, scale, color, refs, store);
         } catch (RuntimeException ex) {
-            System.out.println("[PogoJump] ice particles " + system + " failed: " + ex);
+            PogoLog.log("[PogoJump] ice particles " + system + " failed: " + ex);
         }
     }
 

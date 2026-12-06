@@ -194,7 +194,7 @@ final class PogoStunts {
         if (wall == null) return null;
         int nx = wall[0], nz = wall[1];   // points away from the wall
         if (nx == lastWallX && nz == lastWallZ && (nx != 0 || nz != 0)) {
-            System.out.println("[PogoJump] " + who + " wall kick refused: same wall twice (switch walls or land first)");
+            PogoLog.log("[PogoJump] " + who + " wall kick refused: same wall twice (switch walls or land first)");
             return null;
         }
         double nLen = Math.hypot(nx, nz);
@@ -242,7 +242,7 @@ final class PogoStunts {
         lastWallX = nx;
         lastWallZ = nz;
         launched(feet.y);
-        System.out.println(String.format(Locale.ROOT,
+        PogoLog.log(String.format(Locale.ROOT,
             "[PogoJump] %s WALL KICK off wall (%d,%d) pogo axis (%.2f, %.2f, %.2f)%s %s -> velocity (%.1f, %.1f, %.1f)",
             who, -nx, -nz, axis.x, axis.y, axis.z, into < 0 ? " mirrored" : "",
             chimney ? String.format(Locale.ROOT, "CHIMNEY gap %.1f", gap) : "single wall", vx, vy, vz));
@@ -288,6 +288,14 @@ final class PogoStunts {
         if (hit[2] && hit[3]) nz = axis.z >= 0 ? -1 : 1;
         else if (hit[2]) nz = -1;
         else if (hit[3]) nz = 1;
+        if (nx != 0 && nz != 0) {
+            // 0.4.20: in a corner of a chimney (two parallel walls with a third across the end), kick
+            // off the chimney wall only, so the end wall doesn't push you out of the chimney.
+            int along = chimneyAxis(blocks, feet, halfX, halfZ);
+            if (along == -2) along = Math.abs(axis.x) >= Math.abs(axis.z) ? 0 : 1;   // tube: the way the pogo leans
+            if (along == 0) nz = 0;
+            else if (along == 1) nx = 0;
+        }
         if (nx == 0 && nz == 0) return null;
         return new int[] { nx, nz };
     }
@@ -315,8 +323,13 @@ final class PogoStunts {
     }
 
     /** 0.3.29: direction (x, z) pointing away from the nearest tall wall beside you (solid at foot,
-     *  middle and head height), or null. Used to lean the pogo away from it in the air. */
-    static double[] assistAway(World world, Vector3d feet, Box box) {
+     *  middle and head height), or null. Used to lean the pogo away from it in the air.
+     *  0.4.20: a third value is 1 when that wall is one side of a chimney, else 0. */
+    static double[] assistAway(World world, Vector3d feet, Box box) { return assistAway(world, feet, box, -1); }
+
+    /** preferAxis: in a tube (chimney walls both ways), which pair to use: 0 = X walls, 1 = Z walls,
+     *  -1 = none (then the nearest wall, as outside chimneys). */
+    static double[] assistAway(World world, Vector3d feet, Box box, int preferAxis) {
         if (world == null || feet == null || box == null) return null;
         var blocks = new com.hypixel.hytale.server.core.universe.world.accessor.SectionReader(world.getChunkStore());
         double halfX = Math.max(Math.abs(box.getMin().x), Math.abs(box.getMax().x));
@@ -343,7 +356,60 @@ final class PogoStunts {
             }
         }
         if (bestD < 0) return null;
-        return new double[] { -dirs[bestD][0], -dirs[bestD][1] };
+        // 0.4.20: two parallel walls within CHIMNEY_MAX_GAP of each other make a chimney. Any other wall
+        // (like the end wall of a U) is ignored, so you lean for the chimney walls, not away from it.
+        int along = chimneyAxis(blocks, feet, halfX, halfZ);
+        if (along == -2) along = preferAxis;   // 0.4.20 tube: the pair across the way you're steering
+        if (along >= 0 && (bestD < 2 ? 0 : 1) != along) {
+            bestD = -1;
+            best = Double.MAX_VALUE;
+            for (int d = along * 2; d < along * 2 + 2; d++) {
+                double half = dirs[d][0] != 0 ? halfX : halfZ;
+                for (double r = half + 0.1; r <= half + ASSIST_REACH && r < best; r += 0.2) {
+                    int bx = (int) Math.floor(feet.x + dirs[d][0] * r);
+                    int bz = (int) Math.floor(feet.z + dirs[d][1] * r);
+                    boolean tall = true;
+                    for (double dy : new double[] { 0.2, 1.2, 2.2 }) {
+                        int by = (int) Math.floor(feet.y + dy);
+                        if (by < 0 || by >= com.hypixel.hytale.math.util.ChunkUtil.HEIGHT
+                            || !blocks.hasStorageInMemory(bx, by, bz)
+                            || !SpawnPogoInteraction.isSolid(blocks.getBlock(bx, by, bz))) { tall = false; break; }
+                    }
+                    if (tall && wallHeight(blocks, bx, feetY, bz) >= ASSIST_MIN_WALL_HEIGHT) { best = r; bestD = d; break; }
+                }
+            }
+            if (bestD < 0) return null;   // between the chimney walls: no lean, you steer
+        }
+        return new double[] { -dirs[bestD][0], -dirs[bestD][1], along >= 0 ? 1 : 0 };
+    }
+
+    /** 0.4.20: which way a chimney runs across you: 0 = walls on both X sides, 1 = on both Z sides,
+     *  -1 = neither, -2 = both (a tube). A wall counts when it's within CHIMNEY_MAX_GAP of your hitbox
+     *  at knee or chest height and at least ASSIST_MIN_WALL_HEIGHT (10) blocks tall there. */
+    static int chimneyAxis(com.hypixel.hytale.server.core.universe.world.accessor.SectionReader blocks,
+                           Vector3d feet, double halfX, double halfZ) {
+        boolean x = wallWithin(blocks, feet, 1, 0, halfX) && wallWithin(blocks, feet, -1, 0, halfX);
+        boolean z = wallWithin(blocks, feet, 0, 1, halfZ) && wallWithin(blocks, feet, 0, -1, halfZ);
+        return x && z ? -2 : x ? 0 : z ? 1 : -1;
+    }
+
+    private static boolean wallWithin(com.hypixel.hytale.server.core.universe.world.accessor.SectionReader blocks,
+                                      Vector3d feet, int ux, int uz, double half) {
+        int lastX = Integer.MIN_VALUE, lastZ = Integer.MIN_VALUE;
+        for (double d = half + 0.1; d <= half + CHIMNEY_MAX_GAP; d += 0.5) {
+            int bx = (int) Math.floor(feet.x + ux * d);
+            int bz = (int) Math.floor(feet.z + uz * d);
+            if (bx == lastX && bz == lastZ) continue;
+            lastX = bx; lastZ = bz;
+            for (double dy : new double[] { 0.5, 1.5 }) {
+                int by = (int) Math.floor(feet.y + dy);
+                if (by < 0 || by >= com.hypixel.hytale.math.util.ChunkUtil.HEIGHT || !blocks.hasStorageInMemory(bx, by, bz)) continue;
+                if (SpawnPogoInteraction.isSolid(blocks.getBlock(bx, by, bz)))   // first wall across: tall enough?
+                    return wallHeight(blocks, bx, (int) Math.floor(feet.y), bz) >= ASSIST_MIN_WALL_HEIGHT
+                        || wallHeight(blocks, bx, by, bz) >= ASSIST_MIN_WALL_HEIGHT;
+            }
+        }
+        return false;
     }
 
     /** 0.3.31: solid blocks in a row in column (x, z), counted up and down from y (at most 2x the minimum). */
@@ -491,7 +557,7 @@ final class PogoStunts {
                 double launchHeight = up * up / (2 * GRAVITY);
                 if (launchHeight >= COIN_LAUNCH_HEIGHT && !paidAt.containsKey(target)) { paidAt.put(target, now); coinHits += COINS_FRIENDLY; }
                 PogoSounds.on(PogoSounds.STOMP_PLAYER, target, commands);   // 0.3.32 squeak
-                System.out.println(String.format(Locale.ROOT,
+                PogoLog.log(String.format(Locale.ROOT,
                     "[PogoJump] %s %s %s (fell %.1f blocks, %.0f b/s%s): launched at %.0f b/s",
                     who, how, isPlayer ? "player" : "non-hostile mob (" + attitude + ")",
                     height, speed, stompMode ? ", stomp mode" : "", up));
@@ -507,14 +573,14 @@ final class PogoStunts {
                 knock(target, new Vector3d(dx * (direct ? 4.0 : 7.0), direct ? 3.0 : 5.0, dz * (direct ? 4.0 : 7.0)),
                     ChangeVelocityType.Add, commands);
                 PogoSounds.on(PogoSounds.STOMP_SQUASH, target, commands);   // 0.3.32 squash (even when harmless)
-                System.out.println(String.format(Locale.ROOT,
+                PogoLog.log(String.format(Locale.ROOT,
                     "[PogoJump] %s %s mob (fell %.1f blocks, %.0f b/s%s): %.0f damage",
                     who, how, height, speed, stompMode ? ", stomp mode" : "", damage));
             }
             if (direct) rebound = Math.max(rebound,
                 Math.min(REBOUND_MAX, REBOUND_MIN + REBOUND_PER_SPEED * Math.max(0, speed)));
         }
-        if (slamHits > 0) System.out.println("[PogoJump] " + who + " ground slam hit " + slamHits);
+        if (slamHits > 0) PogoLog.log("[PogoJump] " + who + " ground slam hit " + slamHits);
         if (rebound > 0) launched(pos.y);
         return rebound;
     }

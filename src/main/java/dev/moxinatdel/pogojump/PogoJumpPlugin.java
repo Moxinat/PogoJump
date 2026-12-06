@@ -49,8 +49,10 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(PogoRide.pogoCommand());   // 0.3.64: /pogo player reset
         // 0.3.49: ice blocks and the ice arena.
         PogoIceArena.init(getDataDirectory());
+        PogoPlatforms.init(getDataDirectory());   // 0.4.20 platform areas
         PogoStats.init(getDataDirectory());   // 0.3.73 leaderboard
         getCommandRegistry().registerCommand(PogoIceArena.command());
+        getCommandRegistry().registerCommand(PogoPlatforms.command());   // 0.4.20
         getCommandRegistry().registerCommand(PogoIceArena.spectatorTeleportCommand());   // 0.3.50
         getEntityStoreRegistry().registerSystem(new PogoIce.StandTick());
         getEntityStoreRegistry().registerSystem(new PogoIce.NoMining());      // 0.3.50
