@@ -18,6 +18,7 @@ SKINS = {  # skin -> (parts file, bone they hang on, node name prefix)
     "Santa": ("tools/PogoStickSanta.blockymodel", "PogoBody", "Santa"),
     "Elf": ("tools/PogoStickElfButtons.blockymodel", "PogoBody", "Elf"),
     "Present": ("tools/PogoStickBow.blockymodel", "PogoBody", "Present"),
+    "Tree": ("tools/PogoStickBaubles.blockymodel", "PogoBody", "Tree"),
 }
 
 def add(a, b): return {k: a[k] + b[k] for k in "xyz"}

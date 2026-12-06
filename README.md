@@ -27,9 +27,9 @@ Bounce higher with well-timed jumps, lean and flip in the air, stomp mobs and fr
 - **Leaderboards:** hold Q for the pogo menu. The boards are Best Run, Jump Height, Pogo Kills, Distance, Boost Streak, Friendly Launches and Coins Earned.
   - Breaking a record announces it with a title card.
   - Record holders get a crown in that record's colour, which can be switched off.
-- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Elf 200, Snowman 300, Present (with a bow) 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, and the Present drops candy canes, winter rolls and stockings. They all pop after 5 s.
+- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Elf 200, Snowman 300, Present (with a bow) 300, Christmas Tree 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, the Present drops candy canes, winter rolls and stockings, and the Christmas Tree drops baubles. They all pop after 5 s.
 - **Colours:** 600 custom combinations (15 body × 8 handle × 5 light colours) on the Customize tab, with previews.
-- **Trails:** Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle, Elf Magic and Gift Wrap, bought with coins.
+- **Trails:** Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle, Elf Magic, Gift Wrap and Tinsel, bought with coins.
 - **Your skin shows** on the pogo you hold as well as the one you ride.
 
 ### Ice and arena games
@@ -191,7 +191,7 @@ For platform climbs like a tower of ledges. Inside an area the pogo stays uprigh
 | `/pogo debuglog` | Turn the detailed log lines on or off, for testing and bug reports. Off again after a restart. |
 | `/pogo boosttiming <percent>` | How forgiving the boost (perfect bounce) timing is, for everyone: 100 = normal, up to 400 for laggy servers, 0 = no boosts. Saved. Without a number it shows the current setting. |
 | `/pogounlockall` | Unlock every skin and trail for yourself (again to undo). |
-| `/pogocandycane`, `/pogogingerbread`, `/pogosnowman`, `/pogoreindeer`, `/pogosanta`, `/pogoelf`, `/pogopresent` | Equip that skin (again to go back to the default). |
+| `/pogocandycane`, `/pogogingerbread`, `/pogosnowman`, `/pogoreindeer`, `/pogosanta`, `/pogoelf`, `/pogopresent`, `/pogotree` | Equip that skin (again to go back to the default). |
 
 ### Wall jumping
 

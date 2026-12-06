@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.WinterHoliday_Ornament_Bauble.name"
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Ornamet_Bauble.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Weight": 1,
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Ornamet_Bauble1_Texture.png"
+      },
+      {
+        "Weight": 1,
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Ornamet_Bauble2_Texture.png"
+      },
+      {
+        "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Ornamet_Bauble3_Texture.png",
+        "Weight": 1
+      }
+    ],
+    "Flags": {},
+    "BlockParticleSetId": "Crystal",
+    "ParticleColor": "#fbc481",
+    "BlockSoundSetId": "Glass",
+    "PhysicalMaterialId": "Glass",
+    "TextureComputedColor": "#FB8A0F"
+  },
+  "MaxStack": 64,
+  "Variant": true,
+  "Categories": [],
+  "Icon": "Icons/ItemsGenerated/WinterHoliday_Ornament_Bauble.png"
+}

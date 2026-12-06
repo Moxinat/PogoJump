@@ -39,7 +39,9 @@ final class PogoPresents {
         PRESENTS(5.0, "PogoJump_Present_Orange", "PogoJump_Present_Green", "PogoJump_Present_Red",
             "PogoJump_Present_RedDotted", "PogoJump_Present_White"),
         /** Present pogo: the game's Winter Holiday candy cane, winter roll and stocking (standing copies). */
-        HOLIDAY(3.0, "PogoJump_Holiday_Cane", "PogoJump_Holiday_WinterRoll", "PogoJump_Holiday_Stocking");
+        HOLIDAY(3.0, "PogoJump_Holiday_Cane", "PogoJump_Holiday_WinterRoll", "PogoJump_Holiday_Stocking"),
+        /** 0.4.31 Tree pogo: the game's Winter Holiday bauble (standing copy, its 3 colours). */
+        BAUBLES(3.0, "PogoJump_Holiday_Bauble");
 
         final double spacing;
         final String[] blocks;

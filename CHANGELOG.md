@@ -2,6 +2,17 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.31: Christmas Tree skin
+
+- **Christmas Tree pogo** (new skin, 300 coins).
+  - DEL's baubles and texture. The baubles are added around the body by `tools/make_skin_parts.py` from DEL's `tools/PogoStickBaubles.blockymodel`.
+  - Candy cane sounds.
+  - `/pogotree` (admin) equips it for testing.
+- **Bauble drops:** every bounce drops one of the game's Winter Holiday baubles, in its 3 colours, next to you.
+  - At least 3 blocks apart, no collision, pops after 5 s, never in ice arenas, removed on shutdown.
+  - It's a standing copy of the game's wall bauble, from `tools/make_holiday_props.py`.
+- **Tinsel trail** (new, 120 coins; free with the Tree): red, gold and green sparkles. The card icon is a placeholder copy of DEL's Xmas icon.
+
 ## PogoJump 0.4.30: Present skin with holiday decorations
 
 ### Present pogo (new skin, 300 coins, same as the Snowman)

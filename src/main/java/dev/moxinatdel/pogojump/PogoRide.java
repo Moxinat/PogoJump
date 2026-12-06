@@ -2721,6 +2721,8 @@ public final class PogoRide implements Component<EntityStore> {
                         PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition());
                     } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.PRESENT) {   // 0.4.30
                         PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.HOLIDAY);
+                    } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.TREE) {   // 0.4.31
+                        PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.BAUBLES);
                     }
                     puff(state, store.getExternalData().getWorld(), body.getPosition(), commands);   // 0.3.42
                     playRide(self, "PogoLaunch", commands);

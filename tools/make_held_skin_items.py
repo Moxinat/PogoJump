@@ -18,6 +18,7 @@ ANTLERS = "Items/PogoJump/PogoStick_Reindeer.blockymodel"   # 0.4.24, from tools
 SANTA = "Items/PogoJump/PogoStick_Santa.blockymodel"         # 0.4.25, from tools/make_skin_parts.py
 ELF = "Items/PogoJump/PogoStick_Elf.blockymodel"             # 0.4.27, from tools/make_skin_parts.py
 PRESENT = "Items/PogoJump/PogoStick_Present.blockymodel"     # 0.4.30, from tools/make_skin_parts.py
+TREE = "Items/PogoJump/PogoStick_Tree.blockymodel"           # 0.4.31, from tools/make_skin_parts.py
 SKINS = {  # id -> (model, texture)
     "candy_cane": (PLAIN, TEX + "PogoStickTexture_CandyCane.png"),
     "gingerbread": (BUTTONS, TEX + "PogoStickTexture_GingerBread.png"),
@@ -26,6 +27,7 @@ SKINS = {  # id -> (model, texture)
     "santa": (SANTA, TEX + "PogoStickTexture_Santa.png"),
     "elf": (ELF, TEX + "PogoStickTexture_Elf.png"),
     "present": (PRESENT, TEX + "PogoStickTexture_Present.png"),
+    "tree": (TREE, TEX + "PogoStickTexture_Tree.png"),
 }
 for b in BODY:
     for h in HANDLE:

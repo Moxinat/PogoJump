@@ -13,7 +13,7 @@ import numpy as np
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "tools/game_models"
 OUT = "src/main/resources/Common/Blocks/PogoJump/Props/"
-MODELS = ["WinterHoliday_Ornament_Cane", "WinterHoliday_Ornament_WinterRoll", "WinterHoliday_Stocking"]
+MODELS = ["WinterHoliday_Ornament_Cane", "WinterHoliday_Ornament_WinterRoll", "WinterHoliday_Stocking", "WinterHoliday_Ornamet_Bauble"]  # 0.4.31: + bauble (Tree pogo)
 
 def qmat(q):
     x, y, z, w = q["x"], q["y"], q["z"], q["w"]

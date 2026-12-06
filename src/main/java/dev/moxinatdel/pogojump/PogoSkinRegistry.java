@@ -59,6 +59,7 @@ public final class PogoSkinRegistry {
                 case "santa" -> PogoSounds.Theme.SANTA;         // 0.4.25
                 case "elf" -> PogoSounds.Theme.ELF;             // 0.4.27
                 case "present" -> PogoSounds.Theme.PRESENT;     // 0.4.30
+                case "tree" -> PogoSounds.Theme.TREE;           // 0.4.31
                 default -> PogoSounds.Theme.CLASSIC;
             };
         }
@@ -69,6 +70,7 @@ public final class PogoSkinRegistry {
             if ("santa".equals(id)) return "Items/PogoJump/PogoStick_Santa_Attachment.blockymodel";         // 0.4.25: DEL's coat buttons
             if ("elf".equals(id)) return "Items/PogoJump/PogoStick_Elf_Attachment.blockymodel";             // 0.4.27: DEL's tunic buttons
             if ("present".equals(id)) return "Items/PogoJump/PogoStick_Present_Attachment.blockymodel";     // 0.4.30: DEL's bow
+            if ("tree".equals(id)) return "Items/PogoJump/PogoStick_Tree_Attachment.blockymodel";           // 0.4.31: DEL's baubles
             return ("snowman".equals(id) || "gingerbread".equals(id))
                 ? "Items/PogoJump/PogoStick_WithButtons_Attachment.blockymodel"
                 : "Items/PogoJump/PogoStick_Attachment.blockymodel";
@@ -88,6 +90,7 @@ public final class PogoSkinRegistry {
         skin("elf", "Elf", "PogoStickTexture_Elf.png", 200),   // 0.4.27: DEL's buttons and texture; drops presents
         skin("snowman", "Snowman", "PogoStickTexture_Snowman.png", 300),
         skin("present", "Present", "PogoStickTexture_Present.png", 300),   // 0.4.30: DEL's bow and texture; drops holiday decorations
+        skin("tree", "Christmas Tree", "PogoStickTexture_Tree.png", 300),   // 0.4.31: DEL's baubles and texture; drops baubles
         skin("santa", "Santa", "PogoStickTexture_Santa.png", 500)   // 0.4.25: DEL's coat buttons and texture; drops presents
     );
 
