@@ -85,6 +85,7 @@ public final class PogoRide implements Component<EntityStore> {
     boolean stompMode;
     long stompPushAt;
     String platformArea;   // 0.4.20: name of the platform area you're in, or null
+    long stillSince;       // 0.4.33: when the rider stopped moving (0 = moving)
     long platformPushAt;
     long stompStartAt;   // 0.3.31: when stomp mode began (the dive waits, then eases in)
     private boolean playerSide;
@@ -1516,7 +1517,7 @@ public final class PogoRide implements Component<EntityStore> {
 
     /** 0.3.42: festive skins leave a trail behind the pogo foot. 0.3.75: or the trail picked on Customize. */
     static com.hypixel.hytale.server.core.asset.type.model.config.ModelParticle[] trailFor(UUID playerId) {
-        String system = PogoTrails.systemFor(playerId);
+        String system = TRAIL_PAUSED.contains(playerId) ? null : PogoTrails.systemFor(playerId);   // 0.4.33
         if (system == null) return null;
         return new com.hypixel.hytale.server.core.asset.type.model.config.ModelParticle[] {
             new com.hypixel.hytale.server.core.asset.type.model.config.ModelParticle(system,
@@ -1525,11 +1526,32 @@ public final class PogoRide implements Component<EntityStore> {
         };
     }
 
+    /** 0.4.33: riders standing still: their trail is off until they move or bounce again. */
+    static final java.util.Set<UUID> TRAIL_PAUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    static final long TRAIL_STILL_NANOS = 400_000_000L;   // still this long before the trail stops
+    static final double TRAIL_MOVING_SPEED = 0.6;         // blocks/s sideways that count as moving
+
+    /** 0.4.33: the trail only runs while you move. Still (not bouncing and hardly moving) for a moment:
+     *  it's paused, which rebuilds the ride model without it (refreshTrail); moving again turns it back on. */
+    private static void updateTrailPause(PogoRide state, PogoBounce bounce) {
+        double[] v = horizontalSpeed(state);
+        boolean moving = (bounce != null && bounce.bouncing()) || (v != null && Math.hypot(v[0], v[1]) > TRAIL_MOVING_SPEED);
+        long now = System.nanoTime();
+        if (moving) {
+            state.stillSince = 0;
+            TRAIL_PAUSED.remove(state.riderId);
+        } else if (state.stillSince == 0) {
+            state.stillSince = now;
+        } else if (now - state.stillSince > TRAIL_STILL_NANOS) {
+            TRAIL_PAUSED.add(state.riderId);
+        }
+    }
+
     /** 0.3.42: switching skin mid-ride swaps the trail right away. */
     private static void refreshTrail(PogoRide state, Ref<EntityStore> rider, CommandBuffer<EntityStore> commands) {
         PogoSounds.Theme theme = PogoSounds.theme(state.riderId);
         PogoSkinRegistry.Skin look = lookOf(rider, commands);   // 0.3.47: skin menu / skin commands
-        String trailSystem = PogoTrails.systemFor(state.riderId);   // 0.3.75
+        String trailSystem = TRAIL_PAUSED.contains(state.riderId) ? null : PogoTrails.systemFor(state.riderId);   // 0.3.75, 0.4.33 paused when still
         String crown = PogoCrown.key(state.riderId);                  // 0.3.77, 0.3.81 colour
         if ((theme == state.rideTheme && look.texture().equals(state.rideTexture)
                 && java.util.Objects.equals(trailSystem, state.rideTrail) && java.util.Objects.equals(crown, state.rideCrown))
@@ -2054,6 +2076,7 @@ public final class PogoRide implements Component<EntityStore> {
     private static void detach(Ref<EntityStore> rider, PogoRide state,
                                ComponentType<EntityStore, PogoRide> type,
                                InputTrace trace, ComponentAccessor<EntityStore> access, Lay lay, Vector3d stepTo) {
+        if (state != null && state.riderId != null) TRAIL_PAUSED.remove(state.riderId);   // 0.4.33
         debugTransfer("detach.enter", rider, state, access);
         if (state == null || !state.playerSide || state.detached) {
             debugTransfer("detach.SKIPPED", rider, state, access);
@@ -2430,6 +2453,7 @@ public final class PogoRide implements Component<EntityStore> {
             }
             extendBox(bounding, state.originalBox);
             if (lock(movement.getSettings())) movement.update(player.getPacketHandler());
+            updateTrailPause(state, reciprocal.bounce);   // 0.4.33: no trail while standing still
             refreshTrail(state, self, commands);   // 0.3.42
             sendClientHitbox(state, self, commands, player);
 

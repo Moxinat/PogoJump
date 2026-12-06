@@ -2,6 +2,34 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.35: new skin prices
+
+| Skin | Coins |
+|---|---|
+| Default, Candy Cane | free |
+| Gingerbread | 150 (was 50) |
+| Elf | 200 |
+| Santa | 250 (was 500) |
+| Snowman | 300 |
+| Present | 300 |
+| Reindeer | 400 (was 150) |
+| Christmas Tree | 600 |
+
+- The skin list is now in price order.
+- Players who already own a skin keep it.
+
+## PogoJump 0.4.34: Christmas Tree is the priciest skin
+
+- **Christmas Tree skin now costs 600 coins** (was 300), making it the most expensive skin. Santa stays at 500.
+- It's listed last in the skin list, after Santa.
+
+## PogoJump 0.4.33: trails only while you move
+
+- **The trail now stops while you stand still** on the pogo, and starts again as soon as you move or bounce.
+  - "Still" means not bouncing and moving sideways under 0.6 blocks/s for 0.4 s.
+  - Bouncing on the spot still counts as moving, so the trail runs then.
+- **How:** the game's particle settings can't emit only while moving. A trail's particles can only trail behind or stick to the pogo. So the mod takes the trail off the ride model when you're still and puts it back when you move, the same way changing skin mid-ride already swaps it.
+
 ## PogoJump 0.4.32: updated Christmas Tree
 
 - **DEL's updated Christmas Tree model and texture.**

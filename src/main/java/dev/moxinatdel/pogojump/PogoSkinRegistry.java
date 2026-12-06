@@ -85,13 +85,13 @@ public final class PogoSkinRegistry {
     private static final List<Skin> SKINS = List.of(
         skin(DEFAULT_SKIN_ID, "Default", "PogoStickTexture_Red_Grey_Amber.png", 0),
         skin(CANDY_CANE_SKIN_ID, "Candy Cane", "PogoStickTexture_CandyCane.png", 0),
-        skin("gingerbread", "Gingerbread", "PogoStickTexture_GingerBread.png", 50),
-        skin("reindeer", "Reindeer", "PogoStickTexture_Reindeer.png", 150),   // 0.4.24: DEL's antlers and texture
+        skin("gingerbread", "Gingerbread", "PogoStickTexture_GingerBread.png", 150),   // 0.4.35: 150 (was 50)
         skin("elf", "Elf", "PogoStickTexture_Elf.png", 200),   // 0.4.27: DEL's buttons and texture; drops presents
+        skin("santa", "Santa", "PogoStickTexture_Santa.png", 250),   // 0.4.25: DEL's coat buttons and texture; drops presents. 0.4.35: 250 (was 500)
         skin("snowman", "Snowman", "PogoStickTexture_Snowman.png", 300),
         skin("present", "Present", "PogoStickTexture_Present.png", 300),   // 0.4.30: DEL's bow and texture; drops holiday decorations
-        skin("tree", "Christmas Tree", "PogoStickTexture_Tree.png", 300),   // 0.4.31: DEL's baubles and texture; drops baubles
-        skin("santa", "Santa", "PogoStickTexture_Santa.png", 500)   // 0.4.25: DEL's coat buttons and texture; drops presents
+        skin("reindeer", "Reindeer", "PogoStickTexture_Reindeer.png", 400),   // 0.4.24: DEL's antlers and texture. 0.4.35: 400 (was 150)
+        skin("tree", "Christmas Tree", "PogoStickTexture_Tree.png", 600)   // 0.4.31: DEL's baubles and texture; drops baubles. 0.4.34: 600, the priciest
     );
 
     private PogoSkinRegistry() {}

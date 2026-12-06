@@ -3,7 +3,7 @@ rem Builds PogoJump-<version>.jar with plain javac + jar (no Gradle needed).
 rem Needs: a Java 25 JDK (javac + jar on PATH, or JAVA_HOME set) and ..\libs\HytaleServer.jar
 setlocal
 cd /d "%~dp0"
-set VERSION=0.4.32
+set VERSION=0.4.35
 set SERVER_JAR=..\libs\HytaleServer.jar
 if exist libs\HytaleServer.jar set SERVER_JAR=libs\HytaleServer.jar
 if not exist "%SERVER_JAR%" (
