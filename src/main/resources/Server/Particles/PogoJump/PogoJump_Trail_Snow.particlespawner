@@ -1,0 +1,122 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.12,
+      "Max": 0.12
+    },
+    "Y": {
+      "Min": 0,
+      "Max": 0.25
+    },
+    "Z": {
+      "Min": -0.12,
+      "Max": 0.12
+    }
+  },
+  "LifeSpan": 0,
+  "SpawnRate": {
+    "Min": 16.0,
+    "Max": 20
+  },
+  "MaxConcurrentParticles": 24,
+  "ParticleLifeSpan": {
+    "Min": 0.6,
+    "Max": 1.0
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": -10,
+      "Max": 60
+    },
+    "Speed": {
+      "Min": 0.4,
+      "Max": 1.4
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "TrailSpawnerPositionMultiplier": 1.0,
+  "TrailSpawnerRotationMultiplier": 1.0,
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -7.0,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendLinear",
+  "LightInfluence": 1.0,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/PogoJump/SnowBit.png",
+    "SoftParticles": "Disable",
+    "UVOption": "RandomFlipU",
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 360
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.1,
+            "Max": 0.18
+          },
+          "Y": {
+            "Min": 0.1,
+            "Max": 0.18
+          }
+        },
+        "Opacity": 1.0
+      },
+      "75": {
+        "Opacity": 0.8
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.06,
+            "Max": 0.1
+          },
+          "Y": {
+            "Min": 0.06,
+            "Max": 0.1
+          }
+        },
+        "Opacity": 0,
+        "Rotation": {
+          "X": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Y": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Z": {
+            "Min": 135.0,
+            "Max": 270
+          }
+        }
+      }
+    }
+  }
+}

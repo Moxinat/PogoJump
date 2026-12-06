@@ -1,21 +1,21 @@
 $C = "../Common.ui";
 
 Group {
-  Anchor: (Height: 75, Bottom: 5);
+  Anchor: (Height: 96, Bottom: 6);
   LayoutMode: Left;
   Background: #203141;
   Padding: (Horizontal: 8, Vertical: 4);
   Group {
-    Anchor: (Width: 74);
-    LayoutMode: MiddleCenter;
+    Anchor: (Width: 88);
+    LayoutMode: Full;
     Background: #152638;
     ItemPreviewComponent #CardPreview {
-      Anchor: (Width: 70, Height: 64);
-      ItemScale: 0.10;
-      ItemId: "PogoStick";
+      Anchor: (Width: 86, Height: 138, Top: 0, Left: 1);
+      ItemScale: 0.53;
+      ItemId: "PogoStick_Skin_custom_Red_Grey_Amber";
     }
   }
-  Group { Anchor: (Width: 8); }
+  Group { Anchor: (Width: 12); }
   Group {
     FlexWeight: 1;
     LayoutMode: Top;

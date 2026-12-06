@@ -1,0 +1,91 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.Spring.name",
+    "Description": "server.items.Spring.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Ingredient_Spring.png",
+  "Categories": [
+    "Blocks.Deco"
+  ],
+  "Set": "Deco_Iron",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "StructuralCrafting",
+        "Id": "Builders",
+        "Categories": [
+          "Wall"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Items/Spring/Models/Ingredient_Spring.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Items/Spring/Textures/Ingredient_Spring_Texture.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Torch_Small",
+    "VariantRotation": "Wall",
+    "Flags": {},
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "T": {
+          "CustomModel": "Items/Spring/Models/Ingredient_Spring.blockymodel",
+          "FlipType": "Symmetric",
+          "DrawType": "Model"
+        },
+        "Cross": {
+          "CustomModel": "Items/Spring/Models/Ingredient_Spring.blockymodel",
+          "DrawType": "Model"
+        }
+      }
+    },
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#4b4b4b",
+    "BlockSoundSetId": "Metal",
+    "PhysicalMaterialId": "Metal",
+    "TextureComputedColor": "#555555"
+  },
+  "PlayerAnimationsId": "Block",
+  "Tags": {
+    "Type": [
+      "Deco"
+    ],
+    "Family": [
+      "Iron"
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Metal",
+  "Model": "Items/Spring/Models/Ingredient_Spring.blockymodel",
+  "Texture": "Items/Spring/Textures/Ingredient_Spring_Texture.png",
+  "IconProperties": {
+    "Scale": 1.7,
+    "Rotation": [
+      0,
+      139,
+      24
+    ],
+    "Translation": [
+      -2,
+      -7
+    ]
+  }
+}

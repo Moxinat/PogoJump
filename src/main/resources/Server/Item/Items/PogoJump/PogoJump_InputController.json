@@ -2,15 +2,13 @@
   "TranslationProperties": {
     "Name": "server.items.PogoJump_InputController.name"
   },
-  "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
+  "Icon": "Icons/ItemsGenerated/PogoJump_InputController.png",
   "Model": "Items/PogoJump/PogoStick_InputHidden.blockymodel",
-  "Texture": "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png",
+  "Texture": "Items/PogoJump/Textures/PogoStickTexture_Red_Grey_Amber.png",
   "PlayerAnimationsId": "PogoJump",
-  "Quality": "Common",
+  "Quality": "Legendary",
   "MaxStack": 1,
-  "Categories": [
-    "Items.Tools"
-  ],
+  "Categories": [],
   "DropOnDeath": false,
   "Interactions": {
     "Primary": {
@@ -19,7 +17,12 @@
           "Type": "Simple",
           "RunTime": 0.05
         }
-      ]
+      ],
+      "Cooldown": {
+        "Id": "PogoJump_Press",
+        "Cooldown": 0.05,
+        "ClickBypass": true
+      }
     },
     "Ability1": {
       "Interactions": [
@@ -27,7 +30,11 @@
           "Type": "Simple",
           "RunTime": 0.05
         }
-      ]
+      ],
+      "Cooldown": {
+        "Id": "PogoJump_Light",
+        "Cooldown": 0.05
+      }
     },
     "Held": {
       "Interactions": [
@@ -99,6 +106,31 @@
         "Id": "PogoJump_Use",
         "Cooldown": 0.25
       }
+    },
+    "Pick": {
+      "Interactions": [
+        {
+          "Type": "Simple",
+          "RunTime": 0.05
+        }
+      ],
+      "Cooldown": {
+        "Id": "PogoJump_Menu",
+        "Cooldown": 0.4
+      }
     }
-  }
+  },
+  "IconProperties": {
+    "Scale": 0.55,
+    "Rotation": [
+      0,
+      180,
+      0
+    ],
+    "Translation": [
+      0,
+      -76
+    ]
+  },
+  "Variant": true
 }

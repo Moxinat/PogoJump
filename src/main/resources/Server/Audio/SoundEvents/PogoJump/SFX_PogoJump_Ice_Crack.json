@@ -1,0 +1,19 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Blocks/Ice/Ice_Break_01.ogg"
+      ],
+      "Volume": 1.5,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_BlockSounds",
+  "Parent": "SFX_Attn_Quiet",
+  "PreventSoundInterruption": true
+}

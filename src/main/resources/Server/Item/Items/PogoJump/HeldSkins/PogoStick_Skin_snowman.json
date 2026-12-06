@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.PogoStick.name",
+    "Description": "server.items.PogoStick.description"
+  },
+  "Icon": "Icons/ItemsGenerated/PogoStick.png",
+  "Model": "Items/PogoJump/PogoStick_WithButtons.blockymodel",
+  "Texture": "Items/PogoJump/Textures/PogoStickTexture_Snowman.png",
+  "PlayerAnimationsId": "Item",
+  "Quality": "Legendary",
+  "MaxStack": 1,
+  "Categories": [],
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "PogoJump_SpawnEntity"
+        }
+      ]
+    }
+  },
+  "Variant": true
+}

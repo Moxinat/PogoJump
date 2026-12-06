@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.PogoStick.name",
+    "Description": "server.items.PogoStick.description"
+  },
+  "Icon": "Icons/ItemsGenerated/PogoStick.png",
+  "Model": "Items/PogoJump/PogoStick.blockymodel",
+  "Texture": "Items/PogoJump/Basic Colours/PogoStickTexture_Grey_Blue_Amber.png",
+  "PlayerAnimationsId": "Item",
+  "Quality": "Legendary",
+  "MaxStack": 1,
+  "Categories": [],
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "PogoJump_SpawnEntity"
+        }
+      ]
+    }
+  },
+  "Variant": true
+}

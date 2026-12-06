@@ -1,0 +1,193 @@
+"""0.3.61: builds Customize.ui with round colour swatches and a live pogo preview.
+
+Run from the project root: python3 tools/make_customize_ui.py
+Writes Common/UI/Custom/PogoJump/Customize.ui and Circle.png (the one mask all swatches use).
+"""
+import colorsys
+
+UI = "src/main/resources/Common/UI/Custom/PogoJump/"
+BODY = [("Black", "252525"), ("Blue", "377bd6"), ("Brown", "865632"), ("Charcoal", "45474e"), ("Cream", "e8d6ac"),
+        ("Green", "438952"), ("Grey", "898e95"), ("Lime", "a5c942"), ("Orange", "e78235"), ("Pink", "e783b4"),
+        ("Purple", "9258c4"), ("Red", "bd4043"), ("Turquoise", "36aaa9"), ("White", "e7e7e7"), ("Yellow", "e5c34a")]
+HANDLE = [("Blue", "377bd6"), ("Green", "438952"), ("Grey", "898e95"), ("Orange", "e78235"),
+          ("Pink", "e783b4"), ("Purple", "9258c4"), ("Red", "bd4043"), ("Yellow", "e5c34a")]
+LIGHT = [("Amber", "e5a839"), ("Blue", "377bd6"), ("Green", "438952"), ("Purple", "9258c4"), ("Red", "bd4043")]
+
+def shade(hexcol, light=1.0, sat=1.0):
+    r, g, b = (int(hexcol[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    r, g, b = colorsys.hls_to_rgb(h, max(0, min(1, l * light)), max(0, min(1, s * sat)))
+    return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+
+SW, RING = 40, 48   # swatch and selection-ring diameters
+
+def swatch(part, i, name, col, ind):
+    pad = " " * ind
+    off = (RING - SW) // 2
+    hover = shade(col, 1.18 if col not in ("252525",) else 1.6)
+    press = shade(col, 0.82)
+    off_col = shade(col, 0.55, 0.12)   # greyed out: desaturated and dark
+    return (f'{pad}Group {{\n'
+            f'{pad}  Anchor: (Width: {RING}, Height: {RING});\n'
+            f'{pad}  LayoutMode: Full;\n'
+            f'{pad}  Group #Ring{part}{i} {{\n'
+            f'{pad}    Anchor: (Width: {RING}, Height: {RING}, Left: 0, Top: 0);\n'
+            f'{pad}    MaskTexturePath: "Circle.png";\n'
+            f'{pad}    Background: #ebd39b;\n'
+            f'{pad}    Visible: false;\n'
+            f'{pad}  }}\n'
+            f'{pad}  Group {{\n'
+            f'{pad}    Anchor: (Width: {SW + 4}, Height: {SW + 4}, Left: {off - 2}, Top: {off - 2});\n'
+            f'{pad}    MaskTexturePath: "Circle.png";\n'
+            f'{pad}    Background: #0d1822;\n'
+            f'{pad}  }}\n'
+            f'{pad}  Button #Color{part}{i} {{\n'
+            f'{pad}    Anchor: (Width: {SW}, Height: {SW}, Left: {off}, Top: {off});\n'
+            f'{pad}    MaskTexturePath: "Circle.png";\n'
+            f'{pad}    TooltipText: "{name}";\n'
+            f'{pad}    Style: (Default: (Background: #{col}), Hovered: (Background: {hover}), '
+            f'Pressed: (Background: {press}), Disabled: (Background: {off_col}));\n'
+            f'{pad}  }}\n'
+            f'{pad}}}\n')
+
+def row(part, items, start, ind):
+    pad = " " * ind
+    out = f'{pad}Group {{\n{pad}  Anchor: (Height: {RING + 6});\n{pad}  LayoutMode: Left;\n'
+    for k, (name, col) in enumerate(items):
+        if k: out += f'{pad}  Group {{ Anchor: (Width: 10); }}\n'
+        out += swatch(part, start + k, name, col, ind + 2)
+    return out + f'{pad}}}\n'
+
+def section(title, part, colours, per_row, ind):
+    pad = " " * ind
+    out = f'{pad}Label {{ Anchor: (Height: 26); Text: "{title}"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
+    for s in range(0, len(colours), per_row):
+        out += row(part, colours[s:s + per_row], s, ind)
+    return out + f'{pad}Group {{ Anchor: (Height: 8); }}\n'
+
+# 0.3.75: trails (same order as PogoTrails.ALL)
+TRAILS = ["none", "xmas", "candy_cane", "stars", "gingerbread", "snowman"]
+CW, CH = 166, 128
+
+def trail_card(i, tid, ind):
+    pad = " " * ind
+    return (f'{pad}Group {{\n'
+            f'{pad}  Anchor: (Width: {CW}, Height: {CH});\n'
+            f'{pad}  LayoutMode: Full;\n'
+            f'{pad}  Group #TrailSel{i} {{ Anchor: (Width: {CW}, Height: {CH}, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }}\n'
+            f'{pad}  Group {{\n'
+            f'{pad}    Anchor: (Width: {CW - 4}, Height: {CH - 4}, Left: 2, Top: 2);\n'
+            f'{pad}    LayoutMode: Top;\n'
+            f'{pad}    Background: #203141;\n'
+            f'{pad}    Group {{ Anchor: (Height: 54); Background: "Trails/{tid}.png"; }}\n'
+            f'{pad}    Group {{\n'
+            f'{pad}      Anchor: (Height: 26);\n'
+            f'{pad}      LayoutMode: Left;\n'
+            f'{pad}      Padding: (Horizontal: 8);\n'
+            f'{pad}      Label #TrailName{i} {{ FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }}\n'
+            f'{pad}      Label #TrailStatus{i} {{ Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }}\n'
+            f'{pad}    }}\n'
+            f'{pad}    Group {{\n'
+            f'{pad}      Anchor: (Height: 40);\n'
+            f'{pad}      LayoutMode: MiddleCenter;\n'
+            f'{pad}      TextButton #TrailAct{i} {{ Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }}\n'
+            f'{pad}    }}\n'
+            f'{pad}  }}\n'
+            f'{pad}}}\n')
+
+def trails(ind):
+    pad = " " * ind
+    out = f'{pad}Label {{ Anchor: (Height: 26); Text: "TRAILS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Label {{ Anchor: (Height: 18); Text: "Works with any skin or custom colors. Buy with coins."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Group {{ Anchor: (Height: 4); }}\n'
+    for r in range(0, len(TRAILS), 3):
+        out += f'{pad}Group {{\n{pad}  Anchor: (Height: {CH + 8});\n{pad}  LayoutMode: Left;\n'
+        for k in range(3):
+            if k: out += f'{pad}  Group {{ Anchor: (Width: 8); }}\n'
+            out += trail_card(r + k, TRAILS[r + k], ind + 2)
+        out += f'{pad}}}\n'
+    return out
+
+HEAD = open(UI + "Customize.ui").read().split('      Group { Anchor: (Height: 10); }\n', 1)[0]
+body = HEAD + '''      Group { Anchor: (Height: 10); }
+      Group {
+        FlexWeight: 1;
+        LayoutMode: Left;
+        Group {
+          Anchor: (Width: 320);
+          LayoutMode: Top;
+          Background: #152638;
+          Padding: (Full: 8);
+          Label {
+            Anchor: (Height: 24);
+            Text: "SELECTED COLORS";
+            Style: (FontSize: 14, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          Label #ColorSelection {
+            Anchor: (Height: 26);
+            Text: "Red / Grey / Amber";
+            Style: (FontSize: 15, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          Group {
+            FlexWeight: 1;
+            LayoutMode: Full;
+            ItemPreviewComponent #ColorPreview {
+              Anchor: (Width: 300, Height: 500, Top: 0, Left: 2);
+              ItemScale: 0.56;
+              ItemId: "PogoStick_Skin_custom_Red_Grey_Amber";
+            }
+          }
+          Label {
+            Anchor: (Height: 20);
+            Text: "FLIP STYLE";
+            Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          $C.@DropdownBox #FlipStyle {
+            @Anchor = (Width: 304, Height: 34);
+            Value: "0";
+            DropdownEntry { Value: "0"; Text: "Smooth"; }
+            DropdownEntry { Value: "1"; Text: "Manual"; }
+            DropdownEntry { Value: "2"; Text: "Momentum"; }
+            DropdownEntry { Value: "3"; Text: "Classic"; }
+          }
+          Group { Anchor: (Height: 10); }
+          TextButton #ApplyColors {
+            Anchor: (Height: 38);
+            Text: "Apply Colors";
+            Style: $C.@DefaultTextButtonStyle;
+          }
+          Group { Anchor: (Height: 5); }
+          TextButton #ResetColors {
+            Anchor: (Height: 32);
+            Text: "Reset to Standard";
+            Style: $C.@DefaultTextButtonStyle;
+          }
+          Group { Anchor: (Height: 5); }
+          TextButton #CrownToggle {
+            Anchor: (Height: 32);
+            Text: "Record Crown: On";
+            Style: $C.@DefaultTextButtonStyle;
+          }
+        }
+        Group { Anchor: (Width: 12); }
+        Group {
+          FlexWeight: 1;
+          LayoutMode: TopScrolling;
+          ScrollbarStyle: $C.@DefaultScrollbarStyle;
+          Padding: (Horizontal: 14, Vertical: 8);
+'''
+body += section("BODY", "Body", BODY, 8, 10)
+body += section("HANDLES", "Handle", HANDLE, 8, 10)
+body += section("LIGHT", "Light", LIGHT, 8, 10)
+body += trails(10)
+body += '''        }
+      }
+      Group { Anchor: (Height: 6); }
+      Label { Anchor: (Height: 20); Text: "ESC to close"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+    }
+  }
+}
+'''
+open(UI + "Customize.ui", "w").write(body)
+
+print("Customize.ui written (Circle.png and the icons are DEL's own art, not generated)")

@@ -1,7 +1,7 @@
 {
-    "Group": "Moxinat",
+    "Group": "Moxinat & DEL",
     "Name": "PogoJump",
-    "Version": "0.3.0",
+    "Version": "1.0.0",
     "Description": "A festive bouncing gadget mod for Hytale.",
     "Authors": [
         {
@@ -17,11 +17,9 @@
     "Dependencies": {
         "Hytale:AssetModule": "*"
     },
-    "OptionalDependencies": {
-        
-    },
+    "OptionalDependencies": {},
     "ServerVersion": ">=0.7.7 <0.8.0",
-    "Main": "dev.moxinat.pogojump.PogoJumpPlugin",
+    "Main": "dev.moxinatdel.pogojump.PogoJumpPlugin",
     "UpdateChecker": {
         "CurseForge": ""
     }

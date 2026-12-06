@@ -1,0 +1,18 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/PogoJump/PogoJump_LightClick.ogg"
+      ],
+      "Volume": -2,
+      "RandomSettings": {
+        "MinPitch": -0.05,
+        "MaxPitch": 0.05
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Quiet",
+  "MaxInstance": 4
+}

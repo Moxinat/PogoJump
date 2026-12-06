@@ -1,0 +1,19 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/PogoJump/PogoJump_RecordAgain.ogg"
+      ],
+      "Volume": -4,
+      "RandomSettings": {
+        "MinPitch": 0,
+        "MaxPitch": 0,
+        "MinVolume": 0
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate",
+  "MaxInstance": 2
+}

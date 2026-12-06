@@ -50,19 +50,34 @@ $C.@PageOverlay {
             Text: "SELECTED COLORS";
             Style: (FontSize: 14, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
           }
-          Group { Anchor: (Height: 18); }
           Label #ColorSelection {
-            Anchor: (Height: 30);
+            Anchor: (Height: 26);
             Text: "Red / Grey / Amber";
             Style: (FontSize: 15, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
           }
-          Group { Anchor: (Height: 16); }
-          Label {
-            Anchor: (Height: 24);
-            Text: "Apply to your current pogo.";
-            Style: (FontSize: 14, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Group {
+            FlexWeight: 1;
+            LayoutMode: Full;
+            ItemPreviewComponent #ColorPreview {
+              Anchor: (Width: 300, Height: 500, Top: 0, Left: 2);
+              ItemScale: 0.56;
+              ItemId: "PogoStick_Skin_custom_Red_Grey_Amber";
+            }
           }
-          Group { FlexWeight: 1; }
+          Label {
+            Anchor: (Height: 20);
+            Text: "FLIP STYLE";
+            Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          $C.@DropdownBox #FlipStyle {
+            @Anchor = (Width: 304, Height: 34);
+            Value: "0";
+            DropdownEntry { Value: "0"; Text: "Smooth"; }
+            DropdownEntry { Value: "1"; Text: "Manual"; }
+            DropdownEntry { Value: "2"; Text: "Momentum"; }
+            DropdownEntry { Value: "3"; Text: "Classic"; }
+          }
+          Group { Anchor: (Height: 10); }
           TextButton #ApplyColors {
             Anchor: (Height: 38);
             Text: "Apply Colors";
@@ -74,345 +89,806 @@ $C.@PageOverlay {
             Text: "Reset to Standard";
             Style: $C.@DefaultTextButtonStyle;
           }
+          Group { Anchor: (Height: 5); }
+          TextButton #CrownToggle {
+            Anchor: (Height: 32);
+            Text: "Record Crown: On";
+            Style: $C.@DefaultTextButtonStyle;
+          }
         }
         Group { Anchor: (Width: 12); }
         Group {
           FlexWeight: 1;
-          LayoutMode: Top;
-          Padding: (Full: 8);
+          LayoutMode: TopScrolling;
+          ScrollbarStyle: $C.@DefaultScrollbarStyle;
+          Padding: (Horizontal: 14, Vertical: 8);
           Label { Anchor: (Height: 26); Text: "BODY"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
           Group {
-            Anchor: (Height: 47);
+            Anchor: (Height: 54);
             LayoutMode: Left;
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #252525; }
-              TextButton #ColorBody0 {
-                Anchor: (Height: 35);
-                Text: "Black";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody0 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody0 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Black";
+                Style: (Default: (Background: #252525), Hovered: (Background: #3b3b3b), Pressed: (Background: #1e1e1e), Disabled: (Background: #141414));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #377bd6; }
-              TextButton #ColorBody1 {
-                Anchor: (Height: 35);
-                Text: "Blue";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody1 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody1 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Blue";
+                Style: (Default: (Background: #377bd6), Hovered: (Background: #5f96de), Pressed: (Background: #2664b7), Disabled: (Background: #444950));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #865632; }
-              TextButton #ColorBody2 {
-                Anchor: (Height: 35);
-                Text: "Brown";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody2 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody2 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Brown";
+                Style: (Default: (Background: #865632), Hovered: (Background: #9e653b), Pressed: (Background: #6e4729), Disabled: (Background: #353230));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #45474e; }
-              TextButton #ColorBody3 {
-                Anchor: (Height: 35);
-                Text: "Charcoal";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody3 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody3 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Charcoal";
+                Style: (Default: (Background: #45474e), Hovered: (Background: #51545c), Pressed: (Background: #393a40), Disabled: (Background: #282829));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e8d6ac; }
-              TextButton #ColorBody4 {
-                Anchor: (Height: 35);
-                Text: "Cream";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody4 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody4 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Cream";
+                Style: (Default: (Background: #e8d6ac), Hovered: (Background: #f8f2e5), Pressed: (Background: #d8ba73), Disabled: (Background: #777268));
+              }
+            }
+            Group { Anchor: (Width: 10); }
+            Group {
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody5 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody5 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Green";
+                Style: (Default: (Background: #438952), Hovered: (Background: #4fa261), Pressed: (Background: #377043), Disabled: (Background: #363a37));
+              }
+            }
+            Group { Anchor: (Width: 10); }
+            Group {
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody6 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody6 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Grey";
+                Style: (Default: (Background: #898e95), Hovered: (Background: #a4a8ad), Pressed: (Background: #6f747c), Disabled: (Background: #4e4f4f));
+              }
+            }
+            Group { Anchor: (Width: 10); }
+            Group {
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody7 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody7 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Lime";
+                Style: (Default: (Background: #a5c942), Hovered: (Background: #b7d467), Pressed: (Background: #8aaa31), Disabled: (Background: #4c4e45));
               }
             }
           }
           Group {
-            Anchor: (Height: 47);
+            Anchor: (Height: 54);
             LayoutMode: Left;
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #438952; }
-              TextButton #ColorBody5 {
-                Anchor: (Height: 35);
-                Text: "Green";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody8 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody8 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Orange";
+                Style: (Default: (Background: #e78235), Hovered: (Background: #ec9e63), Pressed: (Background: #d06819), Disabled: (Background: #554d47));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #898e95; }
-              TextButton #ColorBody6 {
-                Anchor: (Height: 35);
-                Text: "Grey";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody9 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody9 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Pink";
+                Style: (Default: (Background: #e783b4), Hovered: (Background: #f2bad5), Pressed: (Background: #dc4c93), Disabled: (Background: #6c5b63));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #a5c942; }
-              TextButton #ColorBody7 {
-                Anchor: (Height: 35);
-                Text: "Lime";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody10 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody10 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Purple";
+                Style: (Default: (Background: #9258c4), Hovered: (Background: #ab7ed1), Pressed: (Background: #793dac), Disabled: (Background: #4e4a53));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e78235; }
-              TextButton #ColorBody8 {
-                Anchor: (Height: 35);
-                Text: "Orange";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody11 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody11 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Red";
+                Style: (Default: (Background: #bd4043), Hovered: (Background: #ca6164), Pressed: (Background: #9b3437), Disabled: (Background: #4a4142));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e783b4; }
-              TextButton #ColorBody9 {
-                Anchor: (Height: 35);
-                Text: "Pink";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody12 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody12 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Turquoise";
+                Style: (Default: (Background: #36aaa9), Hovered: (Background: #45c4c3), Pressed: (Background: #2c8b8b), Disabled: (Background: #3a4141));
               }
             }
-          }
-          Group {
-            Anchor: (Height: 47);
-            LayoutMode: Left;
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #9258c4; }
-              TextButton #ColorBody10 {
-                Anchor: (Height: 35);
-                Text: "Purple";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody13 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorBody13 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "White";
+                Style: (Default: (Background: #e7e7e7), Hovered: (Background: #ffffff), Pressed: (Background: #bdbdbd), Disabled: (Background: #7f7f7f));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #bd4043; }
-              TextButton #ColorBody11 {
-                Anchor: (Height: 35);
-                Text: "Red";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingBody14 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
               }
-            }
-            Group { Anchor: (Width: 5); }
-            Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #36aaa9; }
-              TextButton #ColorBody12 {
-                Anchor: (Height: 35);
-                Text: "Turquoise";
-                Style: $C.@DefaultTextButtonStyle;
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
               }
-            }
-            Group { Anchor: (Width: 5); }
-            Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e7e7e7; }
-              TextButton #ColorBody13 {
-                Anchor: (Height: 35);
-                Text: "White";
-                Style: $C.@DefaultTextButtonStyle;
-              }
-            }
-            Group { Anchor: (Width: 5); }
-            Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e5c34a; }
-              TextButton #ColorBody14 {
-                Anchor: (Height: 35);
-                Text: "Yellow";
-                Style: $C.@DefaultTextButtonStyle;
+              Button #ColorBody14 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Yellow";
+                Style: (Default: (Background: #e5c34a), Hovered: (Background: #ecd37a), Pressed: (Background: #d9b01f), Disabled: (Background: #5b584c));
               }
             }
           }
           Group { Anchor: (Height: 8); }
           Label { Anchor: (Height: 26); Text: "HANDLES"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
           Group {
-            Anchor: (Height: 47);
+            Anchor: (Height: 54);
             LayoutMode: Left;
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #377bd6; }
-              TextButton #ColorHandle0 {
-                Anchor: (Height: 35);
-                Text: "Blue";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle0 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle0 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Blue";
+                Style: (Default: (Background: #377bd6), Hovered: (Background: #5f96de), Pressed: (Background: #2664b7), Disabled: (Background: #444950));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #438952; }
-              TextButton #ColorHandle1 {
-                Anchor: (Height: 35);
-                Text: "Green";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle1 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle1 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Green";
+                Style: (Default: (Background: #438952), Hovered: (Background: #4fa261), Pressed: (Background: #377043), Disabled: (Background: #363a37));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #898e95; }
-              TextButton #ColorHandle2 {
-                Anchor: (Height: 35);
-                Text: "Grey";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle2 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle2 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Grey";
+                Style: (Default: (Background: #898e95), Hovered: (Background: #a4a8ad), Pressed: (Background: #6f747c), Disabled: (Background: #4e4f4f));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e78235; }
-              TextButton #ColorHandle3 {
-                Anchor: (Height: 35);
-                Text: "Orange";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle3 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle3 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Orange";
+                Style: (Default: (Background: #e78235), Hovered: (Background: #ec9e63), Pressed: (Background: #d06819), Disabled: (Background: #554d47));
               }
             }
-          }
-          Group {
-            Anchor: (Height: 47);
-            LayoutMode: Left;
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e783b4; }
-              TextButton #ColorHandle4 {
-                Anchor: (Height: 35);
-                Text: "Pink";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle4 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle4 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Pink";
+                Style: (Default: (Background: #e783b4), Hovered: (Background: #f2bad5), Pressed: (Background: #dc4c93), Disabled: (Background: #6c5b63));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #9258c4; }
-              TextButton #ColorHandle5 {
-                Anchor: (Height: 35);
-                Text: "Purple";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle5 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle5 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Purple";
+                Style: (Default: (Background: #9258c4), Hovered: (Background: #ab7ed1), Pressed: (Background: #793dac), Disabled: (Background: #4e4a53));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #bd4043; }
-              TextButton #ColorHandle6 {
-                Anchor: (Height: 35);
-                Text: "Red";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle6 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle6 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Red";
+                Style: (Default: (Background: #bd4043), Hovered: (Background: #ca6164), Pressed: (Background: #9b3437), Disabled: (Background: #4a4142));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e5c34a; }
-              TextButton #ColorHandle7 {
-                Anchor: (Height: 35);
-                Text: "Yellow";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingHandle7 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorHandle7 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Yellow";
+                Style: (Default: (Background: #e5c34a), Hovered: (Background: #ecd37a), Pressed: (Background: #d9b01f), Disabled: (Background: #5b584c));
               }
             }
           }
           Group { Anchor: (Height: 8); }
           Label { Anchor: (Height: 26); Text: "LIGHT"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
           Group {
-            Anchor: (Height: 47);
+            Anchor: (Height: 54);
             LayoutMode: Left;
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #e5a839; }
-              TextButton #ColorLight0 {
-                Anchor: (Height: 35);
-                Text: "Amber";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingLight0 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorLight0 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Amber";
+                Style: (Default: (Background: #e5a839), Hovered: (Background: #ebbc67), Pressed: (Background: #cf8f1b), Disabled: (Background: #565147));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #377bd6; }
-              TextButton #ColorLight1 {
-                Anchor: (Height: 35);
-                Text: "Blue";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingLight1 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorLight1 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Blue";
+                Style: (Default: (Background: #377bd6), Hovered: (Background: #5f96de), Pressed: (Background: #2664b7), Disabled: (Background: #444950));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #438952; }
-              TextButton #ColorLight2 {
-                Anchor: (Height: 35);
-                Text: "Green";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingLight2 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorLight2 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Green";
+                Style: (Default: (Background: #438952), Hovered: (Background: #4fa261), Pressed: (Background: #377043), Disabled: (Background: #363a37));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #9258c4; }
-              TextButton #ColorLight3 {
-                Anchor: (Height: 35);
-                Text: "Purple";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingLight3 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorLight3 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Purple";
+                Style: (Default: (Background: #9258c4), Hovered: (Background: #ab7ed1), Pressed: (Background: #793dac), Disabled: (Background: #4e4a53));
               }
             }
-            Group { Anchor: (Width: 5); }
+            Group { Anchor: (Width: 10); }
             Group {
-              FlexWeight: 1;
-              LayoutMode: Top;
-              Group { Anchor: (Height: 6); Background: #bd4043; }
-              TextButton #ColorLight4 {
-                Anchor: (Height: 35);
-                Text: "Red";
-                Style: $C.@DefaultTextButtonStyle;
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingLight4 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorLight4 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "Red";
+                Style: (Default: (Background: #bd4043), Hovered: (Background: #ca6164), Pressed: (Background: #9b3437), Disabled: (Background: #4a4142));
               }
             }
           }
-          Group { FlexWeight: 1; }
-          Label { Anchor: (Height: 24); Text: "600 combinations - choose your colors, then apply."; Style: (FontSize: 13, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+          Group { Anchor: (Height: 8); }
+          Label { Anchor: (Height: 26); Text: "TRAILS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+          Label { Anchor: (Height: 18); Text: "Works with any skin or custom colors. Buy with coins."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
+          Group { Anchor: (Height: 4); }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel0 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group { Anchor: (Height: 54); Background: "Trails/none.png"; }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName0 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                  Label #TrailStatus0 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct0 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel1 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group { Anchor: (Height: 54); Background: "Trails/xmas.png"; }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName1 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                  Label #TrailStatus1 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct1 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel2 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group { Anchor: (Height: 54); Background: "Trails/candy_cane.png"; }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName2 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                  Label #TrailStatus2 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct2 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel3 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group { Anchor: (Height: 54); Background: "Trails/stars.png"; }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName3 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                  Label #TrailStatus3 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct3 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel4 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group { Anchor: (Height: 54); Background: "Trails/gingerbread.png"; }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName4 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                  Label #TrailStatus4 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct4 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel5 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group { Anchor: (Height: 54); Background: "Trails/snowman.png"; }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName5 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                  Label #TrailStatus5 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct5 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
         }
       }
       Group { Anchor: (Height: 6); }

@@ -55,9 +55,9 @@ $C.@PageOverlay {
               LayoutMode: Full;
 
               ItemPreviewComponent #SkinPreview {
-                  Anchor: (Width: 290, Height: 290, Top: 60, Left: 7);
-                  ItemScale: 0.40;
-                  ItemId: "PogoStick";
+                  Anchor: (Width: 300, Height: 488, Top: 0, Left: 2);
+                  ItemScale: 0.58;
+                  ItemId: "PogoStick_Skin_custom_Red_Grey_Amber";
               }
           }
           Label #SkinName {

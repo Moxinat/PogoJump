@@ -1,3 +1,8 @@
 items.PogoStick.name = Pogo-Stick
 items.PogoStick.description = Ein federbetriebenes Gerät, mit dem du durch die Welt hüpfen kannst.
-items.PogoJump_InputController.name = Pogo-Stick (reitend)
+items.PogoJump_InputController.name = Pogo-Steuerung
+items.PogoJump_Ice.name = Eisblock
+items.PogoJump_Ice_Crack1.name = Rissiger Eisblock (1)
+items.PogoJump_Ice_Crack2.name = Rissiger Eisblock (2)
+items.PogoJump_Ice_Crack3.name = Rissiger Eisblock (3)
+items.PogoJump_Ice_Gold.name = Goldener Eisblock

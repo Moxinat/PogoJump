@@ -1,0 +1,30 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Movement/Landing/FS_Land_Ice_01.ogg"
+      ],
+      "Volume": -20.0,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      }
+    },
+    {
+      "Files": [
+        "Sounds/PogoJump/PogoJump_SnowballHit.ogg"
+      ],
+      "Volume": -4,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate",
+  "MaxInstance": 2
+}

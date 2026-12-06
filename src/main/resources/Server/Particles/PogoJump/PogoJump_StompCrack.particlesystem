@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_StompCrack"
+    }
+  ],
+  "LifeSpan": 4,
+  "CullDistance": 48
+}

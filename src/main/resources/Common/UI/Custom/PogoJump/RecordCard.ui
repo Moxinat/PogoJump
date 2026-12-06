@@ -1,0 +1,53 @@
+Group {
+  Anchor: (Height: 56, Bottom: 5);
+  LayoutMode: Left;
+  Group #Sel { Anchor: (Width: 4); Background: #ebd39b; Visible: false; }
+  Button #Card {
+    FlexWeight: 1;
+    LayoutMode: Left;
+    Padding: (Horizontal: 10);
+    Style: (Default: (Background: #203141), Hovered: (Background: #2a4055), Pressed: (Background: #101b28));
+    Group {
+      FlexWeight: 1;
+      LayoutMode: Top;
+      Padding: (Vertical: 6);
+      Label #CardLabel { Anchor: (Height: 18); Text: "RECORD"; Style: (FontSize: 12, TextColor: #9eafbf, RenderBold: true, VerticalAlignment: Center); }
+      Label #CardValue { Anchor: (Height: 24); Text: "0"; Style: (FontSize: 18, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+    }
+    Group {
+      Anchor: (Width: 74);
+      LayoutMode: MiddleCenter;
+      Group #BadgeGold {
+        Anchor: (Width: 70, Height: 26);
+        LayoutMode: Left;
+        Background: #f2c14e;
+        Visible: false;
+        Group { Anchor: (Width: 24, Height: 26); LayoutMode: MiddleCenter; Group { Anchor: (Width: 18, Height: 18); Background: "Icons/Crown.png"; } }
+        Label #BadgeGoldText { FlexWeight: 1; Text: "-"; Style: (FontSize: 14, TextColor: #2a1f05, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+      }
+      Group #BadgeSilver {
+        Anchor: (Width: 70, Height: 26);
+        LayoutMode: Left;
+        Background: #cfd6de;
+        Visible: false;
+        Group { Anchor: (Width: 24, Height: 26); LayoutMode: MiddleCenter; Group { Anchor: (Width: 18, Height: 18); Background: "Icons/Medal_Silver.png"; } }
+        Label #BadgeSilverText { FlexWeight: 1; Text: "-"; Style: (FontSize: 14, TextColor: #1d242c, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+      }
+      Group #BadgeBronze {
+        Anchor: (Width: 70, Height: 26);
+        LayoutMode: Left;
+        Background: #d88a4e;
+        Visible: false;
+        Group { Anchor: (Width: 24, Height: 26); LayoutMode: MiddleCenter; Group { Anchor: (Width: 18, Height: 18); Background: "Icons/Medal_Bronze.png"; } }
+        Label #BadgeBronzeText { FlexWeight: 1; Text: "-"; Style: (FontSize: 14, TextColor: #2b1709, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+      }
+      Group #BadgePlain {
+        Anchor: (Width: 70, Height: 26);
+        LayoutMode: Left;
+        Background: #2e4559;
+        Visible: false;
+        Label #BadgePlainText { FlexWeight: 1; Text: "-"; Style: (FontSize: 14, TextColor: #c9d6e2, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+      }
+    }
+  }
+}

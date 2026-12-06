@@ -1,0 +1,20 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Weapons/Mace/Impacts/Mace_T1_Impact_01.ogg"
+      ],
+      "Volume": 6,
+      "RandomSettings": {
+        "MinPitch": -2,
+        "MaxPitch": 2,
+        "MinVolume": -1.0
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Loud",
+  "MaxInstance": 2,
+  "PreventSoundInterruption": true
+}

@@ -1,0 +1,130 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.4,
+      "Max": 0.4
+    },
+    "Y": {
+      "Min": 0.1,
+      "Max": 1.4
+    },
+    "Z": {
+      "Min": -0.4,
+      "Max": 0.4
+    }
+  },
+  "LifeSpan": 0.25,
+  "SpawnRate": {
+    "Min": 18,
+    "Max": 24
+  },
+  "MaxConcurrentParticles": 26,
+  "ParticleLifeSpan": {
+    "Min": 0.5,
+    "Max": 1.0
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": -25,
+      "Max": 50
+    },
+    "Speed": {
+      "Min": 1.2,
+      "Max": 3.2
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -1.2,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendAdd",
+  "LightInfluence": 0.0,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/PogoJump/Star2.png",
+    "SoftParticles": "Disable",
+    "UVOption": "RandomFlipU",
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 360
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.08,
+            "Max": 0.42
+          },
+          "Y": {
+            "Min": 0.08,
+            "Max": 0.42
+          }
+        },
+        "Opacity": 1.0,
+        "Color": "#fff2c4"
+      },
+      "75": {
+        "Opacity": 0.8
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.02,
+            "Max": 0.05
+          },
+          "Y": {
+            "Min": 0.02,
+            "Max": 0.05
+          }
+        },
+        "Opacity": 0,
+        "Rotation": {
+          "X": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Y": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Z": {
+            "Min": 90.0,
+            "Max": 180
+          }
+        }
+      }
+    }
+  },
+  "SpawnBurst": true,
+  "TotalParticles": {
+    "Min": 18,
+    "Max": 24
+  },
+  "WaveDelay": {
+    "Min": 5,
+    "Max": 5
+  }
+}

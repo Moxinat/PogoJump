@@ -1,3 +1,12 @@
 items.PogoStick.name = Pogo Stick
 items.PogoStick.description = A spring-powered gadget for bouncing around the world.
 items.PogoJump_InputController.name = Pogo Stick (riding)
+items.Spring.name = Spring
+items.Spring.description = Spring for the construction of a Pogo Stick.
+items.PogoJump_JumpCharm.name = Pogo Jump Charm (riding)
+items.PogoJump_SnowLayer.name = Pogo Snow
+items.PogoJump_Ice.name = Ice Block
+items.PogoJump_Ice_Crack1.name = Cracked Ice Block (1)
+items.PogoJump_Ice_Crack2.name = Cracked Ice Block (2)
+items.PogoJump_Ice_Crack3.name = Cracked Ice Block (3)
+items.PogoJump_Ice_Gold.name = Golden Ice Block

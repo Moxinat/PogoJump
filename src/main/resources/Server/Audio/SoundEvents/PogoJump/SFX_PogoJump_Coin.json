@@ -1,0 +1,18 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/PogoJump/PogoJump_Coin.ogg"
+      ],
+      "Volume": -8,
+      "RandomSettings": {
+        "MinPitch": -0.1,
+        "MaxPitch": 0.1
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate",
+  "MaxInstance": 4
+}

@@ -1,0 +1,22 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/PlayerActions/Footsteps/Block_Steps/Walk_Ice_01.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps/Walk_Ice_02.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps/Walk_Ice_03.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps/Walk_Ice_04.ogg"
+      ],
+      "Volume": -12,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      },
+      "RoundRobinHistorySize": 2
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_Footsteps",
+  "Parent": "SFX_Attn_Quiet"
+}

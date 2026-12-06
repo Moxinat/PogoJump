@@ -1,0 +1,82 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.Metal_Iron_Pipe_Long.name"
+  },
+  "ItemLevel": 10,
+  "MaxStack": 50,
+  "Icon": "Icons/ItemsGenerated/Metal_Iron_Pipe_Long.png",
+  "Categories": [
+    "Blocks.Metal"
+  ],
+  "Set": "Metal_Iron",
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Primary": "Block_Primary",
+    "Secondary": "Block_Secondary"
+  },
+  "BlockType": {
+    "BlockParticleSetId": "Metal",
+    "BlockSoundSetId": "Metal",
+    "PhysicalMaterialId": "Metal",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Structures/Tubes/Corner_Textures/Metal_Iron.png",
+        "Weight": 1
+      }
+    ],
+    "Flags": {},
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "ParticleColor": "#87928e",
+    "Material": "Solid",
+    "HitboxType": "Beam",
+    "Group": "Metal",
+    "CustomModel": "Blocks/Structures/Tubes/Long.blockymodel",
+    "Opacity": "Transparent",
+    "DrawType": "Model",
+    "VariantRotation": "Pipe",
+    "IgnoreSupportWhenPlaced": true,
+    "TextureComputedColor": "#7E8684"
+  },
+  "Tags": {
+    "Family": [
+      "Iron"
+    ],
+    "Type": [
+      "Metal"
+    ]
+  },
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -13.5
+    ]
+  },
+  "ItemSoundSetId": "ISS_Items_Metal",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "StructuralCrafting",
+        "Id": "Builders",
+        "Categories": [
+          "Wall"
+        ]
+      }
+    ]
+  }
+}

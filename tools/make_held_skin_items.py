@@ -1,0 +1,41 @@
+"""0.3.55: one held-item variant per pogo look, so the pogo in your hand matches your skin/colours.
+
+Copies PogoStick.json (same name, icon, interactions) with the skin's model and texture,
+no recipe (so crafting stays one recipe) and no creative category (hidden from the library).
+Run from the project root: python3 tools/make_held_skin_items.py
+"""
+import json, os
+
+ROOT = "src/main/resources/Server/Item/Items/PogoJump"
+OUT = os.path.join(ROOT, "HeldSkins")
+BODY = ["Black", "Blue", "Brown", "Charcoal", "Cream", "Green", "Grey", "Lime", "Orange", "Pink", "Purple", "Red", "Turquoise", "White", "Yellow"]
+HANDLE = ["Blue", "Green", "Grey", "Orange", "Pink", "Purple", "Red", "Yellow"]
+LIGHT = ["Amber", "Blue", "Green", "Purple", "Red"]
+TEX = "Items/PogoJump/Textures/"
+PLAIN = "Items/PogoJump/PogoStick.blockymodel"
+BUTTONS = "Items/PogoJump/PogoStick_WithButtons.blockymodel"
+SKINS = {  # id -> (model, texture)
+    "candy_cane": (PLAIN, TEX + "PogoStickTexture_CandyCane.png"),
+    "gingerbread": (BUTTONS, TEX + "PogoStickTexture_GingerBread.png"),
+    "snowman": (BUTTONS, TEX + "PogoStickTexture_Snowman.png"),
+}
+for b in BODY:
+    for h in HANDLE:
+        for l in LIGHT:
+            SKINS[f"custom_{b}_{h}_{l}"] = (PLAIN, f"Items/PogoJump/Basic Colours/PogoStickTexture_{b}_{h}_{l}.png")
+
+base = json.load(open(os.path.join(ROOT, "PogoStick.json")))
+base.pop("Recipe", None)
+base.pop("IconProperties", None)   # 0.3.61: these shrink and tilt the item in the menu's 3D previews
+base["Categories"] = []
+base["Variant"] = True   # 0.3.72: hidden from the creative library (eye icon shows variants)
+os.makedirs(OUT, exist_ok=True)
+for f in os.listdir(OUT):
+    if f.endswith(".json"): os.remove(os.path.join(OUT, f))
+for skin, (model, texture) in SKINS.items():
+    item = dict(base)
+    item["Model"] = model
+    item["Texture"] = texture
+    with open(os.path.join(OUT, f"PogoStick_Skin_{skin}.json"), "w") as fh:
+        json.dump(item, fh, indent=2)
+print(f"wrote {len(SKINS)} held-skin items to {OUT}")

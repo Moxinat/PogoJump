@@ -1,8 +1,28 @@
 {
   "Parent": "Item",
+  "Camera": {
+    "Yaw": {
+      "AngleRange": {
+        "Min": -60,
+        "Max": 60
+      },
+      "TargetNodes": [
+        "Head"
+      ]
+    },
+    "Pitch": {
+      "AngleRange": {
+        "Min": -60,
+        "Max": 60
+      },
+      "TargetNodes": [
+        "Head"
+      ]
+    }
+  },
   "Animations": {
     "Idle": {
-      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Idle.blockyanim",
+      "ThirdPerson": "Characters/Animations/PogoJump/Pogo_Ride_Default.blockyanim",
       "Looping": true,
       "Speed": 1.0,
       "BlendingDuration": 0.2
@@ -156,6 +176,24 @@
       "Looping": false,
       "Speed": 1.0,
       "BlendingDuration": 0.06
+    },
+    "PogoCrash": {
+      "ThirdPerson": "Characters/Animations/Damage/Fall/Death_Fall.blockyanim",
+      "Looping": false,
+      "Speed": 1.0,
+      "BlendingDuration": 0.05
+    },
+    "PogoCrash2": {
+      "ThirdPerson": "Characters/Animations/Damage/Fall/Death_Fall2.blockyanim",
+      "Looping": false,
+      "Speed": 1.0,
+      "BlendingDuration": 0.05
+    },
+    "PogoLean_None": {
+      "ThirdPerson": "Characters/Animations/PogoJump/Lean/PogoLean_None.blockyanim",
+      "Looping": true,
+      "Speed": 1.0,
+      "BlendingDuration": 0.15
     }
   }
 }

@@ -1,0 +1,12 @@
+Group {
+  Anchor: (Height: 42, Bottom: 4);
+  LayoutMode: Left;
+  Background: #5f6a76;
+  Group { Anchor: (Width: 4); Background: #dfe6ee; }
+  Group { Anchor: (Width: 6); }
+  Group { Anchor: (Width: 30, Height: 42); LayoutMode: MiddleCenter; Group { Anchor: (Width: 24, Height: 24); Background: "Icons/Medal_Silver.png"; } }
+  Label #Rank { Anchor: (Width: 46, Height: 42); Text: "#1"; Style: (FontSize: 17, TextColor: #ffffff, VerticalAlignment: Center, RenderBold: true); }
+  Label #Name { FlexWeight: 1; Text: "Player"; Style: (FontSize: 16, TextColor: #ffffff, VerticalAlignment: Center, RenderBold: true); }
+  Label #Best { Anchor: (Width: 170, Height: 42); Text: "0"; Style: (FontSize: 18, TextColor: #ffffff, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
+  Label #Current { Anchor: (Width: 80, Height: 42); Text: ""; Style: (FontSize: 14, TextColor: #ffffff, HorizontalAlignment: Center, VerticalAlignment: Center); }
+}

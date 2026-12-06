@@ -11,3 +11,8 @@ run/
 .settings/
 .env
 *.local.properties
+
+# Local builds and the game server jar (not ours to share)
+libs/
+/PogoJump-*.jar
+__pycache__/

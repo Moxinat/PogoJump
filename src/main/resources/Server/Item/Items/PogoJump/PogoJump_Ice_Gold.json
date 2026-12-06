@@ -1,0 +1,40 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.PogoJump_Ice_Gold.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Rock_Gold_Brick_Smooth.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "Group": "Ice",
+    "Textures": [
+      {
+        "All": "BlockTextures/Rock_Gold_Smooth_Top.png",
+        "Weight": 2
+      },
+      {
+        "All": "BlockTextures/Rock_Gold_Smooth_Top02.png",
+        "Weight": 2
+      },
+      {
+        "All": "BlockTextures/Rock_Gold_Smooth_Top03.png",
+        "Weight": 2
+      }
+    ],
+    "Flags": {},
+    "Gathering": {
+      "Soft": {
+        "IsWeaponBreakable": false,
+        "ItemId": "PogoJump_Ice"
+      }
+    },
+    "BlockParticleSetId": "Ice",
+    "BlockSoundSetId": "PogoJump_Ice",
+    "PhysicalMaterialId": "Ice",
+    "ParticleColor": "#feb03f",
+    "TextureComputedColor": "#E3AC34"
+  },
+  "MaxStack": 64,
+  "Categories": [],
+  "Variant": true
+}

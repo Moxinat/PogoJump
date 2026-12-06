@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Wipeout"
+    }
+  ],
+  "LifeSpan": 2.5,
+  "CullDistance": 48
+}

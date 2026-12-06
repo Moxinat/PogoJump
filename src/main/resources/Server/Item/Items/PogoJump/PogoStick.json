@@ -3,11 +3,11 @@
     "Name": "server.items.PogoStick.name",
     "Description": "server.items.PogoStick.description"
   },
-  "Icon": "Icons/ItemsGenerated/Ingredient_Stick.png",
+  "Icon": "Icons/ItemsGenerated/PogoStick.png",
   "Model": "Items/PogoJump/PogoStick.blockymodel",
-  "Texture": "Items/PogoJump/Basic Colours/PogoStickTexture_Red_Grey_Amber.png",
+  "Texture": "Items/PogoJump/Textures/PogoStickTexture_Red_Grey_Amber.png",
   "PlayerAnimationsId": "Item",
-  "Quality": "Common",
+  "Quality": "Legendary",
   "MaxStack": 1,
   "Categories": [
     "Items.Tools"
@@ -18,12 +18,57 @@
       "Interactions": [
         {
           "Type": "PogoJump_SpawnEntity"
-        },
-        {
-          "Type": "ModifyInventory",
-          "AdjustHeldItemQuantity": -1
         }
       ]
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.35,
+    "Rotation": [
+      356,
+      346,
+      357
+    ],
+    "Translation": [
+      -4,
+      -42
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Cloth_Block_Wool_White",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Deco_Iron_Bars",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Iron_Pipe_Long",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Life_Essence",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Spring",
+        "Quantity": 1
+      }
+    ],
+    "TimeSeconds": 10,
+    "BenchRequirement": [
+      {
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ],
+    "PrimaryOutput": {
+      "ItemId": "PogoStick",
+      "Quantity": 1
     }
   }
 }

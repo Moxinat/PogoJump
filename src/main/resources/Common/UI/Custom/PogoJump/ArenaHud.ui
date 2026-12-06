@@ -1,0 +1,37 @@
+Group {
+  LayoutMode: Full;
+  Group #PogoArenaHud {
+    Anchor: (Width: 230, Height: 178, Top: 50, Left: 6);
+    LayoutMode: Top;
+    Background: #102032(0.86);
+    Padding: (Horizontal: 8, Vertical: 4);
+    Group { Anchor: (Height: 2); Background: #7fd3f0; }
+    Label {
+      Anchor: (Height: 16);
+      Text: "ICE ARENA";
+      Style: (FontSize: 10, TextColor: #9fe3f7, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+    }
+    Label #ArenaTime {
+      Anchor: (Height: 26);
+      Text: "2:00";
+      Style: (FontSize: 20, TextColor: #ffffff, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+    }
+    Label #ArenaStatus {
+      Anchor: (Height: 16);
+      Text: "";
+      Style: (FontSize: 11, TextColor: #b7cad9, HorizontalAlignment: Center, VerticalAlignment: Center);
+    }
+    Group { Anchor: (Height: 1); Background: #41576a; }
+    Label #ArenaBoard {
+      Anchor: (Height: 80);
+      Text: "";
+      Style: (FontSize: 11, TextColor: #e2e8ef, VerticalAlignment: Start, Wrap: true);
+    }
+    Group { Anchor: (Height: 1); Background: #41576a; }
+    Label #ArenaYou {
+      Anchor: (Height: 28);
+      Text: "";
+      Style: (FontSize: 10, TextColor: #ffd76a, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
+    }
+  }
+}

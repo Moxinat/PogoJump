@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_PerfectStars"
+    }
+  ],
+  "LifeSpan": 1.5,
+  "CullDistance": 40
+}

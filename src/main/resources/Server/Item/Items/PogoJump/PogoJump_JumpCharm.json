@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.PogoJump_JumpCharm.name"
+  },
+  "Icon": "Icons/ItemsGenerated/PogoJump_InputController.png",
+  "Model": "Items/PogoJump/PogoStick_InputHidden.blockymodel",
+  "Texture": "Items/PogoJump/Textures/PogoStickTexture_CandyCane.png",
+  "Quality": "Common",
+  "MaxStack": 1,
+  "DropOnDeath": false,
+  "Armor": {
+    "ArmorSlot": "Legs",
+    "MovementSettings": {
+      "ExtraJumpCount": 100
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "Variant": true,
+  "Categories": []
+}

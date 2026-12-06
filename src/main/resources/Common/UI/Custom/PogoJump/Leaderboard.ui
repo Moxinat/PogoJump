@@ -36,63 +36,92 @@ $C.@PageOverlay {
         Visible: false;
         Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
-      Group { Anchor: (Height: 10); }
-      Group {
-        Anchor: (Height: 28);
-        LayoutMode: Left;
-        Label { Anchor: (Height: 28, Width: 240); Text: "PERSONAL RECORDS"; Style: (FontSize: 17, TextColor: #d4ba81, VerticalAlignment: Center, RenderBold: true); }
-        Group { FlexWeight: 1; }
-        Label #OnlineCount { Anchor: (Height: 28, Width: 170); Text: "0 players online"; Style: (FontSize: 13, TextColor: #95a8b8, HorizontalAlignment: End, VerticalAlignment: Center); }
-      }
       Group { Anchor: (Height: 8); }
       Group {
-        Anchor: (Height: 80);
-        LayoutMode: Left;
-        Background: #152638;
-        Padding: (Horizontal: 10, Vertical: 8);
-        Group {
-          FlexWeight: 1;
-          LayoutMode: Top;
-          Label { Anchor: (Height: 22); Text: "YOUR RANK"; Style: (FontSize: 12, TextColor: #9eafbf, HorizontalAlignment: Center, VerticalAlignment: Center); }
-          Label #OwnRank { Anchor: (Height: 38); Text: "-"; Style: (FontSize: 28, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
-        }
-        Group { Anchor: (Width: 1); Background: #41576a; }
-        Group {
-          FlexWeight: 1;
-          LayoutMode: Top;
-          Label { Anchor: (Height: 22); Text: "PERSONAL BEST"; Style: (FontSize: 12, TextColor: #9eafbf, HorizontalAlignment: Center, VerticalAlignment: Center); }
-          Label #OwnBest { Anchor: (Height: 38); Text: "0"; Style: (FontSize: 28, TextColor: #ebd39b, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
-        }
-        Group { Anchor: (Width: 1); Background: #41576a; }
-        Group {
-          FlexWeight: 1;
-          LayoutMode: Top;
-          Label { Anchor: (Height: 22); Text: "CURRENT RUN"; Style: (FontSize: 12, TextColor: #9eafbf, HorizontalAlignment: Center, VerticalAlignment: Center); }
-          Label #OwnCurrent { Anchor: (Height: 38); Text: "0"; Style: (FontSize: 28, TextColor: #d6e5ec, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
-        }
-      }
-      Group { Anchor: (Height: 16); }
-      Group {
-        Anchor: (Height: 34);
-        Background: #101b28;
-        LayoutMode: Left;
-        Padding: (Horizontal: 10);
-        Label { Anchor: (Width: 64, Height: 34); Text: "RANK"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
-        Label { FlexWeight: 1; Text: "PLAYER"; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
-        Label { Anchor: (Width: 124, Height: 34); Text: "HIGHSCORE"; Style: (FontSize: 12, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center); }
-        Label { Anchor: (Width: 110, Height: 34); Text: "CURRENT"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
-        Group { Anchor: (Width: 14); }
-      }
-      Group { Anchor: (Height: 4); }
-      Group #Ranking {
         FlexWeight: 1;
-        LayoutMode: TopScrolling;
-        ScrollbarStyle: $C.@DefaultScrollbarStyle;
+        LayoutMode: Left;
+        Group {
+          Anchor: (Width: 280);
+          LayoutMode: Top;
+          Background: #152638;
+          Padding: (Full: 8);
+          Label { Anchor: (Height: 24); Text: "YOUR RECORDS"; Style: (FontSize: 14, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+          Group { Anchor: (Height: 4); }
+          Group #RecordCards { FlexWeight: 1; LayoutMode: Top; }
+          Label {
+            Anchor: (Height: 36);
+            Text: "Only counted while riding a pogo. Pick a record to see its leaderboard.";
+            Style: (FontSize: 12, TextColor: #95a8b8, Wrap: true, VerticalAlignment: Center);
+          }
+        }
+        Group { Anchor: (Width: 12); }
+        Group {
+          FlexWeight: 1;
+          LayoutMode: Top;
+          Group {
+            Anchor: (Height: 28);
+            LayoutMode: Left;
+            Label #BoardTitle { FlexWeight: 1; Text: "BEST RUN"; Style: (FontSize: 20, TextColor: #ebd39b, RenderBold: true, VerticalAlignment: Center); }
+            Label #BoardCount { Anchor: (Width: 220, Height: 28); Text: ""; Style: (FontSize: 13, TextColor: #95a8b8, HorizontalAlignment: End, VerticalAlignment: Center); }
+          }
+          Label #BoardDesc { Anchor: (Height: 20); Text: ""; Style: (FontSize: 13, TextColor: #b7cad9, VerticalAlignment: Center); }
+          Group { Anchor: (Height: 6); }
+          Group {
+            Anchor: (Height: 58);
+            LayoutMode: Left;
+            Background: #22433a;
+            Group { Anchor: (Width: 4); Background: #6fcf97; }
+            Group {
+              Anchor: (Width: 160);
+              LayoutMode: Top;
+              Label { Anchor: (Height: 20); Text: "YOUR RANK"; Style: (FontSize: 12, TextColor: #a8d8b9, HorizontalAlignment: Center, VerticalAlignment: Center); }
+              Group {
+                Anchor: (Height: 32);
+                LayoutMode: Full;
+                Label #OwnRank { Anchor: (Width: 160, Height: 32, Left: 0, Top: 0); Text: "-"; Style: (FontSize: 24, TextColor: #ffffff, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
+                Group #OwnIconGold { Anchor: (Width: 28, Height: 28, Left: 20, Top: 2); Background: "Icons/Crown.png"; Visible: false; }
+                Group #OwnIconSilver { Anchor: (Width: 28, Height: 28, Left: 20, Top: 2); Background: "Icons/Medal_Silver.png"; Visible: false; }
+                Group #OwnIconBronze { Anchor: (Width: 28, Height: 28, Left: 20, Top: 2); Background: "Icons/Medal_Bronze.png"; Visible: false; }
+              }
+            }
+            Group { Anchor: (Width: 1); Background: #3d6b58; }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Label #OwnBestLabel { Anchor: (Height: 20); Text: "YOU"; Style: (FontSize: 12, TextColor: #a8d8b9, HorizontalAlignment: Center, VerticalAlignment: Center); }
+              Label #OwnBest { Anchor: (Height: 32); Text: "0"; Style: (FontSize: 22, TextColor: #ffffff, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
+            }
+            Group { Anchor: (Width: 1); Background: #3d6b58; }
+            Group {
+              FlexWeight: 1;
+              LayoutMode: Top;
+              Label { Anchor: (Height: 20); Text: "SERVER RECORD"; Style: (FontSize: 12, TextColor: #a8d8b9, HorizontalAlignment: Center, VerticalAlignment: Center); }
+              Label #RecordText { Anchor: (Height: 32); Text: "-"; Style: (FontSize: 15, TextColor: #f2d18a, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true); }
+            }
+          }
+          Group { Anchor: (Height: 8); }
+          Group {
+            Anchor: (Height: 28);
+            Background: #101b28;
+            LayoutMode: Left;
+            Group { Anchor: (Width: 10); }
+            Label { Anchor: (Width: 76, Height: 28); Text: "RANK"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+            Label { FlexWeight: 1; Text: "PLAYER"; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
+            Label #ValueHeader { Anchor: (Width: 170, Height: 28); Text: "BEST RUN"; Style: (FontSize: 12, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center); }
+            Label { Anchor: (Width: 80, Height: 28); Text: "STATUS"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+            Group { Anchor: (Width: 14); }
+          }
+          Group { Anchor: (Height: 4); }
+          Group #Ranking {
+            FlexWeight: 1;
+            LayoutMode: TopScrolling;
+            ScrollbarStyle: $C.@DefaultScrollbarStyle;
+          }
+          Label #Empty { Anchor: (Height: 30); Text: "Nobody on this board yet."; Style: (FontSize: 14, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+          Group { Anchor: (Height: 1); Background: #2b3542; }
+          Label #MinHint { Anchor: (Height: 24); Text: ""; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
+        }
       }
-      Label #Empty { Anchor: (Height: 34); Text: "No players to display."; Style: (FontSize: 14, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
-      Group { Anchor: (Height: 12); }
-      Group { Anchor: (Height: 1); Background: #2b3542; }
-      Label { Anchor: (Height: 30); Text: "ESC to close  |  Scores update when reopened"; Style: (FontSize: 12, TextColor: #95a8b8, HorizontalAlignment: Center, VerticalAlignment: Center); }
     }
   }
 }

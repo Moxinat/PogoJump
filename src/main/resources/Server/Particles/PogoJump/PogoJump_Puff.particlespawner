@@ -1,0 +1,112 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.25,
+      "Max": 0.25
+    },
+    "Y": {
+      "Min": 0,
+      "Max": 0.1
+    },
+    "Z": {
+      "Min": -0.25,
+      "Max": 0.25
+    }
+  },
+  "SpawnBurst": true,
+  "SpawnRate": {
+    "Min": 12,
+    "Max": 16
+  },
+  "TotalParticles": {
+    "Min": 12,
+    "Max": 16
+  },
+  "WaveDelay": {
+    "Min": 5,
+    "Max": 5
+  },
+  "LifeSpan": 0.25,
+  "MaxConcurrentParticles": 18,
+  "ParticleLifeSpan": {
+    "Min": 0.45,
+    "Max": 0.8
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": 5,
+      "Max": 30
+    },
+    "Speed": {
+      "Min": 0.8,
+      "Max": 1.9
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -0.6,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendLinear",
+  "LightInfluence": 1.0,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/PogoJump/Puff.png",
+    "SoftParticles": "Enable",
+    "UVOption": "RandomFlipUV",
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 360
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.35,
+            "Max": 0.5
+          },
+          "Y": {
+            "Min": 0.35,
+            "Max": 0.5
+          }
+        },
+        "Opacity": 0.8
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.9,
+            "Max": 1.25
+          },
+          "Y": {
+            "Min": 0.9,
+            "Max": 1.25
+          }
+        },
+        "Opacity": 0
+      }
+    }
+  }
+}

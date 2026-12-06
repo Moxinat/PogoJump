@@ -43,7 +43,7 @@
           "name": "PogoStick",
           "position": {
             "x": 0,
-            "y": 38,
+            "y": 38.0,
             "z": 0.15476
           },
           "orientation": {
@@ -146,17 +146,6 @@
                     "offset": {
                       "x": 90,
                       "y": 50
-                    },
-                    "mirror": {
-                      "x": false,
-                      "y": false
-                    },
-                    "angle": 0
-                  },
-                  "top": {
-                    "offset": {
-                      "x": 78,
-                      "y": 46
                     },
                     "mirror": {
                       "x": false,
@@ -626,17 +615,6 @@
                         },
                         "angle": 0
                       },
-                      "top": {
-                        "offset": {
-                          "x": 68,
-                          "y": 72
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 0
-                      },
                       "bottom": {
                         "offset": {
                           "x": 68,
@@ -739,17 +717,6 @@
                       "top": {
                         "offset": {
                           "x": 50,
-                          "y": 78
-                        },
-                        "mirror": {
-                          "x": false,
-                          "y": false
-                        },
-                        "angle": 270
-                      },
-                      "bottom": {
-                        "offset": {
-                          "x": 58,
                           "y": 78
                         },
                         "mirror": {
@@ -1420,17 +1387,6 @@
                               "y": false
                             },
                             "angle": 0
-                          },
-                          "bottom": {
-                            "offset": {
-                              "x": 0,
-                              "y": 42
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 0
                           }
                         },
                         "unwrapMode": "custom",
@@ -1821,17 +1777,6 @@
                             "offset": {
                               "x": 56,
                               "y": 44
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 270
-                          },
-                          "left": {
-                            "offset": {
-                              "x": 56,
-                              "y": 49
                             },
                             "mirror": {
                               "x": false,
@@ -2312,17 +2257,6 @@
                             },
                             "angle": 270
                           },
-                          "right": {
-                            "offset": {
-                              "x": 56,
-                              "y": 43
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 270
-                          },
                           "front": {
                             "offset": {
                               "x": 56,
@@ -2532,31 +2466,9 @@
                             },
                             "angle": 0
                           },
-                          "right": {
-                            "offset": {
-                              "x": 95,
-                              "y": 9
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 0
-                          },
                           "front": {
                             "offset": {
                               "x": 103,
-                              "y": 9
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 0
-                          },
-                          "left": {
-                            "offset": {
-                              "x": 117,
                               "y": 9
                             },
                             "mirror": {
@@ -2972,31 +2884,9 @@
                             },
                             "angle": 0
                           },
-                          "right": {
-                            "offset": {
-                              "x": 95,
-                              "y": 9
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 0
-                          },
                           "front": {
                             "offset": {
                               "x": 103,
-                              "y": 9
-                            },
-                            "mirror": {
-                              "x": false,
-                              "y": false
-                            },
-                            "angle": 0
-                          },
-                          "left": {
-                            "offset": {
-                              "x": 117,
                               "y": 9
                             },
                             "mirror": {

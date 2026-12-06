@@ -1,12 +1,12 @@
 Group {
   LayoutMode: Full;
   Group #PogoScoreHud {
-    Anchor: (Width: 250, Height: 154, Top: 112, Right: 24);
+    Anchor: (Width: 150, Height: 112, Top: 50, Right: 6);
     LayoutMode: Top;
     Background: #102032(0.86);
-    Padding: (Horizontal: 10, Vertical: 6);
+    Padding: (Horizontal: 8, Vertical: 4);
     Group {
-      Anchor: (Height: 3);
+      Anchor: (Height: 2);
       Background: #b89a5d;
       Group #RecordAccent {
         Background: #ffe4a0;
@@ -14,37 +14,42 @@ Group {
       }
     }
     Label #ScoreStatus {
-      Anchor: (Height: 26);
+      Anchor: (Height: 16);
       Text: "CURRENT SCORE";
-      Style: (FontSize: 13, TextColor: #d4ba81, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 10, TextColor: #d4ba81, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
     }
     Group {
-      Anchor: (Height: 60);
+      Anchor: (Height: 36);
       LayoutMode: Full;
       Label #ScoreValue {
         Text: "0";
-        Style: (FontSize: 46, TextColor: #ffffff, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Style: (FontSize: 30, TextColor: #ffffff, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
       Label #ScorePulse {
         Text: "0";
         Visible: false;
-        Style: (FontSize: 52, TextColor: #ffe0a0, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Style: (FontSize: 34, TextColor: #ffe0a0, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
     }
     Group {
-      Anchor: (Height: 22);
+      Anchor: (Height: 14);
       LayoutMode: Full;
       Label #GainValue {
         Text: "";
         Visible: false;
-        Style: (FontSize: 18, TextColor: #9dd7b0, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Style: (FontSize: 12, TextColor: #9dd7b0, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
       }
     }
     Group { Anchor: (Height: 1); Background: #41576a; }
     Label #BestValue {
-      Anchor: (Height: 26);
+      Anchor: (Height: 17);
       Text: "BEST  0";
-      Style: (FontSize: 14, TextColor: #b7cad9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 11, TextColor: #b7cad9, HorizontalAlignment: Center, VerticalAlignment: Center);
+    }
+    Label #CoinValue {
+      Anchor: (Height: 17);
+      Text: "COINS  0";
+      Style: (FontSize: 11, TextColor: #ffd76a, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
     }
   }
 }

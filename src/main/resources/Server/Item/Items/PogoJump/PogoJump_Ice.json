@@ -1,0 +1,37 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.PogoJump_Ice.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Rock_Ice.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Semitransparent",
+    "Group": "Ice",
+    "CustomModel": "Blocks/PogoJump/Ice/PogoJump_Ice.blockymodel",
+    "CustomModelScale": 0.5,
+    "CustomModelTexture": [
+      {
+        "Texture": "BlockTextures/PogoJump/PogoJump_IceBlocks.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Full",
+    "Flags": {},
+    "Gathering": {
+      "Soft": {
+        "IsWeaponBreakable": false,
+        "ItemId": "PogoJump_Ice"
+      }
+    },
+    "BlockParticleSetId": "Ice",
+    "BlockSoundSetId": "PogoJump_Ice",
+    "PhysicalMaterialId": "Ice",
+    "ParticleColor": "#d8fffe"
+  },
+  "MaxStack": 64,
+  "Categories": [
+    "Blocks.Rocks"
+  ]
+}
