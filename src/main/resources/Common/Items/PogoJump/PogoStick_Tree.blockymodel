@@ -1596,7 +1596,7 @@
                   "name": "TreePart1",
                   "position": {
                     "x": 0,
-                    "y": 43.4,
+                    "y": 44.4,
                     "z": 5.0
                   },
                   "orientation": {
@@ -1685,7 +1685,7 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
@@ -1693,8 +1693,8 @@
                   "name": "TreeButton2",
                   "position": {
                     "x": 0,
-                    "y": 32.4,
-                    "z": 5.0
+                    "y": 33.4,
+                    "z": 6.0
                   },
                   "orientation": {
                     "x": 0,
@@ -1783,7 +1783,7 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
@@ -1792,7 +1792,7 @@
                   "position": {
                     "x": 0,
                     "y": 20.4,
-                    "z": 5.0
+                    "z": 7.0
                   },
                   "orientation": {
                     "x": 0,
@@ -1881,22 +1881,22 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
                   "id": "37",
                   "name": "TreeButton4",
                   "position": {
-                    "x": 4.99143,
-                    "y": 47.4,
-                    "z": -0.3925700000000001
+                    "x": 0,
+                    "y": 20.4,
+                    "z": -7.0
                   },
                   "orientation": {
                     "x": 0,
-                    "y": 0.70711,
+                    "y": -1,
                     "z": 0,
-                    "w": 0.70711
+                    "w": 0
                   },
                   "shape": {
                     "type": "box",
@@ -1923,7 +1923,7 @@
                       "right": {
                         "offset": {
                           "x": 125,
-                          "y": 112
+                          "y": 121
                         },
                         "mirror": {
                           "x": false,
@@ -1934,7 +1934,7 @@
                       "front": {
                         "offset": {
                           "x": 121,
-                          "y": 112
+                          "y": 121
                         },
                         "mirror": {
                           "x": false,
@@ -1945,7 +1945,7 @@
                       "left": {
                         "offset": {
                           "x": 119,
-                          "y": 112
+                          "y": 121
                         },
                         "mirror": {
                           "x": false,
@@ -1956,7 +1956,7 @@
                       "top": {
                         "offset": {
                           "x": 121,
-                          "y": 110
+                          "y": 119
                         },
                         "mirror": {
                           "x": false,
@@ -1967,7 +1967,7 @@
                       "bottom": {
                         "offset": {
                           "x": 121,
-                          "y": 116
+                          "y": 125
                         },
                         "mirror": {
                           "x": false,
@@ -1979,15 +1979,15 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
                   "id": "38",
                   "name": "TreeButton5",
                   "position": {
-                    "x": 4.99143,
-                    "y": 32.4,
+                    "x": 5.99143,
+                    "y": 35.4,
                     "z": -0.3925700000000001
                   },
                   "orientation": {
@@ -2077,14 +2077,14 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
                   "id": "39",
                   "name": "TreeButton6",
                   "position": {
-                    "x": 4.99143,
+                    "x": 6.99143,
                     "y": 18.4,
                     "z": -0.3925700000000001
                   },
@@ -2175,15 +2175,15 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
                   "id": "40",
                   "name": "TreeButton7",
                   "position": {
-                    "x": -5.00095,
-                    "y": 26.4,
+                    "x": -6.00095,
+                    "y": 29.4,
                     "z": -0.04361999999999977
                   },
                   "orientation": {
@@ -2273,7 +2273,7 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
@@ -2281,7 +2281,7 @@
                   "name": "TreeButton8",
                   "position": {
                     "x": -5.00095,
-                    "y": 39.4,
+                    "y": 40.4,
                     "z": -0.04361999999999977
                   },
                   "orientation": {
@@ -2371,15 +2371,407 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
-                    "shadingMode": "flat"
+                    "shadingMode": "fullbright"
                   }
                 },
                 {
                   "id": "42",
                   "name": "TreeButton9",
                   "position": {
-                    "x": -5.00095,
-                    "y": 16.4,
+                    "x": -0.00095,
+                    "y": 66.4,
+                    "z": -0.04361999999999977
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.70711,
+                    "z": 0,
+                    "w": 0.70711
+                  },
+                  "shape": {
+                    "type": "box",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 1,
+                      "y": 1,
+                      "z": 1
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 4,
+                        "y": 4,
+                        "z": 4
+                      },
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "back": {
+                        "offset": {
+                          "x": 122,
+                          "y": 120
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "right": {
+                        "offset": {
+                          "x": 124,
+                          "y": 120
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 121,
+                          "y": 120
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 119,
+                          "y": 120
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "top": {
+                        "offset": {
+                          "x": 122,
+                          "y": 119
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "fullbright"
+                  }
+                },
+                {
+                  "id": "43",
+                  "name": "TreeButton10",
+                  "position": {
+                    "x": 0,
+                    "y": 33.4,
+                    "z": -6.0
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -1,
+                    "z": 0,
+                    "w": 0
+                  },
+                  "shape": {
+                    "type": "box",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 1,
+                      "y": 1,
+                      "z": 1
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 4,
+                        "y": 4,
+                        "z": 2
+                      },
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "right": {
+                        "offset": {
+                          "x": 125,
+                          "y": 112
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 121,
+                          "y": 112
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 119,
+                          "y": 112
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "top": {
+                        "offset": {
+                          "x": 121,
+                          "y": 110
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "bottom": {
+                        "offset": {
+                          "x": 121,
+                          "y": 116
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "fullbright"
+                  }
+                },
+                {
+                  "id": "44",
+                  "name": "TreeButton11",
+                  "position": {
+                    "x": 0,
+                    "y": 43.4,
+                    "z": -5.0
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -1,
+                    "z": 0,
+                    "w": 0
+                  },
+                  "shape": {
+                    "type": "box",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 1,
+                      "y": 1,
+                      "z": 1
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 4,
+                        "y": 4,
+                        "z": 2
+                      },
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "right": {
+                        "offset": {
+                          "x": 125,
+                          "y": 103
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 121,
+                          "y": 103
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 119,
+                          "y": 103
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "top": {
+                        "offset": {
+                          "x": 121,
+                          "y": 101
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "bottom": {
+                        "offset": {
+                          "x": 121,
+                          "y": 107
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "fullbright"
+                  }
+                },
+                {
+                  "id": "45",
+                  "name": "TreeButton12",
+                  "position": {
+                    "x": 4.99143,
+                    "y": 45.4,
+                    "z": -0.3925700000000001
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.70711,
+                    "z": 0,
+                    "w": 0.70711
+                  },
+                  "shape": {
+                    "type": "box",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 1,
+                      "y": 1,
+                      "z": 1
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 4,
+                        "y": 4,
+                        "z": 2
+                      },
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "right": {
+                        "offset": {
+                          "x": 125,
+                          "y": 112
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 121,
+                          "y": 112
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 119,
+                          "y": 112
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "top": {
+                        "offset": {
+                          "x": 121,
+                          "y": 110
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "bottom": {
+                        "offset": {
+                          "x": 121,
+                          "y": 116
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "fullbright"
+                  }
+                },
+                {
+                  "id": "46",
+                  "name": "TreeButton13",
+                  "position": {
+                    "x": -7.00095,
+                    "y": 17.4,
                     "z": -0.04361999999999977
                   },
                   "orientation": {
@@ -2469,6 +2861,870 @@
                     "unwrapMode": "custom",
                     "visible": true,
                     "doubleSided": false,
+                    "shadingMode": "fullbright"
+                  }
+                },
+                {
+                  "id": "47",
+                  "name": "TreeTreeLeaf1",
+                  "position": {
+                    "x": -9.39659,
+                    "y": 14.899999999999999,
+                    "z": -6.74277
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "48",
+                  "name": "TreeTreeLeaf2",
+                  "position": {
+                    "x": 9.39659,
+                    "y": 14.899999999999999,
+                    "z": -7.74277
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "49",
+                  "name": "TreeTreeLeaf3",
+                  "position": {
+                    "x": 6.93913,
+                    "y": 26.9,
+                    "z": -6.0220400000000005
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "50",
+                  "name": "TreeTreeLeaf4",
+                  "position": {
+                    "x": 5.30083,
+                    "y": 38.9,
+                    "z": -4.874890000000001
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "51",
+                  "name": "TreeTreeLeaf5",
+                  "position": {
+                    "x": 3.66252,
+                    "y": 48.9,
+                    "z": -3.7277400000000007
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "52",
+                  "name": "TreeTreeLeaf6",
+                  "position": {
+                    "x": -7.75828,
+                    "y": 26.9,
+                    "z": -5.59562
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "53",
+                  "name": "TreeTreeLeaf7",
+                  "position": {
+                    "x": -5.30083,
+                    "y": 38.9,
+                    "z": -3.8748900000000006
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "54",
+                  "name": "TreeTreeLeaf8",
+                  "position": {
+                    "x": 9.80561,
+                    "y": 14.899999999999999,
+                    "z": 8.30233
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "55",
+                  "name": "TreeTreeLeaf9",
+                  "position": {
+                    "x": 7.34815,
+                    "y": 26.9,
+                    "z": 6.5816
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "56",
+                  "name": "TreeTreeLeaf10",
+                  "position": {
+                    "x": 5.70985,
+                    "y": 38.9,
+                    "z": 5.43445
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "57",
+                  "name": "TreeTreeLeaf11",
+                  "position": {
+                    "x": 4.07154,
+                    "y": 48.9,
+                    "z": 4.2873
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.95372,
+                    "z": 0,
+                    "w": 0.30071
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "58",
+                  "name": "TreeTreeLeaf12",
+                  "position": {
+                    "x": -3.66252,
+                    "y": 48.9,
+                    "z": -2.72774
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "59",
+                  "name": "TreeTreeLeaf13",
+                  "position": {
+                    "x": -9.80561,
+                    "y": 14.899999999999999,
+                    "z": 8.30233
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "60",
+                  "name": "TreeTreeLeaf14",
+                  "position": {
+                    "x": -8.1673,
+                    "y": 26.9,
+                    "z": 7.15518
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "61",
+                  "name": "TreeTreeLeaf15",
+                  "position": {
+                    "x": -5.70985,
+                    "y": 38.9,
+                    "z": 5.43445
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "62",
+                  "name": "TreeTreeLeaf16",
+                  "position": {
+                    "x": -4.07154,
+                    "y": 48.9,
+                    "z": 4.2873
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.30071,
+                    "z": 0,
+                    "w": 0.95372
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "stretch": {
+                      "x": 0.3,
+                      "y": 0.3,
+                      "z": 0.3
+                    },
+                    "settings": {
+                      "isPiece": false,
+                      "size": {
+                        "x": 49,
+                        "y": 45
+                      },
+                      "normal": "+Z",
+                      "isStaticBox": true
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 141,
+                          "y": 4
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": true,
                     "shadingMode": "flat"
                   }
                 }

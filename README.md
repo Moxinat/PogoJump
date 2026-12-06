@@ -27,7 +27,7 @@ Bounce higher with well-timed jumps, lean and flip in the air, stomp mobs and fr
 - **Leaderboards:** hold Q for the pogo menu. The boards are Best Run, Jump Height, Pogo Kills, Distance, Boost Streak, Friendly Launches and Coins Earned.
   - Breaking a record announces it with a title card.
   - Record holders get a crown in that record's colour, which can be switched off.
-- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Elf 200, Snowman 300, Present (with a bow) 300, Christmas Tree 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, the Present drops candy canes, winter rolls and stockings, and the Christmas Tree drops baubles. They all pop after 5 s.
+- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Elf 200, Snowman 300, Present (with a bow) 300, Christmas Tree 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, the Present drops candy canes, winter rolls and stockings, and the Christmas Tree drops baubles and presents. They all pop after 5 s.
 - **Colours:** 600 custom combinations (15 body × 8 handle × 5 light colours) on the Customize tab, with previews.
 - **Trails:** Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle, Elf Magic, Gift Wrap and Tinsel, bought with coins.
 - **Your skin shows** on the pogo you hold as well as the one you ride.

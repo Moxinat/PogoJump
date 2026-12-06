@@ -2,6 +2,13 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.32: updated Christmas Tree
+
+- **DEL's updated Christmas Tree model and texture.**
+  - More baubles, a star on top, and leafy branches (two-sided quads) around the body.
+  - The texture is now 192 x 128, with the leaves on the right.
+- **The Tree drops gifts as well as baubles:** each bounce is a bauble or one of the 5 Christmas presents, half and half. The other rules are unchanged: at least 3 blocks apart, no collision, pops after 5 s, never in ice arenas, removed on shutdown.
+
 ## PogoJump 0.4.31: Christmas Tree skin
 
 - **Christmas Tree pogo** (new skin, 300 coins).
