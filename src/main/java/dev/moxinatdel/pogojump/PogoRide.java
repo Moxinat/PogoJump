@@ -439,6 +439,53 @@ public final class PogoRide implements Component<EntityStore> {
         return Math.abs(p) > Math.toRadians(45) || Math.abs(q) > Math.toRadians(45);
     }
 
+    // Temporary, opt-in portal diagnostics. Never change ride state from these helpers.
+    private static String debugModel(Model model) {
+        if (model == null) return "null";
+        return model.getModelAssetId() + "@" + Integer.toHexString(System.identityHashCode(model))
+            + "[attachments=" + (model.getAttachments() == null ? 0 : model.getAttachments().length) + "]";
+    }
+
+    private static String debugState(PogoRide state) {
+        if (state == null) return "null";
+        return "state@" + Integer.toHexString(System.identityHashCode(state))
+            + " rider=" + state.riderId + " playerSide=" + state.playerSide
+            + " detached=" + state.detached + " modelSent=" + state.modelSent
+            + " originalClientModel=" + (state.originalClientModel != null)
+            + " original=" + debugModel(state.originalRideModel)
+            + " mounted=" + debugModel(state.mountedRideModel);
+    }
+
+    private static void debugTransfer(String phase, Ref<EntityStore> ref, PogoRide state,
+                                      ComponentAccessor<EntityStore> access) {
+        if (!PogoLog.verbose) return;
+        try {
+            if (ref == null || !ref.isValid()) {
+                PogoLog.log("[PogoTransfer] " + phase + " invalidRef " + debugState(state));
+                return;
+            }
+            PlayerRef player = access.getComponent(ref, PlayerRef.getComponentType());
+            ModelComponent component = access.getComponent(ref, ModelComponent.getComponentType());
+            Model current = component == null ? null : component.getModel();
+            ModelComponent storedComponent = ref.getStore().getComponent(ref, ModelComponent.getComponentType());
+            Model stored = storedComponent == null ? null : storedComponent.getModel();
+            NetworkId network = access.getComponent(ref, NetworkId.getComponentType());
+            UUID uuid = player != null ? player.getUuid() : state == null ? null : state.riderId;
+            boolean propValid = state != null && state.other != null && state.other.isValid();
+            PogoLog.log("[PogoTransfer] " + phase + " player=" + uuid
+                + " playerRef=" + (player != null) + " store@" + Integer.toHexString(System.identityHashCode(ref.getStore()))
+                + " networkId=" + (network == null ? "null" : Integer.toString(network.getId()))
+                + " current=" + debugModel(current) + " stored=" + debugModel(stored)
+                + " sameAsMounted=" + (state != null && current != null && current == state.mountedRideModel)
+                + " propValid=" + propValid
+                + " propSameStore=" + (propValid && state.other.getStore() == ref.getStore())
+                + " pendingReturn=" + (uuid != null && PogoReturns.isPending(uuid))
+                + " " + debugState(state));
+        } catch (RuntimeException ex) {
+            PogoLog.log("[PogoTransfer] " + phase + " diagnostic failed: " + ex);
+        }
+    }
+
     /** 0.3.1: a rider leaving the world (logout, world unload) takes the pogo with them:
      * the prop is removed and the item comes back next time they are in the world. */
     public static final class RiderLeave extends com.hypixel.hytale.component.system.RefSystem<EntityStore> {
@@ -453,18 +500,26 @@ public final class PogoRide implements Component<EntityStore> {
         }
         @Override public void onEntityAdded(@Nonnull Ref<EntityStore> ref,
             @Nonnull com.hypixel.hytale.component.AddReason reason, @Nonnull Store<EntityStore> store,
-            @Nonnull CommandBuffer<EntityStore> commands) { }
+            @Nonnull CommandBuffer<EntityStore> commands) {
+            if (PogoLog.verbose) debugTransfer("RiderLeave.add " + reason, ref, store.getComponent(ref, type), commands);
+        }
         @Override public void onEntityRemove(@Nonnull Ref<EntityStore> ref,
             @Nonnull com.hypixel.hytale.component.RemoveReason reason, @Nonnull Store<EntityStore> store,
             @Nonnull CommandBuffer<EntityStore> commands) {
             PogoRide state = store.getComponent(ref, type);
+            debugTransfer("RiderLeave.remove " + reason, ref, state, commands);
             if (state == null || !state.playerSide || state.detached) return;
             Ref<EntityStore> prop = state.other;
             PogoLog.log("[PogoJump] " + state.riderId + " left the world while riding (" + reason
                 + "): pogo removed, item returned on next login");
             try { detach(ref, state, type, trace, commands); }
-            catch (RuntimeException ex) { PogoLog.log("[PogoJump] detach on leave failed: " + ex); }
+            catch (RuntimeException ex) {
+                PogoLog.log("[PogoJump] detach on leave failed: " + ex);
+                if (PogoLog.verbose) ex.printStackTrace();
+            }
+            debugTransfer("RiderLeave.afterDetach", ref, state, commands);
             PogoReturns.add(state.riderId);
+            debugTransfer("RiderLeave.returnQueued", ref, state, commands);
             if (prop != null && prop.isValid() && prop.getStore() == store) {
                 try { commands.removeEntity(prop, com.hypixel.hytale.component.RemoveReason.REMOVE); }
                 catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not remove pogo prop: " + ex); }
@@ -1458,8 +1513,12 @@ public final class PogoRide implements Component<EntityStore> {
         ModelComponent current = access.getComponent(rider, ModelComponent.getComponentType());
         if (state.originalRideModel != null && current != null
             && current.getModel() == state.mountedRideModel) {
+            debugTransfer("restoreRideModel.beforePut", rider, state, access);
             access.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.originalRideModel));
             markSkinDirty(rider, access);
+            debugTransfer("restoreRideModel.afterPut", rider, state, access);
+        } else {
+            debugTransfer("restoreRideModel.SKIPPED", rider, state, access);
         }
     }
 
@@ -1556,7 +1615,11 @@ public final class PogoRide implements Component<EntityStore> {
 
     private static void restoreClientHitbox(PogoRide state, Ref<EntityStore> ref,
                                                 ComponentAccessor<EntityStore> access, PlayerRef player) {
-        if (!state.modelSent || state.originalClientModel == null) return;
+        debugTransfer("restoreClientHitbox.enter", ref, state, access);
+        if (!state.modelSent || state.originalClientModel == null) {
+            debugTransfer("restoreClientHitbox.SKIPPED.noSnapshot", ref, state, access);
+            return;
+        }
         NetworkId id = access.getComponent(ref, NetworkId.getComponentType());
         ModelComponent current = access.getComponent(ref, ModelComponent.getComponentType());
         if (id != null) {
@@ -1564,8 +1627,11 @@ public final class PogoRide implements Component<EntityStore> {
                 && current.getModel() != state.mountedRideModel
                 ? current.getModel().toPacket().clone() : state.originalClientModel;
             PlayerSkinComponent skin = access.getComponent(ref, PlayerSkinComponent.getComponentType());
+            debugTransfer("restoreClientHitbox.sending", ref, state, access);
             sendModel(player, id.getId(), original, skin == null ? null : skin.getPlayerSkin());
             PogoLog.log("[PogoAttach] Owner ModelUpdate: original hitbox restored.");
+        } else {
+            debugTransfer("restoreClientHitbox.SKIPPED.noNetworkId", ref, state, access);
         }
         state.modelSent = false;
     }
@@ -1621,6 +1687,7 @@ public final class PogoRide implements Component<EntityStore> {
             lastCheck.keySet().removeIf(r -> !r.isValid());
             lastCheck.put(self, now);
             PogoRide state = chunk.getComponent(index, type);
+            if (last == null) debugTransfer("ControllerSweep.firstSeen", self, state, commands);
             if (state != null && state.playerSide) return;          // riding: the controller belongs there
             PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
             Long mounted = player == null ? null : RECENT_MOUNTS.get(player.getUuid());
@@ -1635,6 +1702,7 @@ public final class PogoRide implements Component<EntityStore> {
                 + " " + swapped + " pogo item(s) now " + heldItemFor(self, commands));
             // 0.3.1: logged out while riding last time: the pogo comes back as an item.
             if (player != null && PogoReturns.isPending(player.getUuid())) {
+                debugTransfer("ControllerSweep.pendingReturn", self, state, commands);
                 ItemStack item = new ItemStack(heldItemFor(self, commands), 1);   // 0.3.55: in your skin
                 boolean stored = false;
                 var hotbar = commands.getComponent(self, InventoryComponent.Hotbar.getComponentType());
@@ -1645,6 +1713,7 @@ public final class PogoRide implements Component<EntityStore> {
                 }
                 if (stored) {
                     PogoReturns.done(player.getUuid());
+                    debugTransfer("ControllerSweep.returnCompleted", self, state, commands);
                     message(player, "Your pogo stick is back in your inventory.");
                     PogoLog.log("[PogoJump] " + player.getUuid() + " pogo returned after logout");
                 }
@@ -1802,7 +1871,10 @@ public final class PogoRide implements Component<EntityStore> {
         }
     }
 
-    @Nonnull @Override public PogoRide clone() { return new PogoRide(); }
+    @Nonnull @Override public PogoRide clone() {
+        if (PogoLog.verbose) PogoLog.log("[PogoTransfer] clone -> empty PogoRide " + debugState(this));
+        return new PogoRide();
+    }
 
     // 0.2.6 Space as the bounce key: a tiny jump force so the client still performs (and reports)
     // a jump, plus a jump buffer so Space pressed just before landing fires on touchdown.
@@ -1890,12 +1962,17 @@ public final class PogoRide implements Component<EntityStore> {
     private static void detach(Ref<EntityStore> rider, PogoRide state,
                                ComponentType<EntityStore, PogoRide> type,
                                InputTrace trace, ComponentAccessor<EntityStore> access, Lay lay, Vector3d stepTo) {
-        if (state == null || !state.playerSide || state.detached) return;
+        debugTransfer("detach.enter", rider, state, access);
+        if (state == null || !state.playerSide || state.detached) {
+            debugTransfer("detach.SKIPPED", rider, state, access);
+            return;
+        }
         state.detached = true;   // 0.3.1: never detach twice (RiderLeave also sees normal dismounts)
         PogoSoundCarrier.release(rider);   // 0.3.36
         PogoLight.forget(rider);   // 0.3.45: the tick system removes the beam
         releasePin(state);   // 0.3.20
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
+        debugTransfer("detach.playerRefChecked", rider, state, access);
         if (player != null) {
             PogoCam.stop(player);   // 0.4.15: unlock the camera
             restoreController(state, rider, access, player);
@@ -1927,12 +2004,15 @@ public final class PogoRide implements Component<EntityStore> {
                 }
             }
             message(player, "Got off the pogo.");
+        } else {
+            debugTransfer("detach.SKIPPED.playerCleanup.noPlayerRef", rider, state, access);
         }
         if (state.other != null && state.other.isValid() && state.other.getStore() == rider.getStore()) {
             PogoRide marker = access.getComponent(state.other, type);
             if (marker != null && rider.equals(marker.other)) revealProp(marker, state.other, access, lay);
         }
         trace.deactivate(state.riderId, state.inputSession);
+        debugTransfer("detach.completed", rider, state, access);
     }
 
     /** Cancel only fall damage, and only while a valid reciprocal pogo attachment exists. */
@@ -2055,6 +2135,7 @@ public final class PogoRide implements Component<EntityStore> {
                 return;
             }
             state.originalRideModel = playerModel.getModel();
+            debugTransfer("mount.originalCaptured", rider, state, commands);
             // 0.3.47: the saved skin decides the pogo's look and its sound/trail theme.
             PogoSkinRegistry.Skin look = lookOf(rider, commands);
             {   // 0.3.47: saved flip style
@@ -2190,11 +2271,16 @@ public final class PogoRide implements Component<EntityStore> {
                 && reciprocal.playerSide != state.playerSide;
             if (!linked) {
                 if (state.playerSide) {
+                    debugTransfer("FollowSystem.brokenLink", self, state, commands);
                     detach(self, state, type, trace, commands);
                     // 0.3.16: the pogo entity itself is gone (removed by the game): give the item back.
                     if (other == null || !other.isValid()) {
                         PlayerRef owner = chunk.getComponent(index, PlayerRef.getComponentType());
-                        if (owner != null) giveBack(self, commands, owner);
+                        if (owner != null) {
+                            debugTransfer("FollowSystem.beforeGiveBack", self, state, commands);
+                            giveBack(self, commands, owner);
+                            debugTransfer("FollowSystem.afterGiveBack", self, state, commands);
+                        }
                     }
                 }
                 else {
