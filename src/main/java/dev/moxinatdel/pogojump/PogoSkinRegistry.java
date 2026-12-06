@@ -55,12 +55,16 @@ public final class PogoSkinRegistry {
                 case CANDY_CANE_SKIN_ID -> PogoSounds.Theme.CANDY_CANE;
                 case "gingerbread" -> PogoSounds.Theme.GINGERBREAD;
                 case "snowman" -> PogoSounds.Theme.SNOWMAN;
+                case "reindeer" -> PogoSounds.Theme.REINDEER;   // 0.4.24
+                case "santa" -> PogoSounds.Theme.SANTA;         // 0.4.25
                 default -> PogoSounds.Theme.CLASSIC;
             };
         }
 
         /** Geometry variants share the same animation bones as the base pogo. */
         public String rideModelPath() {
+            if ("reindeer".equals(id)) return "Items/PogoJump/PogoStick_Reindeer_Attachment.blockymodel";   // 0.4.24: DEL's antlers
+            if ("santa".equals(id)) return "Items/PogoJump/PogoStick_Santa_Attachment.blockymodel";         // 0.4.25: DEL's coat buttons
             return ("snowman".equals(id) || "gingerbread".equals(id))
                 ? "Items/PogoJump/PogoStick_WithButtons_Attachment.blockymodel"
                 : "Items/PogoJump/PogoStick_Attachment.blockymodel";
@@ -76,7 +80,9 @@ public final class PogoSkinRegistry {
         skin(DEFAULT_SKIN_ID, "Default", "PogoStickTexture_Red_Grey_Amber.png", 0),
         skin(CANDY_CANE_SKIN_ID, "Candy Cane", "PogoStickTexture_CandyCane.png", 0),
         skin("gingerbread", "Gingerbread", "PogoStickTexture_GingerBread.png", 50),
-        skin("snowman", "Snowman", "PogoStickTexture_Snowman.png", 300)
+        skin("reindeer", "Reindeer", "PogoStickTexture_Reindeer.png", 150),   // 0.4.24: DEL's antlers and texture
+        skin("snowman", "Snowman", "PogoStickTexture_Snowman.png", 300),
+        skin("santa", "Santa", "PogoStickTexture_Santa.png", 500)   // 0.4.25: DEL's coat buttons and texture; drops presents
     );
 
     private PogoSkinRegistry() {}

@@ -1,0 +1,12 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_GoldDust"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Star"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

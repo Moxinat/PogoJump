@@ -14,10 +14,14 @@ LIGHT = ["Amber", "Blue", "Green", "Purple", "Red"]
 TEX = "Items/PogoJump/Textures/"
 PLAIN = "Items/PogoJump/PogoStick.blockymodel"
 BUTTONS = "Items/PogoJump/PogoStick_WithButtons.blockymodel"
+ANTLERS = "Items/PogoJump/PogoStick_Reindeer.blockymodel"   # 0.4.24, from tools/make_skin_parts.py
+SANTA = "Items/PogoJump/PogoStick_Santa.blockymodel"         # 0.4.25, from tools/make_skin_parts.py
 SKINS = {  # id -> (model, texture)
     "candy_cane": (PLAIN, TEX + "PogoStickTexture_CandyCane.png"),
     "gingerbread": (BUTTONS, TEX + "PogoStickTexture_GingerBread.png"),
     "snowman": (BUTTONS, TEX + "PogoStickTexture_Snowman.png"),
+    "reindeer": (ANTLERS, TEX + "PogoStickTexture_Reindeer.png"),
+    "santa": (SANTA, TEX + "PogoStickTexture_Santa.png"),
 }
 for b in BODY:
     for h in HANDLE:

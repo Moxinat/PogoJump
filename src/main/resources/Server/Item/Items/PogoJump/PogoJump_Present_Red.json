@@ -1,0 +1,28 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.Furniture_Christmas_Chest_Small_Red.name"
+  },
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Decorative_Sets/Christmas/Chest_Small.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Decorative_Sets/Christmas/Chest_Small_Textures/Red.png",
+        "Weight": 1
+      }
+    ],
+    "Flags": {},
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#63412c",
+    "BlockSoundSetId": "Cloth",
+    "PhysicalMaterialId": "Wool",
+    "TextureComputedColor": "#802212"
+  },
+  "MaxStack": 64,
+  "Variant": true,
+  "Categories": [],
+  "Icon": "Icons/ItemsGenerated/Furniture_Christmas_Chest_Small_Red.png"
+}

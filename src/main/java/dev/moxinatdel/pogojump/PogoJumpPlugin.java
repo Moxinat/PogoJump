@@ -45,6 +45,8 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogocandycane", PogoSkinRegistry.CANDY_CANE_SKIN_ID, "Candy cane"));
         getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogogingerbread", "gingerbread", "Gingerbread"));
         getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogosnowman", "snowman", "Snowman"));
+        getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogoreindeer", "reindeer", "Reindeer"));   // 0.4.24
+        getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogosanta", "santa", "Santa"));   // 0.4.25
         getCommandRegistry().registerCommand(new PogoRide.UnlockAllCommand());   // 0.3.47
         getCommandRegistry().registerCommand(PogoRide.pogoCommand());   // 0.3.64: /pogo player reset
         // 0.3.49: ice blocks and the ice arena.
@@ -62,7 +64,7 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(new PogoScoresCommand(type));   // 0.3.47 (Mox)
         // 0.3.38: melt any snowman snow before the worlds shut down (the timers can't run after).
         getEventRegistry().register((short) (com.hypixel.hytale.server.core.event.events.ShutdownEvent.SHUTDOWN_WORLDS - 1),
-            com.hypixel.hytale.server.core.event.events.ShutdownEvent.class, e -> PogoSnow.meltAll());
+            com.hypixel.hytale.server.core.event.events.ShutdownEvent.class, e -> { PogoSnow.meltAll(); PogoPresents.removeAll(); });
         inputFilter = PacketAdapters.registerInbound(inputTrace);
         getEntityStoreRegistry().registerSystem(new PogoRide.FollowSystem(type, inputTrace));
         getEntityStoreRegistry().registerSystem(new PogoScoreHud.TickSystem(type));   // 0.3.47 (Mox)

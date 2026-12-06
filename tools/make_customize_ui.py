@@ -66,7 +66,7 @@ def section(title, part, colours, per_row, ind):
     return out + f'{pad}Group {{ Anchor: (Height: 8); }}\n'
 
 # 0.3.75: trails (same order as PogoTrails.ALL)
-TRAILS = ["none", "xmas", "candy_cane", "stars", "gingerbread", "snowman"]
+TRAILS = ["none", "xmas", "candy_cane", "stars", "gingerbread", "snowman", "reindeer", "santa"]
 CW, CH = 166, 128
 
 def trail_card(i, tid, ind):
@@ -102,7 +102,7 @@ def trails(ind):
     out += f'{pad}Group {{ Anchor: (Height: 4); }}\n'
     for r in range(0, len(TRAILS), 3):
         out += f'{pad}Group {{\n{pad}  Anchor: (Height: {CH + 8});\n{pad}  LayoutMode: Left;\n'
-        for k in range(3):
+        for k in range(min(3, len(TRAILS) - r)):   # 0.4.24: the last row can be short
             if k: out += f'{pad}  Group {{ Anchor: (Width: 8); }}\n'
             out += trail_card(r + k, TRAILS[r + k], ind + 2)
         out += f'{pad}}}\n'

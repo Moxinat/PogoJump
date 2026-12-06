@@ -286,6 +286,12 @@ final class PogoIceArena {
         return a != null ? a.settings : defaults;
     }
 
+    /** 0.4.25: is this point inside (or just above) any ice arena in this world? */
+    static synchronized boolean insideAnyArena(String world, Vector3d p) {
+        for (Arena a : ARENAS.values()) if (a.world.equals(world) && a.contains(p, 1, 4)) return true;
+        return false;
+    }
+
     private static Arena arenaAt(String world, int x, int y, int z) {
         Map<Long, Arena> spots = INDEX.get(world);
         return spots == null ? null : spots.get(key(x, y, z));

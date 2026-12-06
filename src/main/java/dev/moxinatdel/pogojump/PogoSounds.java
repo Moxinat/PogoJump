@@ -53,7 +53,11 @@ final class PogoSounds {
         CLASSIC(null, null, false),
         CANDY_CANE(CANDY_CANE_BOUNCE, CANDY_CANE_SPRINT, true),
         GINGERBREAD(GINGERBREAD_BOUNCE, GINGERBREAD_BOUNCE, true),
-        SNOWMAN(SNOWMAN_BOUNCE, SNOWMAN_BOUNCE, true);
+        SNOWMAN(SNOWMAN_BOUNCE, SNOWMAN_BOUNCE, true),
+        /** 0.4.24: the Reindeer uses the candy cane's sounds (its own trail, though). */
+        REINDEER(CANDY_CANE_BOUNCE, CANDY_CANE_SPRINT, true),
+        /** 0.4.25: Santa uses the candy cane's sounds for now (own trail and presents). */
+        SANTA(CANDY_CANE_BOUNCE, CANDY_CANE_SPRINT, true);
 
         final String bounce;
         final String sprintBounce;

@@ -1,0 +1,15 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_RedSparkle"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_WhiteSparkle"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Star"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

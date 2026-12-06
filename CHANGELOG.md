@@ -2,6 +2,62 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.26: Moxinat's portal fix + the new skins
+
+- **Includes Moxinat's portal fix** (his pull request #1 on `del-dev`, "fix-pogoman"):
+  - Going through a portal (a world transfer) while riding used to leave a pogo model stuck on the player for good, and could give the pogo back twice. Now:
+    - The ride is recovered in the destination world, and the player's own model is put back.
+    - The pogo is only returned once.
+    - You can't mount while an old pogo model is still stuck on you.
+  - His portal diagnostics (`[PogoTransfer]` lines) only print while `/pogo debuglog` is on.
+- **Also has everything from 0.4.24 and 0.4.25,** which weren't pushed:
+  - The Reindeer skin and Sleigh Dust trail.
+  - The Santa skin with presents, and the Santa Sparkle trail.
+  - DEL's new skin lights.
+
+## PogoJump 0.4.25: Santa skin with presents, new skin lights
+
+### Santa pogo (new skin, 500 coins)
+- **DEL's coat buttons and texture.**
+  - The buttons are added to the pogo's body, so they move with it in every animation, like the snowman's buttons.
+  - Built by `tools/make_skin_parts.py` from DEL's `tools/PogoStickSanta.blockymodel`. That script replaces `make_reindeer_model.py` and builds the Reindeer the same way as before.
+- **Presents:** every bounce off the ground drops one Christmas present on the ground next to where you landed.
+  - The presents are the game's small Christmas chests (orange, green, red, red dotted and white, picked at random), as our own `PogoJump_Present_*` blocks: no collision, so you bounce straight through, and nothing to open.
+  - Each present pops after 5 s, with a little burst.
+  - No new present within 5 blocks of one that's still there, so small hops don't pile them up.
+  - Presents only go on empty space on top of a solid block, never inside an ice arena. Popping only removes a present if it's still there unchanged.
+  - Presents still standing when the server stops are removed, so none get saved into the world.
+- **Sounds:** the candy cane's for now.
+- **Free trail with the skin:** Santa Sparkle (below).
+- `/pogosanta` (admin) equips it for testing.
+
+### Santa Sparkle trail (new, 150 coins; free with Santa)
+- Red and white sparkles plus the Starlight twinkles. It uses the same game sparkle texture as Sleigh Dust, recoloured.
+- **Trail card icon:** a placeholder copy of DEL's Xmas icon (`Trails/santa.png`) until DEL draws one.
+
+### New skin lights (DEL)
+- The festive skins all had the candy cane's red light, because the candy cane was the first skin DEL made. New textures from DEL:
+  - **Gingerbread, Snowman:** new light colours.
+  - **Santa:** DEL's updated texture.
+  - **Candy Cane, Reindeer:** checked, unchanged.
+
+## PogoJump 0.4.24: Reindeer skin
+
+### Reindeer pogo (new skin, 150 coins)
+- **DEL's antlers and texture.**
+  - The antlers are added to the pogo model as children of the handles, so they move with every ride animation, like the snowman's buttons.
+  - `tools/make_reindeer_model.py` builds `PogoStick_Reindeer.blockymodel` (placed and held) and `PogoStick_Reindeer_Attachment.blockymodel` (ridden) from DEL's `tools/PogoStickHorns.blockymodel`.
+- **Sounds:** the candy cane's jingle bounce and sprint sounds.
+- **Free trail with the skin:** Sleigh Dust (below), switched on when you equip the Reindeer, like the other festive skins.
+- `/pogoreindeer` (admin) equips it for testing, like `/pogocandycane`, `/pogogingerbread` and `/pogosnowman`.
+- The held pogo and the Skins tab preview show the antlers too.
+
+### Sleigh Dust trail (new, 100 coins; free with the Reindeer)
+- Gold sparkle dust that drifts down behind you, plus the Starlight twinkles.
+- It's built from the game's own treasure-chest sparkle (its `Star3` texture and gold-to-orange colours), as a new spawner `PogoJump_Trail_GoldDust`. The system is `PogoJump_Trail_Sleigh`.
+- **Trail card icon:** a placeholder copy of DEL's Starlight icon for now (`Trails/reindeer.png`). DEL can draw a proper 168 x 56 icon to replace it.
+- The trail generator (`make_customize_ui.py`) now handles a last row with fewer than 3 cards.
+
 ## PogoJump 0.4.23: quiet logs
 
 - **Much quieter server log.** The mod used to print several lines a second while you ride (movement, input, lean, every bounce, packets). Now only the important lines print by default:
