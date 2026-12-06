@@ -138,6 +138,8 @@ public final class PogoRide implements Component<EntityStore> {
     private final PogoFlipSpin flipSpin = new PogoFlipSpin();   // 0.2.8 accelerating flips
     private final PogoFlipSpin rollSpin = new PogoFlipSpin();   // 0.3.25 side flips (A/D)
     private boolean detached;   // 0.3.1
+    // RiderLeave owns the item return. The transferred component may still need model recovery.
+    private boolean leaveReturnQueued;
     // 0.2.5 resting animation: 0 none, 1 PogoRest, 2 PogoRestCrouch (looping, Action slot).
     private int restAnim;
     private long restAnimDueAt;
@@ -450,7 +452,8 @@ public final class PogoRide implements Component<EntityStore> {
         if (state == null) return "null";
         return "state@" + Integer.toHexString(System.identityHashCode(state))
             + " rider=" + state.riderId + " playerSide=" + state.playerSide
-            + " detached=" + state.detached + " modelSent=" + state.modelSent
+            + " detached=" + state.detached + " leaveReturnQueued=" + state.leaveReturnQueued
+            + " modelSent=" + state.modelSent
             + " originalClientModel=" + (state.originalClientModel != null)
             + " original=" + debugModel(state.originalRideModel)
             + " mounted=" + debugModel(state.mountedRideModel);
@@ -519,6 +522,7 @@ public final class PogoRide implements Component<EntityStore> {
             }
             debugTransfer("RiderLeave.afterDetach", ref, state, commands);
             PogoReturns.add(state.riderId);
+            state.leaveReturnQueued = true;
             debugTransfer("RiderLeave.returnQueued", ref, state, commands);
             if (prop != null && prop.isValid() && prop.getStore() == store) {
                 try { commands.removeEntity(prop, com.hypixel.hytale.component.RemoveReason.REMOVE); }
@@ -1522,6 +1526,52 @@ public final class PogoRide implements Component<EntityStore> {
         }
     }
 
+    private static boolean isPogoRideModel(Model model) {
+        return model != null && model.getModelAssetId() != null
+            && model.getModelAssetId().startsWith("PogoJump_Ride_");
+    }
+
+    /**
+     * A world transfer can retain the ride component and model even after RiderLeave detached it.
+     * Recover in the destination's normal tick, not in the source world's removal callback.
+     * Keep the component until a subsequent tick sees the restored model in the actual store.
+     */
+    private static boolean recoverTransferredRide(PogoRide state, Ref<EntityStore> rider,
+                                                   Store<EntityStore> store, CommandBuffer<EntityStore> commands) {
+        ModelComponent component = store.getComponent(rider, ModelComponent.getComponentType());
+        Model current = component == null ? null : component.getModel();
+        if (current == null) {
+            debugTransfer("transferRecovery.waitingForModel", rider, state, commands);
+            return false;
+        }
+        if (isPogoRideModel(current)) {
+            if (state.originalRideModel == null || isPogoRideModel(state.originalRideModel)) {
+                debugTransfer("transferRecovery.invalidOriginal", rider, state, commands);
+                return false;
+            }
+            debugTransfer("transferRecovery.queueOriginal", rider, state, commands);
+            commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.originalRideModel));
+            markSkinDirty(rider, commands);
+            return false; // Verify the queued change in the store on a later tick.
+        }
+
+        // Do not overwrite another non-pogo model. Synchronize the verified current model
+        // using the destination network ID, even though RiderLeave cleared modelSent.
+        PlayerRef player = commands.getComponent(rider, PlayerRef.getComponentType());
+        NetworkId network = commands.getComponent(rider, NetworkId.getComponentType());
+        if (player == null || network == null) {
+            debugTransfer("transferRecovery.waitingForClient", rider, state, commands);
+            return false;
+        }
+        PlayerSkinComponent skin = commands.getComponent(rider, PlayerSkinComponent.getComponentType());
+        restoreBox(state, rider, commands);
+        markSkinDirty(rider, commands);
+        sendModel(player, network.getId(), current.toPacket().clone(), skin == null ? null : skin.getPlayerSkin());
+        state.modelSent = false;
+        debugTransfer("transferRecovery.completed", rider, state, commands);
+        return true;
+    }
+
     /** Vanilla model reset also marks the existing cosmetic skin dirty. Without this,
      * the tracker can send a new model with no matching skin update to existing viewers. */
     private static void markSkinDirty(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access) {
@@ -2134,6 +2184,11 @@ public final class PogoRide implements Component<EntityStore> {
                 message(player, "Missing player skin; cannot create pogo attachment.");
                 return;
             }
+            if (isPogoRideModel(playerModel.getModel())) {
+                message(player, "Cannot mount: previous pogo model has not been restored.");
+                debugTransfer("mount.SKIPPED.orphanedModel", rider, state, commands);
+                return;
+            }
             state.originalRideModel = playerModel.getModel();
             debugTransfer("mount.originalCaptured", rider, state, commands);
             // 0.3.47: the saved skin decides the pogo's look and its sound/trail theme.
@@ -2272,6 +2327,15 @@ public final class PogoRide implements Component<EntityStore> {
             if (!linked) {
                 if (state.playerSide) {
                     debugTransfer("FollowSystem.brokenLink", self, state, commands);
+                    if (state.leaveReturnQueued) {
+                        // RiderLeave already queued the return. Never call giveBack for this ride.
+                        // ControllerSweep delivers the queued item once this component is removed.
+                        if (recoverTransferredRide(state, self, store, commands)) {
+                            debugTransfer("FollowSystem.transferReturnAlreadyQueued", self, state, commands);
+                            commands.removeComponent(self, type);
+                        }
+                        return;
+                    }
                     detach(self, state, type, trace, commands);
                     // 0.3.16: the pogo entity itself is gone (removed by the game): give the item back.
                     if (other == null || !other.isValid()) {
