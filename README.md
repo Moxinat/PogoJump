@@ -4,10 +4,35 @@ A festive pogo stick for Hytale, made by Moxinat and DEL for the Thankmas Mod Ja
 
 Bounce higher with well-timed jumps, lean and flip in the air, stomp mobs and friends, crack ice in arena games, chase records on the leaderboards, earn coins, and unlock festive skins and trails.
 
+## How to craft the pogo stick
+
+You need two benches: the **Builder's bench** for the parts, then the **Workbench** for the pogo itself.
+
+**1. At the Builder's bench (Wall category), make the parts:**
+
+| Part | Made from |
+|---|---|
+| Spring ×1 | 1 iron bar (ingot) |
+| Long iron pipe ×1 | 2 iron bar ingots (make 2 pipes) |
+
+**2. At the Workbench (Tinkering category), make the Pogo Stick:**
+
+| Ingredient | Amount |
+|---|---|
+| White wool block | 2 |
+| Iron bars (the decorative block) | 2 |
+| Long iron pipe | 2 |
+| Life essence | 1 |
+| Spring | 1 |
+
+It takes 10 seconds to craft. All up, that's 5 iron bar ingots for the spring and pipes, plus the wool, the iron bars block and a life essence.
+
+Place the pogo, press **F** to get on, and start bouncing.
+
 ## Features
 
 ### Riding
-- **Craft it** at the Workbench (Tinkering): wool, iron bars, long iron pipes, a life essence and a spring. Springs and long pipes are made at the Builder's bench.
+- **Craft it** at the Workbench (Tinkering). See *How to craft the pogo stick* above.
 - **Hop on:** place the pogo, then press F to get on. F or right click gets off.
 - **Bouncing:** you bounce on your own. Press Space as you land for a perfect bounce: you go higher, gold stars burst out, and perfect bounces in a row build a boost streak. The timing window is tighter on small hops.
 - **WASD** leans the pogo and sends you that way.
