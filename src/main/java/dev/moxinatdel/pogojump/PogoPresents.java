@@ -23,7 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 0.4.25 Santa pogo: a bounce off the ground drops one Christmas present (the game's small Christmas
+ * 0.4.25 Santa pogo (and 0.4.27 Elf): a bounce off the ground drops one Christmas present (the game's small Christmas
  * chests, as our own PogoJump_Present_* blocks with no collision and nothing to open) on the ground
  * next to where you landed. It pops after LIFE_SECONDS. No new present within SPACING blocks of one
  * that's still there, so small hops don't pile them up. Only goes into empty space on top of a solid

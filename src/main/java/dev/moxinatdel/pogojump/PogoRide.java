@@ -2674,7 +2674,8 @@ public final class PogoRide implements Component<EntityStore> {
                         PogoIce.impact(store.getExternalData().getWorld(), body.getPosition(), 1, false, state.riderId);
                     if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.SNOWMAN) {
                         PogoSnow.bounce(store.getExternalData().getWorld(), body.getPosition());
-                    } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.SANTA) {   // 0.4.25
+                    } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.SANTA
+                        || PogoSounds.theme(state.riderId) == PogoSounds.Theme.ELF) {   // 0.4.25 Santa, 0.4.27 Elf
                         PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition());
                     }
                     puff(state, store.getExternalData().getWorld(), body.getPosition(), commands);   // 0.3.42

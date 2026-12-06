@@ -27,9 +27,9 @@ Bounce higher with well-timed jumps, lean and flip in the air, stomp mobs and fr
 - **Leaderboards:** hold Q for the pogo menu. The boards are Best Run, Jump Height, Pogo Kills, Distance, Boost Streak, Friendly Launches and Coins Earned.
   - Breaking a record announces it with a title card.
   - Record holders get a crown in that record's colour, which can be switched off.
-- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Snowman 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, and Santa drops Christmas presents that pop after 5 s.
+- **Skins:** Default and Candy Cane are free. Gingerbread costs 50 coins, Reindeer (with antlers) 150, Elf 200, Snowman 300 and Santa 500. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, and Santa and the Elf drop Christmas presents that pop after 5 s.
 - **Colours:** 600 custom combinations (15 body × 8 handle × 5 light colours) on the Customize tab, with previews.
-- **Trails:** Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust and Santa Sparkle, bought with coins.
+- **Trails:** Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle and Elf Magic, bought with coins.
 - **Your skin shows** on the pogo you hold as well as the one you ride.
 
 ### Ice and arena games
@@ -79,7 +79,7 @@ Without Gradle: put the game's `HytaleServer.jar` in `libs/` and run `build.sh` 
   - `merge_anims.py`: combines DEL's player and pogo clips into the ride animations (`Pogo_Ride_*`).
   - `make_held_skin_items.py`: the held pogo item for each skin and colour combination.
   - `make_customize_ui.py`, `make_leaderboard_ui.py`: the Customize and Leaderboard menu layouts.
-  - `make_skin_parts.py`: skins with extra parts. It adds DEL's Reindeer antlers (`tools/PogoStickHorns.blockymodel`) and Santa buttons (`tools/PogoStickSanta.blockymodel`) to the pogo models.
+  - `make_skin_parts.py`: skins with extra parts. It adds DEL's Reindeer antlers (`tools/PogoStickHorns.blockymodel`) Santa buttons (`tools/PogoStickSanta.blockymodel`) and Elf buttons (`tools/PogoStickElfButtons.blockymodel`) to the pogo models.
   - `make_crown_model.py`: the record crown, built from the game's King's Crown model (see the script for where to copy it from).
 
 Run the scripts from the project root, for example `python3 tools/make_lean_grid.py`.
@@ -189,7 +189,7 @@ For platform climbs like a tower of ledges. Inside an area the pogo stays uprigh
 | `/pogo dummies` | Add or remove 5 test players on every leaderboard. Also allowed for anyone alone on the server. |
 | `/pogo debuglog` | Turn the detailed log lines on or off, for testing and bug reports. Off again after a restart. |
 | `/pogounlockall` | Unlock every skin and trail for yourself (again to undo). |
-| `/pogocandycane`, `/pogogingerbread`, `/pogosnowman`, `/pogoreindeer`, `/pogosanta` | Equip that skin (again to go back to the default). |
+| `/pogocandycane`, `/pogogingerbread`, `/pogosnowman`, `/pogoreindeer`, `/pogosanta`, `/pogoelf` | Equip that skin (again to go back to the default). |
 
 ### Wall jumping
 

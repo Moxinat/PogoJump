@@ -2,6 +2,23 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.27: Elf skin
+
+### Elf pogo (new skin, 200 coins)
+- **DEL's tunic buttons and texture.** The buttons are added to the pogo's body by `tools/make_skin_parts.py`, from DEL's `tools/PogoStickElfButtons.blockymodel`.
+- **Presents:** like Santa, every bounce off the ground drops a present next to you that pops after 5 s. There are no presents within 5 blocks of one that's still there, and none in ice arenas.
+- **Sounds:** the candy cane's.
+- **Free trail with the skin:** Elf Magic (below).
+- `/pogoelf` (admin) equips it for testing.
+
+### Elf Magic trail (new, 120 coins; free with the Elf)
+- Green and gold sparkles with red and green gumdrops. It uses the game sparkle texture from Sleigh Dust, recoloured green, plus the Gingerbread trail's gumdrops.
+- **Trail card icon:** a placeholder copy of DEL's Gumdrops icon (`Trails/elf.png`) until DEL draws one.
+
+### Skin prices now
+- Default and Candy Cane are free.
+- Gingerbread 50, Reindeer 150, Elf 200, Snowman 300, Santa 500 coins.
+
 ## PogoJump 0.4.26: Moxinat's portal fix + the new skins
 
 - **Includes Moxinat's portal fix** (his pull request #1 on `del-dev`, "fix-pogoman"):
