@@ -59,6 +59,18 @@ public final class PogoPlayerData implements Component<EntityStore> {
             (data, v) -> data.ownedTrails = v == null ? "" : v,
             data -> data.ownedTrails)
         .add()
+        .append(new KeyedCodec<>("Drop", Codec.STRING),   // 0.4.39
+            (data, v) -> data.drop = v == null || PogoDrops.get(v).isEmpty() ? "" : v,
+            data -> data.drop)
+        .add()
+        .append(new KeyedCodec<>("OwnedDrops", Codec.STRING),   // 0.4.39
+            (data, v) -> data.ownedDrops = v == null ? "" : v,
+            data -> data.ownedDrops)
+        .add()
+        .append(new KeyedCodec<>("TrailContinuous", Codec.BOOLEAN),   // 0.4.40
+            (data, v) -> data.trailContinuous = v != null && v,
+            data -> data.trailContinuous)
+        .add()
         .append(new KeyedCodec<>("OwnedSkins", Codec.STRING),
             (data, v) -> data.ownedSkins = v == null ? "" : v,
             data -> data.ownedSkins)
@@ -93,11 +105,49 @@ public final class PogoPlayerData implements Component<EntityStore> {
 
     String getTrail() { return trail; }
 
+    /** 0.4.39: chosen drop; "" = never picked (saves from before drops), which means the equipped
+     *  skin's own drop, so a Santa rider keeps dropping presents after the update. */
+    private String drop = "";
+    private String ownedDrops = "";   // 0.4.39: drops bought with coins
+
+    String getDrop() {
+        if (!drop.isEmpty()) return drop;
+        String own = PogoDrops.forTheme(getEquippedSkin().theme());
+        return own == null ? PogoDrops.DEFAULT : own;
+    }
+
+    /** A drop is yours if it's free, you bought it, or it comes with a skin you own. */
+    boolean ownsDrop(PogoDrops.Drop d) {
+        if (d == null) return false;
+        if (unlockAll || d.price() <= 0) return true;
+        for (String id : ownedDrops.split(",")) if (id.equals(d.id())) return true;
+        for (PogoSkinRegistry.Skin skin : PogoSkinRegistry.getAll())
+            if (d.id().equals(PogoDrops.forTheme(skin.theme())) && owns(skin)) return true;
+        return false;
+    }
+
+    /** Buy (if needed and affordable) and equip a drop. False if unknown or too expensive. */
+    boolean chooseDrop(String id) {
+        PogoDrops.Drop d = PogoDrops.get(id).orElse(null);
+        if (d == null) return false;
+        if (!ownsDrop(d)) {
+            if (coins < d.price()) return false;
+            coins -= d.price();
+            ownedDrops = ownedDrops.isEmpty() ? id : ownedDrops + "," + id;
+        }
+        drop = id;
+        return true;
+    }
+
     private boolean showCrown = true;   // 0.3.82: wear the record crown (Customize tab toggle)
     private int camMode = PogoCam.AUTO;   // 0.4.5: riding camera (Auto = first person still, third bouncing)
     int getCamMode() { return camMode; }
     void setCamMode(int v) { camMode = v == PogoCam.THIRD ? PogoCam.THIRD : PogoCam.AUTO; }
     boolean isCrownShown() { return showCrown; }
+    /** 0.4.40: keep the trail going while standing still (Customize tab toggle, off by default). */
+    private boolean trailContinuous;
+    boolean isTrailContinuous() { return trailContinuous; }
+    void setTrailContinuous(boolean v) { trailContinuous = v; }
     void setCrownShown(boolean v) { showCrown = v; }
 
     boolean ownsTrail(PogoTrails.Trail t) {
@@ -150,6 +200,8 @@ public final class PogoPlayerData implements Component<EntityStore> {
         ownedSkins = "";
         ownedTrails = "";
         trail = PogoTrails.DEFAULT;
+        ownedDrops = "";      // 0.4.39
+        drop = "";
         equippedSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
         customColors = "";
     }
@@ -207,6 +259,8 @@ public final class PogoPlayerData implements Component<EntityStore> {
             if (!have) ownedTrails = ownedTrails.isEmpty() ? own : ownedTrails + "," + own;
             trail = own;
         }
+        String ownDrop = PogoDrops.forTheme(skin.theme());   // 0.4.39: and its drop (free with the skin)
+        if (ownDrop != null) drop = ownDrop;
         return true;
     }
 
@@ -236,6 +290,9 @@ public final class PogoPlayerData implements Component<EntityStore> {
         copy.showCrown = showCrown;
         copy.camMode = camMode;
         copy.ownedTrails = ownedTrails;
+        copy.drop = drop;
+        copy.trailContinuous = trailContinuous;
+        copy.ownedDrops = ownedDrops;
         return copy;
     }
 

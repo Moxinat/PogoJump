@@ -1,0 +1,15 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_Bubbles_Big"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Bubbles_Small"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Bubbles_Huge"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

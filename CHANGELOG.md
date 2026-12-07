@@ -2,6 +2,34 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.40: holiday drops lie flat, continuous trail option
+
+- **Bigger trails:** Fireflies, Flames, Autumn Leaves, Cherry Blossom, Frost Shards, Toxic Slime, Void, Hearts and Rainbow particles are 2x the size. Confetti is 2x with some 4x pieces mixed in. Bubbles keep their big and small mix plus a few 2x-big ones. Butterflies spawn twice as often and last 3x as long (and drift up less, so they stay around you). The card pictures stay as they were, since the bigger particles crowd the small picture.
+- **New "Continuous Trail: On/Off" button on the Customize tab**, under the Record Crown button. Off by default, which is how it works now: the trail stops while you stand still. On: your trail keeps going while you stand still. Saved per player.
+- **Candy canes, winter rolls and stockings now lie flat on the ground** instead of standing up (Holiday Bits drop, Present pogo). They're copies of the standing models tipped onto their side (`tools/make_flat_props.py`), with the slight lean from the game's wall versions taken out. The cane's bow points up. Baubles and presents still stand.
+
+## PogoJump 0.4.39: 15 new trails, drops, skin lights
+
+### Trails
+- **15 new trails**, made from the game's own particles:
+  - Fireflies (140 coins), Flames (180), Water Splash (130), Northern Lights (240), Autumn Leaves (110)
+  - Lightning (210), Bubbles (80), Cherry Blossom (150), Frost Shards (160), Toxic Slime (120)
+  - Void (190), Confetti (100), Hearts (90), Rainbow (260), Butterflies (170)
+- **Every trail has its own picture now.** Sleigh Dust, Santa Sparkle, Elf Magic, Gift Wrap and Tinsel used copies of other trails' pictures. The new pictures are drawn from each trail's own particles (`tools/make_trail_icons.py`), as placeholders until proper ones are drawn.
+- The price / OWNED tag moved onto the card's picture, so longer names like "Northern Lights" fit.
+- Trail sounds come with the sound shop in the next version.
+
+### Drops
+- **New DROPS section on the Customize tab**, under the trails: what your pogo leaves on the ground when you bounce. Before, drops only came with festive skins.
+  - Presents (Santa, Elf), Holiday Bits (Present: candy canes, winter rolls, stockings), Baubles (new: just baubles), Tree Gifts (Christmas Tree: baubles and presents) and Snow Patches (Snowman).
+  - 300 coins each. Free if you own the skin it comes from, and equipping that skin switches to it, like trails. You can change it afterwards.
+  - Mix any drop with any skin, colours and trail.
+  - Existing saves keep their current skin's drop until a drop is picked.
+- **Arena rules are the same as before:** presents and snow patches never appear in ice arenas, including team games. Holiday Bits, Baubles and the baubles from Tree Gifts do.
+
+### Skin lights
+- **The headlight now matches each festive skin's lamp colour.** All festive skins used amber. Now Christmas Tree is blue, Gingerbread purple, Present and Snowman green, Reindeer red. Candy Cane, Santa and Elf stay amber.
+
 ## PogoJump 0.4.38: on your pogo at the start, old pogos cleared
 
 - **Everyone is put on a pogo when a game starts.**

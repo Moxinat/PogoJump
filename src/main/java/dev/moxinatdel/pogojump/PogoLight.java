@@ -158,12 +158,26 @@ final class PogoLight {
         return null;
     }
 
-    /** "..._Red_Grey_Blue.png" -> "Blue"; anything without a known lamp word -> "Amber". */
+    /** 0.4.39: the festive skins' lamp colours, sampled from the lamp face of each skin's texture
+     *  (they reuse the basic lamp colours). Before this they were all amber. */
+    private static final Map<String, String> FESTIVE_LAMPS = Map.of(
+        "CandyCane", "Amber",
+        "Elf", "Amber",
+        "Santa", "Amber",
+        "GingerBread", "Purple",
+        "Present", "Green",
+        "Snowman", "Green",
+        "Reindeer", "Red",
+        "Tree", "Blue");
+
+    /** "..._Red_Grey_Blue.png" -> "Blue"; festive skins by name; anything else -> "Amber". */
     static String lampColour(String texture) {
         if (texture == null) return "Amber";
         String name = texture.substring(texture.lastIndexOf('/') + 1);
         if (name.endsWith(".png")) name = name.substring(0, name.length() - 4);
         String last = name.substring(name.lastIndexOf('_') + 1);
+        String festive = FESTIVE_LAMPS.get(last);
+        if (festive != null && name.startsWith("PogoStickTexture_")) return festive;
         for (String key : LAMPS.keySet()) if (key.equalsIgnoreCase(last)) return key;
         return "Amber";
     }

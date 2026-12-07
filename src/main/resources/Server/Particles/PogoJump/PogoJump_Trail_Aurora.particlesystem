@@ -1,0 +1,12 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_Aurora_Veil"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Aurora_Motes"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

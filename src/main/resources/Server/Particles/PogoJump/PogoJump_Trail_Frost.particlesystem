@@ -1,0 +1,12 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_Frost_Shard"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Frost_Glint"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

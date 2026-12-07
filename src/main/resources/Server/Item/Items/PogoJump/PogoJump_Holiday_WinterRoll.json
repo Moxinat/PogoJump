@@ -7,7 +7,7 @@
     "Material": "Empty",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Ornament_WinterRoll.blockymodel",
+    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Ornament_WinterRoll_Flat.blockymodel",
     "CustomModelTexture": [
       {
         "Texture": "Items/Hypixel/Event_Decoration/Winter Holiday_Props/WinterHoliday_Ornament_WinterRoll_Texture.png"

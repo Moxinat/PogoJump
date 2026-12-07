@@ -1,0 +1,125 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.15,
+      "Max": 0.15
+    },
+    "Y": {
+      "Min": 0.0,
+      "Max": 0.3
+    },
+    "Z": {
+      "Min": -0.15,
+      "Max": 0.15
+    }
+  },
+  "LifeSpan": 0,
+  "SpawnRate": {
+    "Min": 8,
+    "Max": 10
+  },
+  "MaxConcurrentParticles": 10,
+  "ParticleLifeSpan": {
+    "Min": 0.4,
+    "Max": 0.7
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": 40,
+      "Max": 80
+    },
+    "Speed": {
+      "Min": 0.6,
+      "Max": 1.2
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "TrailSpawnerPositionMultiplier": 1.0,
+  "TrailSpawnerRotationMultiplier": 1.0,
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -8.0,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendLinear",
+  "LightInfluence": 0.6,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/PogoJump/SoftCircle.png",
+    "SoftParticles": "Disable",
+    "UVOption": "RandomFlipU",
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 360
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.16,
+            "Max": 0.26
+          },
+          "Y": {
+            "Min": 0.16,
+            "Max": 0.26
+          }
+        },
+        "Opacity": 1.0,
+        "Color": "#8cff3a"
+      },
+      "85": {
+        "Opacity": 1.0
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.1,
+            "Max": 0.16
+          },
+          "Y": {
+            "Min": 0.1,
+            "Max": 0.16
+          }
+        },
+        "Opacity": 0.0,
+        "Color": "#3fb510",
+        "Rotation": {
+          "X": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Y": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Z": {
+            "Min": 90,
+            "Max": 180
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.15,
+      "Max": 0.15
+    },
+    "Y": {
+      "Min": 0.0,
+      "Max": 0.3
+    },
+    "Z": {
+      "Min": -0.15,
+      "Max": 0.15
+    }
+  },
+  "LifeSpan": 0,
+  "SpawnRate": {
+    "Min": 8,
+    "Max": 10
+  },
+  "MaxConcurrentParticles": 12,
+  "ParticleLifeSpan": {
+    "Min": 0.5,
+    "Max": 0.8
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": 20,
+      "Max": 70
+    },
+    "Speed": {
+      "Min": 0.8,
+      "Max": 1.6
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "TrailSpawnerPositionMultiplier": 1.0,
+  "TrailSpawnerRotationMultiplier": 1.0,
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -6.0,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendLinear",
+  "LightInfluence": 0.3,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/Textures/Ice/Icepart.png",
+    "SoftParticles": "Disable",
+    "UVOption": "RandomFlipU",
+    "ScaleRatioConstraint": "OneToOne",
+    "FrameSize": {
+      "Width": 32,
+      "Height": 32
+    },
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 360
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.36,
+            "Max": 0.52
+          },
+          "Y": {
+            "Min": 0.36,
+            "Max": 0.52
+          }
+        },
+        "Opacity": 1.0,
+        "Color": "#f4fcff",
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 3
+        }
+      },
+      "80": {
+        "Opacity": 0.9
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.24,
+            "Max": 0.32
+          },
+          "Y": {
+            "Min": 0.24,
+            "Max": 0.32
+          }
+        },
+        "Opacity": 0.0,
+        "Rotation": {
+          "X": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Y": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Z": {
+            "Min": 180,
+            "Max": 540
+          }
+        }
+      }
+    }
+  }
+}

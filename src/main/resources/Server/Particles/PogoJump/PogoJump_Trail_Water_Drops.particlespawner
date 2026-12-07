@@ -1,0 +1,131 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.15,
+      "Max": 0.15
+    },
+    "Y": {
+      "Min": 0.0,
+      "Max": 0.3
+    },
+    "Z": {
+      "Min": -0.15,
+      "Max": 0.15
+    }
+  },
+  "LifeSpan": 0,
+  "SpawnRate": {
+    "Min": 10,
+    "Max": 14
+  },
+  "MaxConcurrentParticles": 14,
+  "ParticleLifeSpan": {
+    "Min": 0.4,
+    "Max": 0.7
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": 50,
+      "Max": 85
+    },
+    "Speed": {
+      "Min": 1.2,
+      "Max": 2.2
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "TrailSpawnerPositionMultiplier": 1.0,
+  "TrailSpawnerRotationMultiplier": 1.0,
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": -9.0,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendLinear",
+  "LightInfluence": 1.0,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/Textures/Rnd/Drops3.png",
+    "SoftParticles": "Disable",
+    "UVOption": "RandomFlipU",
+    "ScaleRatioConstraint": "OneToOne",
+    "FrameSize": {
+      "Width": 64,
+      "Height": 64
+    },
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 360
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.12,
+            "Max": 0.2
+          },
+          "Y": {
+            "Min": 0.12,
+            "Max": 0.2
+          }
+        },
+        "Opacity": 1.0,
+        "FrameIndex": {
+          "Min": 0,
+          "Max": 3
+        }
+      },
+      "80": {
+        "Opacity": 0.9
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.07,
+            "Max": 0.1
+          },
+          "Y": {
+            "Min": 0.07,
+            "Max": 0.1
+          }
+        },
+        "Opacity": 0.0,
+        "Rotation": {
+          "X": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Y": {
+            "Min": 0,
+            "Max": 0
+          },
+          "Z": {
+            "Min": 90,
+            "Max": 180
+          }
+        }
+      }
+    }
+  }
+}

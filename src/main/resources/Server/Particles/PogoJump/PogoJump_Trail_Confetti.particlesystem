@@ -1,0 +1,24 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_Confetti_Red"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Confetti_Yellow"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Confetti_Blue"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Confetti_Green"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Confetti_BigPink"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Confetti_BigOrange"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

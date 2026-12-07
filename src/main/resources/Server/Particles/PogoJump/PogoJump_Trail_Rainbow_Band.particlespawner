@@ -1,0 +1,126 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.08,
+      "Max": 0.08
+    },
+    "Y": {
+      "Min": 0.0,
+      "Max": 0.2
+    },
+    "Z": {
+      "Min": -0.08,
+      "Max": 0.08
+    }
+  },
+  "LifeSpan": 0,
+  "SpawnRate": {
+    "Min": 14,
+    "Max": 18
+  },
+  "MaxConcurrentParticles": 28,
+  "ParticleLifeSpan": {
+    "Min": 0.8,
+    "Max": 1.1
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": -40,
+      "Max": 40
+    },
+    "Speed": {
+      "Min": 0.05,
+      "Max": 0.2
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "TrailSpawnerPositionMultiplier": 1.0,
+  "TrailSpawnerRotationMultiplier": 1.0,
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": 0.0,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendLinear",
+  "LightInfluence": 0.0,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/PogoJump/SoftCircle.png",
+    "SoftParticles": "Disable",
+    "UVOption": "RandomFlipU",
+    "ScaleRatioConstraint": "OneToOne",
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 360
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.28,
+            "Max": 0.36
+          },
+          "Y": {
+            "Min": 0.28,
+            "Max": 0.36
+          }
+        },
+        "Opacity": 1.0,
+        "Color": "#ff3b3b"
+      },
+      "17": {
+        "Color": "#ff9a2e"
+      },
+      "33": {
+        "Color": "#ffe53b"
+      },
+      "50": {
+        "Color": "#43ff5a"
+      },
+      "67": {
+        "Color": "#3bb4ff"
+      },
+      "83": {
+        "Color": "#6b5bff"
+      },
+      "85": {
+        "Opacity": 0.9
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.2,
+            "Max": 0.24
+          },
+          "Y": {
+            "Min": 0.2,
+            "Max": 0.24
+          }
+        },
+        "Opacity": 0.0,
+        "Color": "#c45bff"
+      }
+    }
+  }
+}

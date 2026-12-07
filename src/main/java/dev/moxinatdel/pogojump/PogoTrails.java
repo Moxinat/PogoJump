@@ -27,7 +27,23 @@ final class PogoTrails {
         new Trail("santa", "Santa Sparkle", "PogoJump_Trail_Santa", 150),     // 0.4.25: red, white and gold sparkles
         new Trail("elf", "Elf Magic", "PogoJump_Trail_Elf", 120),             // 0.4.27: green and gold sparkles, red and green gumdrops
         new Trail("present", "Gift Wrap", "PogoJump_Trail_Present", 120),     // 0.4.30: gold and white ribbon sparkles, green twinkles
-        new Trail("tree", "Tinsel", "PogoJump_Trail_Tree", 120));             // 0.4.31: red, gold and green tinsel sparkles
+        new Trail("tree", "Tinsel", "PogoJump_Trail_Tree", 120),              // 0.4.31: red, gold and green tinsel sparkles
+        // 0.4.39: 15 more, made from the game's own particle textures (tools/make_trails.py).
+        new Trail("fireflies", "Fireflies", "PogoJump_Trail_Fireflies", 140),
+        new Trail("flames", "Flames", "PogoJump_Trail_Flames", 180),
+        new Trail("water", "Water Splash", "PogoJump_Trail_Water", 130),
+        new Trail("aurora", "Northern Lights", "PogoJump_Trail_Aurora", 240),
+        new Trail("leaves", "Autumn Leaves", "PogoJump_Trail_Leaves", 110),
+        new Trail("lightning", "Lightning", "PogoJump_Trail_Lightning", 210),
+        new Trail("bubbles", "Bubbles", "PogoJump_Trail_Bubbles", 80),
+        new Trail("blossom", "Cherry Blossom", "PogoJump_Trail_Blossom", 150),
+        new Trail("frost", "Frost Shards", "PogoJump_Trail_Frost", 160),
+        new Trail("slime", "Toxic Slime", "PogoJump_Trail_Slime", 120),
+        new Trail("void", "Void", "PogoJump_Trail_Void", 190),
+        new Trail("confetti", "Confetti", "PogoJump_Trail_Confetti", 100),
+        new Trail("hearts", "Hearts", "PogoJump_Trail_Hearts", 90),
+        new Trail("rainbow", "Rainbow", "PogoJump_Trail_Rainbow", 260),
+        new Trail("butterflies", "Butterflies", "PogoJump_Trail_Butterflies", 170));
 
     /** 0.3.78: the trail a festive skin switches to when you equip it (null = leave the trail alone). */
     static String forTheme(PogoSounds.Theme theme) {

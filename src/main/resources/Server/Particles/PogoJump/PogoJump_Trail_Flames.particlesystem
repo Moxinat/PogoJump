@@ -1,0 +1,15 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_Flames_Flame"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Flames_Core"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Flames_Ember"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

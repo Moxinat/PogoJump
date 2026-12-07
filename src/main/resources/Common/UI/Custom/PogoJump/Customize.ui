@@ -95,6 +95,12 @@ $C.@PageOverlay {
             Text: "Record Crown: On";
             Style: $C.@DefaultTextButtonStyle;
           }
+          Group { Anchor: (Height: 5); }
+          TextButton #TrailToggle {
+            Anchor: (Height: 32);
+            Text: "Continuous Trail: Off";
+            Style: $C.@DefaultTextButtonStyle;
+          }
         }
         Group { Anchor: (Width: 12); }
         Group {
@@ -750,13 +756,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/none.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/none.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus0 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName0 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus0 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -774,13 +790,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/xmas.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/xmas.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus1 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName1 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus1 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -798,13 +824,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/candy_cane.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/candy_cane.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus2 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName2 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus2 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -825,13 +861,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/stars.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/stars.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus3 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName3 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus3 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -849,13 +895,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/gingerbread.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/gingerbread.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus4 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName4 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus4 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -873,13 +929,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/snowman.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/snowman.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus5 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName5 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus5 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -900,13 +966,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/reindeer.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/reindeer.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus6 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName6 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus6 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -924,13 +1000,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/santa.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/santa.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus7 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName7 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus7 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -948,13 +1034,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/elf.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/elf.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus8 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName8 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus8 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -975,13 +1071,23 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/present.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/present.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus9 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName9 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus9 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
@@ -999,18 +1105,767 @@ $C.@PageOverlay {
                 Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
                 LayoutMode: Top;
                 Background: #203141;
-                Group { Anchor: (Height: 54); Background: "Trails/tree.png"; }
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/tree.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus10 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
                 Group {
                   Anchor: (Height: 26);
                   LayoutMode: Left;
                   Padding: (Horizontal: 8);
                   Label #TrailName10 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
-                  Label #TrailStatus10 { Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }
                 }
                 Group {
                   Anchor: (Height: 40);
                   LayoutMode: MiddleCenter;
                   TextButton #TrailAct10 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel11 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/fireflies.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus11 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName11 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct11 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel12 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/flames.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus12 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName12 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct12 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel13 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/water.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus13 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName13 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct13 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel14 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/aurora.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus14 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName14 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct14 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel15 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/leaves.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus15 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName15 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct15 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel16 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/lightning.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus16 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName16 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct16 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel17 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/bubbles.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus17 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName17 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct17 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel18 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/blossom.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus18 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName18 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct18 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel19 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/frost.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus19 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName19 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct19 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel20 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/slime.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus20 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName20 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct20 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel21 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/void.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus21 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName21 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct21 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel22 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/confetti.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus22 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName22 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct22 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel23 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/hearts.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus23 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName23 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct23 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel24 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/rainbow.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus24 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName24 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct24 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #TrailSel25 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Trails/butterflies.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #TrailStatus25 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #TrailName25 { FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #TrailAct25 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group { Anchor: (Height: 8); }
+          Label { Anchor: (Height: 26); Text: "DROPS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+          Label { Anchor: (Height: 18); Text: "Things your pogo leaves on the ground when you bounce. Mix with any trail."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
+          Group { Anchor: (Height: 4); }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #DropSel0 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Drops/none.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #DropStatus0 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #DropName0 { FlexWeight: 1; Text: "Drop"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #DropAct0 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #DropSel1 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Drops/presents.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #DropStatus1 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #DropName1 { FlexWeight: 1; Text: "Drop"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #DropAct1 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #DropSel2 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Drops/holiday.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #DropStatus2 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #DropName2 { FlexWeight: 1; Text: "Drop"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #DropAct2 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #DropSel3 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Drops/baubles.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #DropStatus3 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #DropName3 { FlexWeight: 1; Text: "Drop"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #DropAct3 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #DropSel4 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Drops/tree.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #DropStatus4 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #DropName4 { FlexWeight: 1; Text: "Drop"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #DropAct4 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 128);
+              LayoutMode: Full;
+              Group #DropSel5 { Anchor: (Width: 166, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 162, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Drops/snow.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #DropStatus5 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #DropName5 { FlexWeight: 1; Text: "Drop"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #DropAct5 { Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
                 }
               }
             }

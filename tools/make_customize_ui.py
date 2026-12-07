@@ -65,48 +65,73 @@ def section(title, part, colours, per_row, ind):
         out += row(part, colours[s:s + per_row], s, ind)
     return out + f'{pad}Group {{ Anchor: (Height: 8); }}\n'
 
-# 0.3.75: trails (same order as PogoTrails.ALL)
-TRAILS = ["none", "xmas", "candy_cane", "stars", "gingerbread", "snowman", "reindeer", "santa", "elf", "present", "tree"]
+# 0.3.75: trails (same order as PogoTrails.ALL). 0.4.39: 15 more.
+TRAILS = ["none", "xmas", "candy_cane", "stars", "gingerbread", "snowman", "reindeer", "santa", "elf", "present", "tree",
+          "fireflies", "flames", "water", "aurora", "leaves", "lightning", "bubbles", "blossom", "frost", "slime",
+          "void", "confetti", "hearts", "rainbow", "butterflies"]
+# 0.4.39: drops (same order as PogoDrops.ALL)
+DROPS = ["none", "presents", "holiday", "baubles", "tree", "snow"]
 CW, CH = 166, 128
 
-def trail_card(i, tid, ind):
+def card(kind, folder, i, cid, ind):
+    """0.3.75 trail card; 0.4.39 also drop cards. The price / OWNED tag sits on the picture's top-right
+    corner so the name gets the card's full width."""
     pad = " " * ind
     return (f'{pad}Group {{\n'
             f'{pad}  Anchor: (Width: {CW}, Height: {CH});\n'
             f'{pad}  LayoutMode: Full;\n'
-            f'{pad}  Group #TrailSel{i} {{ Anchor: (Width: {CW}, Height: {CH}, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }}\n'
+            f'{pad}  Group #{kind}Sel{i} {{ Anchor: (Width: {CW}, Height: {CH}, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }}\n'
             f'{pad}  Group {{\n'
             f'{pad}    Anchor: (Width: {CW - 4}, Height: {CH - 4}, Left: 2, Top: 2);\n'
             f'{pad}    LayoutMode: Top;\n'
             f'{pad}    Background: #203141;\n'
-            f'{pad}    Group {{ Anchor: (Height: 54); Background: "Trails/{tid}.png"; }}\n'
+            f'{pad}    Group {{\n'
+            f'{pad}      Anchor: (Height: 54);\n'
+            f'{pad}      LayoutMode: Left;\n'
+            f'{pad}      Background: "{folder}/{cid}.png";\n'
+            f'{pad}      Group {{ FlexWeight: 1; }}\n'
+            f'{pad}      Group {{\n'
+            f'{pad}        Anchor: (Width: 72, Height: 17);\n'
+            f'{pad}        LayoutMode: Top;\n'
+            f'{pad}        Background: #101b28;\n'
+            f'{pad}        Label #{kind}Status{i} {{ Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }}\n'
+            f'{pad}      }}\n'
+            f'{pad}    }}\n'
             f'{pad}    Group {{\n'
             f'{pad}      Anchor: (Height: 26);\n'
             f'{pad}      LayoutMode: Left;\n'
             f'{pad}      Padding: (Horizontal: 8);\n'
-            f'{pad}      Label #TrailName{i} {{ FlexWeight: 1; Text: "Trail"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }}\n'
-            f'{pad}      Label #TrailStatus{i} {{ Anchor: (Width: 80, Height: 26); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center); }}\n'
+            f'{pad}      Label #{kind}Name{i} {{ FlexWeight: 1; Text: "{kind}"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }}\n'
             f'{pad}    }}\n'
             f'{pad}    Group {{\n'
             f'{pad}      Anchor: (Height: 40);\n'
             f'{pad}      LayoutMode: MiddleCenter;\n'
-            f'{pad}      TextButton #TrailAct{i} {{ Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }}\n'
+            f'{pad}      TextButton #{kind}Act{i} {{ Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }}\n'
             f'{pad}    }}\n'
             f'{pad}  }}\n'
             f'{pad}}}\n')
 
-def trails(ind):
+def cards(title, hint, kind, folder, ids, ind):
     pad = " " * ind
-    out = f'{pad}Label {{ Anchor: (Height: 26); Text: "TRAILS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
-    out += f'{pad}Label {{ Anchor: (Height: 18); Text: "Works with any skin or custom colors. Buy with coins."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }}\n'
+    out = f'{pad}Label {{ Anchor: (Height: 26); Text: "{title}"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Label {{ Anchor: (Height: 18); Text: "{hint}"; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }}\n'
     out += f'{pad}Group {{ Anchor: (Height: 4); }}\n'
-    for r in range(0, len(TRAILS), 3):
+    for r in range(0, len(ids), 3):
         out += f'{pad}Group {{\n{pad}  Anchor: (Height: {CH + 8});\n{pad}  LayoutMode: Left;\n'
-        for k in range(min(3, len(TRAILS) - r)):   # 0.4.24: the last row can be short
+        for k in range(min(3, len(ids) - r)):   # 0.4.24: the last row can be short
             if k: out += f'{pad}  Group {{ Anchor: (Width: 8); }}\n'
-            out += trail_card(r + k, TRAILS[r + k], ind + 2)
+            out += card(kind, folder, r + k, ids[r + k], ind + 2)
         out += f'{pad}}}\n'
     return out
+
+def trails(ind):
+    return cards("TRAILS", "Works with any skin or custom colors. Buy with coins.", "Trail", "Trails", TRAILS, ind)
+
+def drops(ind):
+    pad = " " * ind
+    return (f'{pad}Group {{ Anchor: (Height: 8); }}\n'
+            + cards("DROPS", "Things your pogo leaves on the ground when you bounce. Mix with any trail.",
+                    "Drop", "Drops", DROPS, ind))
 
 HEAD = open(UI + "Customize.ui").read().split('      Group { Anchor: (Height: 10); }\n', 1)[0]
 body = HEAD + '''      Group { Anchor: (Height: 10); }
@@ -168,6 +193,12 @@ body = HEAD + '''      Group { Anchor: (Height: 10); }
             Text: "Record Crown: On";
             Style: $C.@DefaultTextButtonStyle;
           }
+          Group { Anchor: (Height: 5); }
+          TextButton #TrailToggle {
+            Anchor: (Height: 32);
+            Text: "Continuous Trail: Off";
+            Style: $C.@DefaultTextButtonStyle;
+          }
         }
         Group { Anchor: (Width: 12); }
         Group {
@@ -180,6 +211,7 @@ body += section("BODY", "Body", BODY, 8, 10)
 body += section("HANDLES", "Handle", HANDLE, 8, 10)
 body += section("LIGHT", "Light", LIGHT, 8, 10)
 body += trails(10)
+body += drops(10)
 body += '''        }
       }
       Group { Anchor: (Height: 6); }

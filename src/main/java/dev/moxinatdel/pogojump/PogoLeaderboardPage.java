@@ -47,7 +47,11 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             .add()
             .append(new KeyedCodec<>("Trail", Codec.STRING),
                 (data, v) -> data.trail = v, data -> data.trail)
+            .add()
+            .append(new KeyedCodec<>("Drop", Codec.STRING),   // 0.4.39
+                (data, v) -> data.drop = v, data -> data.drop)
             .add().build();
+        private String drop;    // 0.4.39: Customize tab drop cards
         private String trail;   // 0.3.75: Customize tab trail cards
         private String flipStyle;   // 0.3.47 (DEL build): flip style dropdown on the Skins tab
         private String color;
@@ -129,10 +133,15 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         if ("customize".equals(tab)) {
             buildColors(ref, cmd, events, store, playerData);
             buildTrails(cmd, events, playerData);
+            buildDrops(cmd, events, playerData);   // 0.4.39
             boolean shown = playerData == null || playerData.isCrownShown();   // 0.3.82
             cmd.set("#CrownToggle.Text", shown ? "Record Crown: On" : "Record Crown: Off");
             events.addEventBinding(CustomUIEventBindingType.Activating, "#CrownToggle",
                 EventData.of("Action", "CrownToggle"), false);
+            boolean continuous = playerData != null && playerData.isTrailContinuous();   // 0.4.40
+            cmd.set("#TrailToggle.Text", continuous ? "Continuous Trail: On" : "Continuous Trail: Off");
+            events.addEventBinding(CustomUIEventBindingType.Activating, "#TrailToggle",
+                EventData.of("Action", "TrailToggle"), false);
             return;
         }
         if ("skins".equals(tab)) {
@@ -221,6 +230,33 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
                 cmd.set(btn + ".Disabled", data == null || coins < t.price());
                 if (data != null && coins >= t.price())
                     events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Trail", t.id()), false);
+            }
+        }
+    }
+
+    /** 0.4.39: drop cards under the trails - same buy / equip rules. */
+    private void buildDrops(UICommandBuilder cmd, UIEventBuilder events, PogoPlayerData data) {
+        String current = data == null ? PogoDrops.DEFAULT : data.getDrop();
+        int coins = data == null ? 0 : data.getCoins();
+        for (int i = 0; i < PogoDrops.ALL.size(); i++) {
+            PogoDrops.Drop d = PogoDrops.ALL.get(i);
+            boolean equipped = d.id().equals(current);
+            boolean owned = data != null && data.ownsDrop(d);
+            cmd.set("#DropName" + i + ".Text", d.name());
+            cmd.set("#DropSel" + i + ".Visible", equipped);
+            cmd.set("#DropStatus" + i + ".Text", equipped ? "EQUIPPED" : owned ? (d.price() > 0 ? "OWNED" : "FREE") : d.price() + " COINS");
+            String btn = "#DropAct" + i;
+            if (equipped) {
+                cmd.set(btn + ".Text", "On");
+                cmd.set(btn + ".Disabled", true);
+            } else if (owned) {
+                cmd.set(btn + ".Text", "Equip");
+                events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Drop", d.id()), false);
+            } else {
+                cmd.set(btn + ".Text", "Buy");
+                cmd.set(btn + ".Disabled", data == null || coins < d.price());
+                if (data != null && coins >= d.price())
+                    events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Drop", d.id()), false);
             }
         }
     }
@@ -369,6 +405,14 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(saved.isCrownShown()
                 ? "[PogoJump] Your record crown is on: everyone sees it while you hold a record."
                 : "[PogoJump] Your record crown is off: nobody sees it on you (you still keep your records)."));
+        } else if ("customize".equals(tab) && "TrailToggle".equals(data.action)) {   // 0.4.40
+            PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            if (saved == null) return;
+            saved.setTrailContinuous(!saved.isTrailContinuous());
+            PogoRide.setTrailContinuous(playerRef.getUuid(), saved.isTrailContinuous());
+            playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(saved.isTrailContinuous()
+                ? "[PogoJump] Continuous trail on: your trail keeps going while you stand still."
+                : "[PogoJump] Continuous trail off: your trail stops while you stand still."));
         } else if ("customize".equals(tab) && data.trail != null) {   // 0.3.75
             PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
             PogoTrails.Trail t = PogoTrails.get(data.trail).orElse(null);
@@ -384,6 +428,21 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
                 PogoSounds.coin(playerRef);
             }
             PogoTrails.set(playerRef.getUuid(), t.id());   // a ride in progress swaps it on its next tick
+        } else if ("customize".equals(tab) && data.drop != null) {   // 0.4.39
+            PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            PogoDrops.Drop d = PogoDrops.get(data.drop).orElse(null);
+            if (saved == null || d == null) return;
+            boolean buying = !saved.ownsDrop(d);
+            if (!saved.chooseDrop(d.id())) {
+                playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Not enough coins for that drop yet."));
+                return;
+            }
+            if (buying) {
+                playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Bought the " + d.name()
+                    + " drop for " + d.price() + " coins (" + saved.getCoins() + " left)."));
+                PogoSounds.coin(playerRef);
+            }
+            PogoDrops.set(playerRef.getUuid(), d.id());   // the next bounce uses it
         } else if ("customize".equals(tab) && data.color != null) {
             var saved = store.getComponent(ref, PogoPlayerData.getComponentType());
             if (saved == null || !saved.canCustomize()) return;

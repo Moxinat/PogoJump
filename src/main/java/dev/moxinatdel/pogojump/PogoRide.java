@@ -805,6 +805,7 @@ public final class PogoRide implements Component<EntityStore> {
             data.equipSkin(on ? skinId : PogoSkinRegistry.DEFAULT_SKIN_ID);
             PogoSounds.setTheme(player.getUuid(), data.getEquippedSkin().theme());
             PogoTrails.set(player.getUuid(), data.getTrail());   // 0.3.78
+            PogoDrops.set(player.getUuid(), data.getDrop());     // 0.4.39
             PogoLog.log("[PogoJump] " + player.getUuid() + " skin: " + data.getEquippedSkin().id());
             message(player, on ? label + " pogo ON" + (PogoSounds.Theme.SNOWMAN == data.getEquippedSkin().theme()
                 ? " - snow where you bounce (melts after " + PogoSnow.MELT_SECONDS + " s)." : ".")
@@ -1363,6 +1364,7 @@ public final class PogoRide implements Component<EntityStore> {
         PlayerRef player = store.getComponent(rider, PlayerRef.getComponentType());
         if (player != null) PogoSounds.setTheme(player.getUuid(), data.getEquippedSkin().theme());
         if (player != null) PogoTrails.set(player.getUuid(), data.getTrail());   // 0.3.78 festive skin trail
+        if (player != null) PogoDrops.set(player.getUuid(), data.getDrop());     // 0.4.39 and its drop
         return true;
     }
 
@@ -1540,6 +1542,14 @@ public final class PogoRide implements Component<EntityStore> {
 
     /** 0.4.33: riders standing still: their trail is off until they move or bounce again. */
     static final java.util.Set<UUID> TRAIL_PAUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** 0.4.40: riders who turned on "Continuous Trail" (Customize tab): their trail never pauses. */
+    static final java.util.Set<UUID> TRAIL_CONTINUOUS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static void setTrailContinuous(UUID player, boolean on) {
+        if (player == null) return;
+        if (on) { TRAIL_CONTINUOUS.add(player); TRAIL_PAUSED.remove(player); }
+        else TRAIL_CONTINUOUS.remove(player);
+    }
     static final long TRAIL_STILL_NANOS = 400_000_000L;   // still this long before the trail stops
     static final double TRAIL_MOVING_SPEED = 0.6;         // blocks/s sideways that count as moving
 
@@ -1549,7 +1559,7 @@ public final class PogoRide implements Component<EntityStore> {
         double[] v = horizontalSpeed(state);
         boolean moving = (bounce != null && bounce.bouncing()) || (v != null && Math.hypot(v[0], v[1]) > TRAIL_MOVING_SPEED);
         long now = System.nanoTime();
-        if (moving) {
+        if (moving || TRAIL_CONTINUOUS.contains(state.riderId)) {   // 0.4.40: continuous trails never pause
             state.stillSince = 0;
             TRAIL_PAUSED.remove(state.riderId);
         } else if (state.stillSince == 0) {
@@ -2311,7 +2321,9 @@ public final class PogoRide implements Component<EntityStore> {
             PogoPlayerData td = PogoPlayerData.getComponentType() == null ? null
                 : commands.getComponent(rider, PogoPlayerData.getComponentType());
             PogoTrails.set(player.getUuid(), td == null ? PogoTrails.DEFAULT : td.getTrail());
+            PogoDrops.set(player.getUuid(), td == null ? PogoDrops.DEFAULT : td.getDrop());   // 0.4.39
             PogoCrown.setShown(player.getUuid(), td == null || td.isCrownShown());   // 0.3.82
+            setTrailContinuous(player.getUuid(), td != null && td.isTrailContinuous());   // 0.4.40
             PogoCam.mounted(player.getUuid());   // 0.4.15: lock third person again on this ride
         }
         try {
@@ -2789,15 +2801,14 @@ public final class PogoRide implements Component<EntityStore> {
                     // 0.3.49 ice: a boost cracks 1 more stage (2 with the landing).
                     if (result.kind() == PogoBounce.Kind.BOOST)
                         PogoIce.impact(store.getExternalData().getWorld(), body.getPosition(), 1, false, state.riderId);
-                    if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.SNOWMAN) {
-                        PogoSnow.bounce(store.getExternalData().getWorld(), body.getPosition());
-                    } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.SANTA
-                        || PogoSounds.theme(state.riderId) == PogoSounds.Theme.ELF) {   // 0.4.25 Santa, 0.4.27 Elf
-                        PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition());
-                    } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.PRESENT) {   // 0.4.30
-                        PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.HOLIDAY);
-                    } else if (PogoSounds.theme(state.riderId) == PogoSounds.Theme.TREE) {   // 0.4.31
-                        PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.BAUBLES);
+                    // 0.4.39: the drop picked on the Customize tab (festive skins switch to theirs when equipped).
+                    switch (PogoDrops.kindFor(state.riderId)) {
+                        case SNOW -> PogoSnow.bounce(store.getExternalData().getWorld(), body.getPosition());
+                        case PRESENTS -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition());
+                        case HOLIDAY -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.HOLIDAY);
+                        case BAUBLES -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.BAUBLES);
+                        case TREE -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.TREE);
+                        default -> { }
                     }
                     puff(state, store.getExternalData().getWorld(), body.getPosition(), commands);   // 0.3.42
                     playRide(self, "PogoLaunch", commands);

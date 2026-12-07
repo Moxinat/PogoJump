@@ -1,0 +1,117 @@
+{
+  "Shape": "Sphere",
+  "EmitOffset": {
+    "X": {
+      "Min": -0.25,
+      "Max": 0.25
+    },
+    "Y": {
+      "Min": 0.2,
+      "Max": 0.6
+    },
+    "Z": {
+      "Min": -0.25,
+      "Max": 0.25
+    }
+  },
+  "LifeSpan": 0,
+  "SpawnRate": {
+    "Min": 4,
+    "Max": 5
+  },
+  "MaxConcurrentParticles": 13,
+  "ParticleLifeSpan": {
+    "Min": 1.2,
+    "Max": 1.8
+  },
+  "InitialVelocity": {
+    "Yaw": {
+      "Min": 0,
+      "Max": 360
+    },
+    "Pitch": {
+      "Min": 60,
+      "Max": 90
+    },
+    "Speed": {
+      "Min": 0.05,
+      "Max": 0.15
+    }
+  },
+  "ParticleRotationInfluence": "Billboard",
+  "TrailSpawnerPositionMultiplier": 1.0,
+  "TrailSpawnerRotationMultiplier": 1.0,
+  "Attractors": [
+    {
+      "LinearAcceleration": {
+        "X": 0,
+        "Y": 0.3,
+        "Z": 0
+      }
+    }
+  ],
+  "RenderMode": "BlendAdd",
+  "LightInfluence": 0.0,
+  "LinearFiltering": true,
+  "Particle": {
+    "Texture": "Particles/Textures/Weather/Aurora.png",
+    "SoftParticles": "Disable",
+    "UVOption": "RandomFlipU",
+    "ScaleRatioConstraint": "None",
+    "InitialAnimationFrame": {
+      "Rotation": {
+        "X": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Y": {
+          "Min": 0,
+          "Max": 0
+        },
+        "Z": {
+          "Min": 0,
+          "Max": 0
+        }
+      }
+    },
+    "Animation": {
+      "0": {
+        "Scale": {
+          "X": {
+            "Min": 0.12,
+            "Max": 0.18
+          },
+          "Y": {
+            "Min": 0.35,
+            "Max": 0.5
+          }
+        },
+        "Opacity": 0.0,
+        "Color": "#3dffa8"
+      },
+      "25": {
+        "Opacity": 0.55
+      },
+      "50": {
+        "Color": "#3ad5ff"
+      },
+      "70": {
+        "Opacity": 0.4
+      },
+      "100": {
+        "Scale": {
+          "X": {
+            "Min": 0.14,
+            "Max": 0.2
+          },
+          "Y": {
+            "Min": 0.45,
+            "Max": 0.6
+          }
+        },
+        "Opacity": 0.0,
+        "Color": "#b05cff"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "PogoJump_Trail_Void_Wave"
+    },
+    {
+      "SpawnerId": "PogoJump_Trail_Void_Smoke"
+    }
+  ],
+  "LifeSpan": 0,
+  "CullDistance": 40
+}

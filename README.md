@@ -52,9 +52,10 @@ Place the pogo, press **F** to get on, and start bouncing.
 - **Leaderboards:** hold Q for the pogo menu. The boards are Best Run, Jump Height, Pogo Kills, Distance, Boost Streak, Friendly Launches and Coins Earned.
   - Breaking a record announces it with a title card.
   - Record holders get a crown in that record's colour, which can be switched off.
-- **Skins:** Default and Candy Cane are free. Gingerbread costs 150 coins, Elf 200, Santa 250, Snowman 300, Present (with a bow) 300, Reindeer (with antlers) 400 and Christmas Tree 600. Each festive skin has its own sounds and its own free trail. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, the Present drops candy canes, winter rolls and stockings, and the Christmas Tree drops baubles and presents. They all pop after 5 s.
+- **Skins:** Default and Candy Cane are free. Gingerbread costs 150 coins, Elf 200, Santa 250, Snowman 300, Present (with a bow) 300, Reindeer (with antlers) 400 and Christmas Tree 600. Each festive skin has its own sounds and its own free trail, and some come with a free drop. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, the Present drops candy canes, winter rolls and stockings, and the Christmas Tree drops baubles and presents. They all pop after 5 s.
 - **Colours:** 600 custom combinations (15 body × 8 handle × 5 light colours) on the Customize tab, with previews.
-- **Trails** (only while you're moving or bouncing): Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle, Elf Magic, Gift Wrap and Tinsel, bought with coins.
+- **Trails** (only while you're moving or bouncing, unless you turn on Continuous Trail on the Customize tab): Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle, Elf Magic, Gift Wrap, Tinsel, Fireflies, Flames, Water Splash, Northern Lights, Autumn Leaves, Lightning, Bubbles, Cherry Blossom, Frost Shards, Toxic Slime, Void, Confetti, Hearts, Rainbow and Butterflies, bought with coins.
+- **Drops** (what your pogo leaves on the ground when you bounce): Presents, Holiday Bits, Baubles, Tree Gifts and Snow Patches, 300 coins each, and free with the skin they come from. Pick any drop with any skin, colours and trail. In ice arenas only the small ones appear (no presents or snow, which could hide a block's colour).
 - **Your skin shows** on the pogo you hold as well as the one you ride.
 
 ### Ice and arena games
@@ -100,7 +101,7 @@ Without Gradle: put the game's `HytaleServer.jar` in `libs/` and run `build.sh` 
   - `PogoPlatforms`: platform areas.
   - `PogoStunts`: wall kicks, chimneys, the wall lean help and stomps.
   - `PogoAdmin`: who counts as an admin. `PogoLog`: the quiet/debug log switch.
-  - `PogoSkinRegistry`, `PogoColors`, `PogoTrails`, `PogoCrown`: skins, colours, trails and the record crown.
+  - `PogoSkinRegistry`, `PogoColors`, `PogoTrails`, `PogoDrops`, `PogoCrown`: skins, colours, trails, drops and the record crown.
 - `src/main/resources/`: the asset pack (models, textures, animations, sounds, particles, UI) and `manifest.json`.
 - `tools/`: Python scripts that generate some of the assets:
   - `make_lean_grid.py`: the 598 lean and flip poses in `Common/Characters/Animations/PogoJump/Lean/Grid`.
@@ -220,7 +221,7 @@ For platform climbs like a tower of ledges. Inside an area the pogo stays uprigh
 | `/pogo dummies` | Add or remove 5 test players on every leaderboard. Also allowed for anyone alone on the server. |
 | `/pogo debuglog` | Turn the detailed log lines on or off, for testing and bug reports. Off again after a restart. |
 | `/pogo boosttiming <percent>` | How forgiving the boost (perfect bounce) timing is, for everyone: 100 = normal, up to 400 for laggy servers, 0 = no boosts. Saved. Without a number it shows the current setting. |
-| `/pogounlockall` | Unlock every skin and trail for yourself (again to undo). |
+| `/pogounlockall` | Unlock every skin, trail and drop for yourself (again to undo). |
 | `/pogocandycane`, `/pogogingerbread`, `/pogosnowman`, `/pogoreindeer`, `/pogosanta`, `/pogoelf`, `/pogopresent`, `/pogotree` | Equip that skin (again to go back to the default). |
 
 ### Wall jumping

@@ -7,7 +7,7 @@
     "Material": "Empty",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Stocking.blockymodel",
+    "CustomModel": "Blocks/PogoJump/Props/WinterHoliday_Stocking_Flat.blockymodel",
     "CustomModelTexture": [
       {
         "Weight": 1,
