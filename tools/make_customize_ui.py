@@ -127,6 +127,64 @@ def cards(title, hint, kind, folder, ids, ind):
 def trails(ind):
     return cards("TRAILS", "Works with any skin or custom colors. Buy with coins.", "Trail", "Trails", TRAILS, ind)
 
+# 0.4.41: sounds (same order as PogoSoundShop.ALL)
+SOUNDS = ["boing", "classic_boost", "festive_boost", "jingle", "sleigh", "crunch", "snow_crunch", "elf_bell", "hohoho",
+          "twinkle", "fire", "splash", "sparkle", "rustle", "zap", "pop", "tinkle", "slime", "void", "party", "squeak",
+          "rainbow", "flutter"]
+SH = 92
+
+def sound_card(i, ind):
+    pad = " " * ind
+    return (f'{pad}Group {{\n'
+            f'{pad}  Anchor: (Width: {CW}, Height: {SH});\n'
+            f'{pad}  LayoutMode: Top;\n'
+            f'{pad}  Background: #203141;\n'
+            f'{pad}  Padding: (Horizontal: 8);\n'
+            f'{pad}  Label #SoundName{i} {{ Anchor: (Height: 26); Text: "Sound"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }}\n'
+            f'{pad}  Label #SoundStatus{i} {{ Anchor: (Height: 18); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, VerticalAlignment: Center); }}\n'
+            f'{pad}  Group {{\n'
+            f'{pad}    Anchor: (Height: 40);\n'
+            f'{pad}    LayoutMode: Left;\n'
+            f'{pad}    TextButton #SoundPlay{i} {{ Anchor: (Width: 70, Height: 30); Text: "Play"; Style: $C.@DefaultTextButtonStyle; }}\n'
+            f'{pad}    Group {{ Anchor: (Width: 6); }}\n'
+            f'{pad}    TextButton #SoundBuy{i} {{ Anchor: (Width: 70, Height: 30); Text: "Buy"; Style: $C.@DefaultTextButtonStyle; }}\n'
+            f'{pad}  }}\n'
+            f'{pad}}}\n')
+
+def slot_box(name, title, ind):
+    pad = " " * ind
+    return (f'{pad}Group {{\n'
+            f'{pad}  Anchor: (Width: 253, Height: 56);\n'
+            f'{pad}  LayoutMode: Top;\n'
+            f'{pad}  Label {{ Anchor: (Height: 20); Text: "{title}"; Style: (FontSize: 13, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
+            f'{pad}  DropdownBox #{name} {{\n'
+            f'{pad}    Anchor: (Width: 253, Height: 32);\n'
+            f'{pad}    Style: $C.@DefaultDropdownBoxStyle;\n'
+            f'{pad}    Value: "off";\n'
+            f'{pad}    DropdownEntry {{ Value: "off"; Text: "Disabled"; }}\n'
+            f'{pad}  }}\n'
+            f'{pad}}}\n')
+
+def sounds(ind):
+    pad = " " * ind
+    out = f'{pad}Group {{ Anchor: (Height: 8); }}\n'
+    out += f'{pad}Label {{ Anchor: (Height: 26); Text: "SOUNDS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Label {{ Anchor: (Height: 18); Text: "Pick any sound you own for each slot. Trails and skins come with theirs."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Group {{ Anchor: (Height: 4); }}\n'
+    # two per row; the game's @DropdownBox template forces 330 wide, so these are plain DropdownBoxes
+    for a, b in ((("SoundBounce", "BOUNCE SOUND"), ("SoundBoost", "BOOST SOUND")), (("SoundExtra", "EXTRA SOUND"), ("SoundSprint", "SPRINT SOUND"))):
+        out += f'{pad}Group {{\n{pad}  Anchor: (Height: 60);\n{pad}  LayoutMode: Left;\n'
+        out += slot_box(*a, ind + 2) + f'{pad}  Group {{ Anchor: (Width: 8); }}\n' + slot_box(*b, ind + 2)
+        out += f'{pad}}}\n'
+    out += f'{pad}Group {{ Anchor: (Height: 6); }}\n'
+    for r in range(0, len(SOUNDS), 3):
+        out += f'{pad}Group {{\n{pad}  Anchor: (Height: {SH + 8});\n{pad}  LayoutMode: Left;\n'
+        for k in range(min(3, len(SOUNDS) - r)):
+            if k: out += f'{pad}  Group {{ Anchor: (Width: 8); }}\n'
+            out += sound_card(r + k, ind + 2)
+        out += f'{pad}}}\n'
+    return out
+
 def drops(ind):
     pad = " " * ind
     return (f'{pad}Group {{ Anchor: (Height: 8); }}\n'
@@ -157,18 +215,41 @@ body = HEAD + '''      Group { Anchor: (Height: 10); }
             FlexWeight: 1;
             LayoutMode: Full;
             ItemPreviewComponent #ColorPreview {
-              Anchor: (Width: 300, Height: 500, Top: 0, Left: 2);
-              ItemScale: 0.56;
+              Anchor: (Width: 300, Height: 170, Top: 0, Left: 2);
+              ItemScale: 0.27;
               ItemId: "PogoStick_Skin_custom_Red_Grey_Amber";
             }
           }
           Label {
             Anchor: (Height: 20);
+            Text: "PRESETS";
+            Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+          }
+          DropdownBox #Preset {
+            Anchor: (Width: 304, Height: 32);
+            Style: $C.@DefaultDropdownBoxStyle;
+            Value: "0";
+            DropdownEntry { Value: "0"; Text: "Empty"; }
+          }
+          Group { Anchor: (Height: 4); }
+          Group {
+            Anchor: (Height: 30);
+            LayoutMode: Left;
+            TextButton #PresetLoad { Anchor: (Width: 98, Height: 30); Text: "Load"; Style: $C.@DefaultTextButtonStyle; }
+            Group { Anchor: (Width: 5); }
+            TextButton #PresetSave { Anchor: (Width: 98, Height: 30); Text: "Save"; Style: $C.@DefaultTextButtonStyle; }
+            Group { Anchor: (Width: 5); }
+            TextButton #PresetDelete { Anchor: (Width: 98, Height: 30); Text: "Delete"; Style: $C.@DefaultTextButtonStyle; }
+          }
+          Group { Anchor: (Height: 6); }
+          Label {
+            Anchor: (Height: 20);
             Text: "FLIP STYLE";
             Style: (FontSize: 13, TextColor: #d4ba81, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
           }
-          $C.@DropdownBox #FlipStyle {
-            @Anchor = (Width: 304, Height: 34);
+          DropdownBox #FlipStyle {
+            Anchor: (Width: 304, Height: 32);
+            Style: $C.@DefaultDropdownBoxStyle;
             Value: "0";
             DropdownEntry { Value: "0"; Text: "Smooth"; }
             DropdownEntry { Value: "1"; Text: "Manual"; }
@@ -212,6 +293,7 @@ body += section("HANDLES", "Handle", HANDLE, 8, 10)
 body += section("LIGHT", "Light", LIGHT, 8, 10)
 body += trails(10)
 body += drops(10)
+body += sounds(10)
 body += '''        }
       }
       Group { Anchor: (Height: 6); }

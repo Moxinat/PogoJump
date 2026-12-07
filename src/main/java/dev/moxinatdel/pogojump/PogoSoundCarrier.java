@@ -152,6 +152,51 @@ final class PogoSoundCarrier {
         return true;
     }
 
+    /** 0.4.41: carriers playing a menu preview, per player (so the next Play cuts the last one off). */
+    private static final Map<java.util.UUID, java.util.List<Ref<EntityStore>>> PREVIEWS = new ConcurrentHashMap<>();
+
+    /** 0.4.41: the Customize tab's Play button. Stops this player's last preview (its carrier is
+     *  removed, which ends its sound), then plays these sound events on fresh carriers that only this
+     *  player is told about. False if no carrier is ready (the caller then plays it plainly). */
+    static boolean preview(java.util.UUID player, com.hypixel.hytale.server.core.universe.PlayerRef to,
+                           int[] soundIndexes, long lifeNanos, Ref<EntityStore> rider,
+                           com.hypixel.hytale.component.ComponentAccessor<EntityStore> access) {
+        stopPreview(player);
+        if (!ENABLED || rider == null || to == null) return false;
+        long now = System.nanoTime();
+        java.util.List<Ref<EntityStore>> used = new java.util.ArrayList<>();
+        for (int soundIndex : soundIndexes) {
+            Ref<EntityStore> pick = null;
+            Carrier picked = null;
+            for (var e : CARRIERS.entrySet()) {
+                Carrier c = e.getValue();
+                if (c.expireAt != 0 || c.released || !c.rider.equals(rider) || used.contains(e.getKey())) continue;
+                if (now - c.spawnedAt < READY_NANOS || !e.getKey().isValid()) continue;
+                if (picked == null || c.spawnedAt < picked.spawnedAt) { pick = e.getKey(); picked = c; }
+            }
+            if (pick == null) break;
+            NetworkId net = access.getComponent(pick, NetworkId.getComponentType());
+            if (net == null) break;
+            picked.expireAt = now + lifeNanos;
+            used.add(pick);
+            to.getPacketHandler().write(new com.hypixel.hytale.protocol.packets.world.PlaySoundEventEntity(
+                soundIndex, net.getId(), 1f, 1f));
+        }
+        if (used.isEmpty()) return false;
+        PREVIEWS.put(player, used);
+        return true;
+    }
+
+    /** 0.4.41: end a player's menu preview now (its carriers go on the next tick). */
+    static void stopPreview(java.util.UUID player) {
+        var old = player == null ? null : PREVIEWS.remove(player);
+        if (old == null) return;
+        for (Ref<EntityStore> ref : old) {
+            Carrier c = CARRIERS.get(ref);
+            if (c != null && c.expireAt != 0) c.expireAt = 1;   // done: removed next tick
+        }
+    }
+
     /** Rider got off: idle carriers go away; ones still playing finish their sound first. */
     static void release(Ref<EntityStore> rider) {
         if (rider == null) return;

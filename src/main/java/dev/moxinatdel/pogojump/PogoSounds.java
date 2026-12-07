@@ -158,23 +158,72 @@ final class PogoSounds {
         }
     }
 
-    /** Every pogo launch off the ground: the boing, the skin's bounce add-on, and on a boost the
-     *  springy boing, the chosen top layer and a woosh (the festive one for the Christmas skins). */
+    /** 0.4.41: each rider's four sound slots (bounce, boost, extra, sprint) as sound ids from
+     *  PogoSoundShop, set on mount and when changed on the Customize tab. Missing = the skin's defaults. */
+    private static final Map<UUID, String[]> SLOTS = new ConcurrentHashMap<>();
+    /** 0.4.41: when each rider last heard a rate-limited sound (the ho-ho-ho), per sound id. */
+    private static final Map<String, Long> LAST_LIMITED = new ConcurrentHashMap<>();
+
+    static void setSlots(UUID player, String[] ids) {
+        if (player == null) return;
+        if (ids == null || ids.length != 4) SLOTS.remove(player);
+        else SLOTS.put(player, ids.clone());
+    }
+
+    static String[] slots(UUID player) {
+        String[] s = player == null ? null : SLOTS.get(player);
+        return s != null ? s : PogoSoundShop.defaults(theme(player));
+    }
+
+    /** Every pogo launch off the ground. 0.4.41: plays the rider's four slots: Bounce and Extra
+     *  every time, Sprint on top in sprint mode, Boost on a boost. The same sound in two slots
+     *  plays once. (Before 0.4.41 this was the boing + the skin theme's add-ons.) */
     static void bounce(UUID rider, com.hypixel.hytale.component.Ref<EntityStore> riderRef, boolean boost,
                        boolean sprint, ComponentAccessor<EntityStore> access) {
-        Theme theme = theme(rider);
-        on(JUMP, riderRef, access);
-        on(theme.bounce, riderRef, access);
-        // 0.3.38: in sprint mode the sprint add-on plays on top of the normal one (candy cane:
-        // the short jingle every bounce plus the long sleigh bells).
-        if (sprint && theme.sprintBounce != null && !theme.sprintBounce.equals(theme.bounce)) {
-            on(theme.sprintBounce, riderRef, access);
+        String[] s = slots(rider);
+        java.util.Set<String> played = new java.util.HashSet<>(4);
+        play(rider, s[PogoSoundShop.Slot.BOUNCE.ordinal()], boost, played, riderRef, access);
+        play(rider, s[PogoSoundShop.Slot.EXTRA.ordinal()], boost, played, riderRef, access);
+        if (sprint) play(rider, s[PogoSoundShop.Slot.SPRINT.ordinal()], boost, played, riderRef, access);
+        if (boost) play(rider, s[PogoSoundShop.Slot.BOOST.ordinal()], boost, played, riderRef, access);
+    }
+
+    /** 0.4.41: just the Bounce slot (the plain jump off a mob or a rebound). */
+    static void bounceOnly(UUID rider, com.hypixel.hytale.component.Ref<EntityStore> riderRef, ComponentAccessor<EntityStore> access) {
+        play(rider, slots(rider)[PogoSoundShop.Slot.BOUNCE.ordinal()], false, new java.util.HashSet<>(1), riderRef, access);
+    }
+
+    private static void play(UUID rider, String soundId, boolean boost, java.util.Set<String> played,
+                             com.hypixel.hytale.component.Ref<EntityStore> riderRef, ComponentAccessor<EntityStore> access) {
+        if (soundId == null || !played.add(soundId)) return;
+        PogoSoundShop.Sound sound = PogoSoundShop.get(soundId).orElse(null);
+        if (sound == null) return;
+        if (sound.boostOnlyEveryMs() > 0) {   // the ho-ho-ho: boosts only, once a minute, whatever slot it's in
+            if (!boost) return;
+            long now = System.currentTimeMillis();
+            String key = rider + ":" + soundId;
+            Long last = LAST_LIMITED.get(key);
+            if (last != null && now - last < sound.boostOnlyEveryMs()) return;
+            LAST_LIMITED.put(key, now);
         }
-        if (boost) {
-            on(BOOST_SPRING, riderRef, access);
-            on(BOOST_JUMP, riderRef, access);
-            on(theme.festiveWoosh ? FESTIVE_WOOSH : BOOST_WOOSH, riderRef, access);
+        for (String event : sound.events()) on(event, riderRef, access);
+    }
+
+    /** 0.4.41: the Customize tab's Play button: the sound, only for this player. A new Play cuts the
+     *  last one off (the sound plays on a carrier entity, and removing the carrier ends it). */
+    static void preview(String soundId, PlayerRef player, com.hypixel.hytale.component.Ref<EntityStore> rider,
+                        ComponentAccessor<EntityStore> access) {
+        PogoSoundShop.Sound sound = PogoSoundShop.get(soundId).orElse(null);
+        if (sound == null || player == null) return;
+        int[] idx = java.util.Arrays.stream(sound.events()).mapToInt(PogoSounds::index)
+            .filter(i -> i != SoundEvent.EMPTY_ID).toArray();
+        if (idx.length == 0) return;
+        try {
+            if (PogoSoundCarrier.preview(player.getUuid(), player, idx, 5_000_000_000L, rider, access)) return;
+        } catch (RuntimeException ex) {
+            PogoLog.log("[PogoJump] preview on a carrier failed: " + ex);
         }
+        for (int i : idx) SoundUtil.playSoundEvent2dToPlayer(player, i, SoundCategory.SFX);
     }
 
     /** Coin picked up: only that player hears it. */

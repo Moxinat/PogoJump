@@ -806,6 +806,7 @@ public final class PogoRide implements Component<EntityStore> {
             PogoSounds.setTheme(player.getUuid(), data.getEquippedSkin().theme());
             PogoTrails.set(player.getUuid(), data.getTrail());   // 0.3.78
             PogoDrops.set(player.getUuid(), data.getDrop());     // 0.4.39
+            PogoSounds.setSlots(player.getUuid(), data.getSoundSlots());   // 0.4.41
             PogoLog.log("[PogoJump] " + player.getUuid() + " skin: " + data.getEquippedSkin().id());
             message(player, on ? label + " pogo ON" + (PogoSounds.Theme.SNOWMAN == data.getEquippedSkin().theme()
                 ? " - snow where you bounce (melts after " + PogoSnow.MELT_SECONDS + " s)." : ".")
@@ -1365,6 +1366,7 @@ public final class PogoRide implements Component<EntityStore> {
         if (player != null) PogoSounds.setTheme(player.getUuid(), data.getEquippedSkin().theme());
         if (player != null) PogoTrails.set(player.getUuid(), data.getTrail());   // 0.3.78 festive skin trail
         if (player != null) PogoDrops.set(player.getUuid(), data.getDrop());     // 0.4.39 and its drop
+        if (player != null) PogoSounds.setSlots(player.getUuid(), data.getSoundSlots());   // 0.4.41 and its sounds
         return true;
     }
 
@@ -2322,6 +2324,7 @@ public final class PogoRide implements Component<EntityStore> {
                 : commands.getComponent(rider, PogoPlayerData.getComponentType());
             PogoTrails.set(player.getUuid(), td == null ? PogoTrails.DEFAULT : td.getTrail());
             PogoDrops.set(player.getUuid(), td == null ? PogoDrops.DEFAULT : td.getDrop());   // 0.4.39
+            PogoSounds.setSlots(player.getUuid(), td == null ? null : td.getSoundSlots());   // 0.4.41
             PogoCrown.setShown(player.getUuid(), td == null || td.isCrownShown());   // 0.3.82
             setTrailContinuous(player.getUuid(), td != null && td.isTrailContinuous());   // 0.4.40
             PogoCam.mounted(player.getUuid());   // 0.4.15: lock third person again on this ride
@@ -2887,7 +2890,7 @@ public final class PogoRide implements Component<EntityStore> {
                     state.lastLaunchZ = up.z;
                     sendLaunch(state, v, up);
                     state.fallFixAt = 0;
-                    PogoSounds.on(PogoSounds.JUMP, self, commands);   // 0.3.32
+                    PogoSounds.bounceOnly(state.riderId, self, commands);   // 0.3.32; 0.4.41 your Bounce sound
                     playRide(self, "PogoLaunch", commands);
                     state.restAnim = 0;
                     state.restAnimDueAt = Long.MAX_VALUE;

@@ -71,6 +71,19 @@ public final class PogoPlayerData implements Component<EntityStore> {
             (data, v) -> data.trailContinuous = v != null && v,
             data -> data.trailContinuous)
         .add()
+        .append(new KeyedCodec<>("SoundSlots", Codec.STRING),   // 0.4.41: "bounce,boost,extra,sprint" ("" = skin's)
+            (data, v) -> data.soundSlots = v == null ? "" : v,
+            data -> data.soundSlots)
+        .add()
+        .append(new KeyedCodec<>("OwnedSounds", Codec.STRING),   // 0.4.41
+            (data, v) -> data.ownedSounds = v == null ? "" : v,
+            data -> data.ownedSounds)
+        .add()
+        .append(new KeyedCodec<>("Preset1", Codec.STRING), (data, v) -> data.presets[0] = v == null ? "" : v, data -> data.presets[0]).add()
+        .append(new KeyedCodec<>("Preset2", Codec.STRING), (data, v) -> data.presets[1] = v == null ? "" : v, data -> data.presets[1]).add()
+        .append(new KeyedCodec<>("Preset3", Codec.STRING), (data, v) -> data.presets[2] = v == null ? "" : v, data -> data.presets[2]).add()
+        .append(new KeyedCodec<>("Preset4", Codec.STRING), (data, v) -> data.presets[3] = v == null ? "" : v, data -> data.presets[3]).add()
+        .append(new KeyedCodec<>("Preset5", Codec.STRING), (data, v) -> data.presets[4] = v == null ? "" : v, data -> data.presets[4]).add()
         .append(new KeyedCodec<>("OwnedSkins", Codec.STRING),
             (data, v) -> data.ownedSkins = v == null ? "" : v,
             data -> data.ownedSkins)
@@ -115,6 +128,66 @@ public final class PogoPlayerData implements Component<EntityStore> {
         String own = PogoDrops.forTheme(getEquippedSkin().theme());
         return own == null ? PogoDrops.DEFAULT : own;
     }
+
+    // ---- 0.4.41: sounds -------------------------------------------------------------------------
+    private String soundSlots = "";    // "bounce,boost,extra,sprint" sound ids ("off" = Disabled); "" = the skin's
+    private String ownedSounds = "";   // sounds bought with coins
+
+    /** The four slots (bounce, boost, extra, sprint). Never picked: the equipped skin's sounds. */
+    String[] getSoundSlots() {
+        if (!soundSlots.isEmpty()) {
+            String[] parts = soundSlots.split(",", -1);
+            if (parts.length == 4) {
+                for (int i = 0; i < 4; i++)
+                    if (!PogoSoundShop.OFF.equals(parts[i]) && PogoSoundShop.get(parts[i]).isEmpty()) parts[i] = PogoSoundShop.OFF;
+                return parts;
+            }
+        }
+        return PogoSoundShop.defaults(getEquippedSkin().theme());
+    }
+
+    /** Put an owned sound (or "off") in a slot. False if it isn't yours. */
+    boolean setSoundSlot(PogoSoundShop.Slot slot, String id) {
+        if (!PogoSoundShop.OFF.equals(id) && !ownsSound(PogoSoundShop.get(id).orElse(null))) return false;
+        String[] now = getSoundSlots();
+        now[slot.ordinal()] = id;
+        soundSlots = String.join(",", now);
+        return true;
+    }
+
+    void setSoundSlots(String[] ids) {
+        soundSlots = ids == null || ids.length != 4 ? "" : String.join(",", ids);
+    }
+
+    /** A sound is yours if it's free, you bought it, or it comes with a skin or trail you own. */
+    boolean ownsSound(PogoSoundShop.Sound snd) {
+        if (snd == null) return false;
+        if (unlockAll || snd.price() <= 0) return true;
+        for (String id : ownedSounds.split(",")) if (id.equals(snd.id())) return true;
+        for (PogoSkinRegistry.Skin skin : PogoSkinRegistry.getAll())
+            if (skin.theme() != PogoSounds.Theme.CLASSIC && PogoSoundShop.comesWith(skin.theme(), snd.id()) && owns(skin)) return true;
+        for (var e : PogoSoundShop.TRAIL_SOUNDS.entrySet())
+            if (e.getValue().equals(snd.id()) && ownsTrail(PogoTrails.get(e.getKey()).orElse(null))) return true;
+        return false;
+    }
+
+    /** Buy a sound. False if unknown or too expensive; true if already yours. */
+    boolean buySound(String id) {
+        PogoSoundShop.Sound snd = PogoSoundShop.get(id).orElse(null);
+        if (snd == null) return false;
+        if (ownsSound(snd)) return true;
+        if (coins < snd.price()) return false;
+        coins -= snd.price();
+        ownedSounds = ownedSounds.isEmpty() ? id : ownedSounds + "," + id;
+        return true;
+    }
+
+    // ---- 0.4.41: presets (5 saved setups) ---------------------------------------------------------
+    static final int PRESET_SLOTS = 5;
+    private final String[] presets = { "", "", "", "", "" };
+
+    String getPreset(int i) { return i < 0 || i >= PRESET_SLOTS ? "" : presets[i]; }
+    void setPreset(int i, String v) { if (i >= 0 && i < PRESET_SLOTS) presets[i] = v == null ? "" : v; }
 
     /** A drop is yours if it's free, you bought it, or it comes with a skin you own. */
     boolean ownsDrop(PogoDrops.Drop d) {
@@ -202,6 +275,9 @@ public final class PogoPlayerData implements Component<EntityStore> {
         trail = PogoTrails.DEFAULT;
         ownedDrops = "";      // 0.4.39
         drop = "";
+        ownedSounds = "";     // 0.4.41
+        soundSlots = "";
+        java.util.Arrays.fill(presets, "");
         equippedSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
         customColors = "";
     }
@@ -261,6 +337,8 @@ public final class PogoPlayerData implements Component<EntityStore> {
         }
         String ownDrop = PogoDrops.forTheme(skin.theme());   // 0.4.39: and its drop (free with the skin)
         if (ownDrop != null) drop = ownDrop;
+        if (skin.theme() != PogoSounds.Theme.CLASSIC)            // 0.4.41: and its sounds
+            soundSlots = String.join(",", PogoSoundShop.defaults(skin.theme()));
         return true;
     }
 
@@ -292,6 +370,9 @@ public final class PogoPlayerData implements Component<EntityStore> {
         copy.ownedTrails = ownedTrails;
         copy.drop = drop;
         copy.trailContinuous = trailContinuous;
+        copy.soundSlots = soundSlots;
+        copy.ownedSounds = ownedSounds;
+        System.arraycopy(presets, 0, copy.presets, 0, PRESET_SLOTS);
         copy.ownedDrops = ownedDrops;
         return copy;
     }

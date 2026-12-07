@@ -2,6 +2,36 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.41: sound shop, sound slots, presets
+
+### Sounds
+- **New SOUNDS section on the Customize tab**, under the drops. Four dropdowns pick what your pogo plays:
+  - **Bounce Sound:** every take-off (the boing).
+  - **Boost Sound:** on a boost, on top of the bounce.
+  - **Extra Sound:** every take-off, the skin's add-on (jingle, crunch, snow).
+  - **Sprint Sound:** every take-off in sprint mode (the sleigh bells).
+  - Each lists every sound you own, plus **Disabled**. Any sound can go in any slot. The same sound in two slots plays once.
+- **Sound shop** under the dropdowns: a card per sound with **Play** (only you hear it) and **Buy**.
+  - Pogo: Boing and Classic Boost (free), Festive Boost (100).
+  - Skins: Jingle Bell (60), Sleigh Bells (80), Gingerbread Crunch (80), Snow Crunch (80), Elf Bell (120), Ho Ho Ho (150). Free with the skin they come from.
+  - Trails, 60 each and free with their trail: Twinkle (Fireflies), Fire Crackle (Flames), Water Splash, Sparkle (Northern Lights), Leaf Rustle (Autumn Leaves and Cherry Blossom), Spark Zap (Lightning), Bubble Pop, Ice Tinkle (Frost Shards), Slime Splat (Toxic Slime), Void Hum, Party Pop (Confetti), Squeak (Hearts), Rainbow Hit and Flutter (Butterflies).
+  - The trail sounds use the game's own sounds and DEL's sound files, at a lower volume than the boing.
+- **Elf Bell** (DEL's Christmas bells, at 50%) and **Ho Ho Ho** (DEL's Santa voice, at 30%). Ho Ho Ho only plays on a boost and at most once a minute, whatever slot it's in.
+- **Equipping a festive skin fills the dropdowns with its sounds**, like it switches trail and drop. You can change them afterwards. Saves from before keep sounding exactly the same until a dropdown is changed, except Santa (Ho Ho Ho instead of the jingle) and the Elf (Elf Bell instead of the jingle).
+- Coin, record, stomp, wipeout and ice sounds don't change.
+
+### Menus
+- **Clicking something on the Skins or Customize tab no longer jumps the page back to the top.** The page now updates in place instead of being rebuilt. Every button is set up once when the tab opens, and the server checks each click.
+- **Dropdowns are the right size.** The game's dropdown template always makes them 330 wide, so the Customize tab now uses plain dropdowns: 304 wide on the left, in line with the buttons, and two 253-wide ones per row for the sounds.
+- **Smaller pogo preview** on the Customize tab, so it fits above Presets.
+- **Pressing Play on another sound cuts off the one still playing.**
+
+### Presets
+- **PRESETS dropdown on the left of the Customize tab**, above Flip Style, with **Load**, **Save** and **Delete**.
+- A preset stores your skin or custom colours, trail, drop, the four sounds, flip style, record crown and continuous trail.
+- 5 slots. Save uses the first empty slot; when all 5 are full, delete one to make room. Each preset is named after its look and trail, like "Candy Cane + Fireflies".
+- Loading skips anything you no longer own.
+
 ## PogoJump 0.4.40: holiday drops lie flat, continuous trail option
 
 - **Bigger trails:** Fireflies, Flames, Autumn Leaves, Cherry Blossom, Frost Shards, Toxic Slime, Void, Hearts and Rainbow particles are 2x the size. Confetti is 2x with some 4x pieces mixed in. Bubbles keep their big and small mix plus a few 2x-big ones. Butterflies spawn twice as often and last 3x as long (and drift up less, so they stay around you). The card pictures stay as they were, since the bigger particles crowd the small picture.

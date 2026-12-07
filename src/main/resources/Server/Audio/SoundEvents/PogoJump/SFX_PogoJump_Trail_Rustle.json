@@ -1,0 +1,26 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_01.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_02.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_03.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_04.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_05.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_06.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_07.ogg",
+        "Sounds/PlayerActions/Footsteps/Block_Steps_Misc/Walk_Bush_08.ogg"
+      ],
+      "Volume": -7,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate",
+  "MaxInstance": 2
+}

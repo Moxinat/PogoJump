@@ -1,0 +1,30 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Items/Torch/Torch_Ignite.ogg"
+      ],
+      "Volume": -9,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      }
+    },
+    {
+      "Files": [
+        "Sounds/Items/Torch/Torch_On.ogg"
+      ],
+      "Volume": -12,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate",
+  "MaxInstance": 2
+}

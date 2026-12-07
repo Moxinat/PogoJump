@@ -55,6 +55,8 @@ Place the pogo, press **F** to get on, and start bouncing.
 - **Skins:** Default and Candy Cane are free. Gingerbread costs 150 coins, Elf 200, Santa 250, Snowman 300, Present (with a bow) 300, Reindeer (with antlers) 400 and Christmas Tree 600. Each festive skin has its own sounds and its own free trail, and some come with a free drop. The Snowman leaves patches of snow that melt, Santa and the Elf drop Christmas presents, the Present drops candy canes, winter rolls and stockings, and the Christmas Tree drops baubles and presents. They all pop after 5 s.
 - **Colours:** 600 custom combinations (15 body × 8 handle × 5 light colours) on the Customize tab, with previews.
 - **Trails** (only while you're moving or bouncing, unless you turn on Continuous Trail on the Customize tab): Snowflakes, Starlight, Gumdrops, Snowfall, Sleigh Dust, Santa Sparkle, Elf Magic, Gift Wrap, Tinsel, Fireflies, Flames, Water Splash, Northern Lights, Autumn Leaves, Lightning, Bubbles, Cherry Blossom, Frost Shards, Toxic Slime, Void, Confetti, Hearts, Rainbow and Butterflies, bought with coins.
+- **Sounds:** pick your Bounce, Boost, Extra and Sprint sounds on the Customize tab from every sound you own, or turn any of them off. Buy more in the sound shop there (each has a Play button to hear it first). Skins and trails come with their own sounds.
+- **Presets:** save up to 5 setups (skin or colours, trail, drop, sounds, flip style, crown, continuous trail) and load them back in one click.
 - **Drops** (what your pogo leaves on the ground when you bounce): Presents, Holiday Bits, Baubles, Tree Gifts and Snow Patches, 300 coins each, and free with the skin they come from. Pick any drop with any skin, colours and trail. In ice arenas only the small ones appear (no presents or snow, which could hide a block's colour).
 - **Your skin shows** on the pogo you hold as well as the one you ride.
 
@@ -101,7 +103,7 @@ Without Gradle: put the game's `HytaleServer.jar` in `libs/` and run `build.sh` 
   - `PogoPlatforms`: platform areas.
   - `PogoStunts`: wall kicks, chimneys, the wall lean help and stomps.
   - `PogoAdmin`: who counts as an admin. `PogoLog`: the quiet/debug log switch.
-  - `PogoSkinRegistry`, `PogoColors`, `PogoTrails`, `PogoDrops`, `PogoCrown`: skins, colours, trails, drops and the record crown.
+  - `PogoSkinRegistry`, `PogoColors`, `PogoTrails`, `PogoDrops`, `PogoSoundShop`, `PogoPresets`, `PogoCrown`: skins, colours, trails, drops, sounds, presets and the record crown.
 - `src/main/resources/`: the asset pack (models, textures, animations, sounds, particles, UI) and `manifest.json`.
 - `tools/`: Python scripts that generate some of the assets:
   - `make_lean_grid.py`: the 598 lean and flip poses in `Common/Characters/Animations/PogoJump/Lean/Grid`.

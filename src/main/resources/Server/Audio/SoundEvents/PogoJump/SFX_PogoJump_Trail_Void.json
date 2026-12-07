@@ -1,0 +1,21 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Items/Portal/Textures/Portal_Magic_01.ogg",
+        "Sounds/Items/Portal/Textures/Portal_Magic_02.ogg",
+        "Sounds/Items/Portal/Textures/Portal_Magic_03.ogg"
+      ],
+      "Volume": -9,
+      "RandomSettings": {
+        "MinPitch": -1.2,
+        "MaxPitch": 1.2,
+        "MinVolume": -1.0
+      }
+    }
+  ],
+  "Volume": 0,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate",
+  "MaxInstance": 2
+}

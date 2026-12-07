@@ -50,7 +50,18 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             .add()
             .append(new KeyedCodec<>("Drop", Codec.STRING),   // 0.4.39
                 (data, v) -> data.drop = v, data -> data.drop)
-            .add().build();
+            .add()
+            // 0.4.41: sounds and presets
+            .append(new KeyedCodec<>("@SoundBounce", Codec.STRING), (data, v) -> data.slotValue("BOUNCE", v), data -> null).add()
+            .append(new KeyedCodec<>("@SoundBoost", Codec.STRING), (data, v) -> data.slotValue("BOOST", v), data -> null).add()
+            .append(new KeyedCodec<>("@SoundExtra", Codec.STRING), (data, v) -> data.slotValue("EXTRA", v), data -> null).add()
+            .append(new KeyedCodec<>("@SoundSprint", Codec.STRING), (data, v) -> data.slotValue("SPRINT", v), data -> null).add()
+            .append(new KeyedCodec<>("SoundPlay", Codec.STRING), (data, v) -> data.soundPlay = v, data -> data.soundPlay).add()
+            .append(new KeyedCodec<>("SoundBuy", Codec.STRING), (data, v) -> data.soundBuy = v, data -> data.soundBuy).add()
+            .append(new KeyedCodec<>("@Preset", Codec.STRING), (data, v) -> data.preset = v, data -> data.preset).add()
+            .build();
+        private String slot, slotSound, soundPlay, soundBuy, preset;   // 0.4.41
+        private void slotValue(String which, String v) { if (v != null) { slot = which; slotSound = v; } }
         private String drop;    // 0.4.39: Customize tab drop cards
         private String trail;   // 0.3.75: Customize tab trail cards
         private String flipStyle;   // 0.3.47 (DEL build): flip style dropdown on the Skins tab
@@ -63,6 +74,11 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
     }
 
     private String tab = "leaderboard";
+    private int presetSlot = 0;   // 0.4.41: the preset picked in the dropdown
+    /** 0.4.41: true while sending an in-place update (same tab): the page isn't rebuilt (that jumped
+     *  the scroll back to the top), only its texts / states change. Every button is bound once, when
+     *  the tab is built, so nothing needs re-binding; the handler checks what's allowed. */
+    private boolean refreshing;
     private String statTab = "stat_score";   // 0.3.73
     private PogoColors draftColors = PogoColors.DEFAULT_PREVIEW;
     private String previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
@@ -112,6 +128,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         if (!rider.isValid() || entity.getPageManager().getCustomPage() != this) return;
         if (fresh.equals(rows)) return;
         rows = List.copyOf(fresh);
+        if (!"leaderboard".equals(tab)) return;   // 0.4.41: don't rebuild (and jump the scroll on) other tabs
         UICommandBuilder cmd = new UICommandBuilder();
         UIEventBuilder events = new UIEventBuilder();
         build(rider, cmd, events, store);
@@ -122,7 +139,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         @Nonnull UIEventBuilder events, @Nonnull Store<EntityStore> store) {
         var playerData = store.getComponent(ref, PogoPlayerData.getComponentType());
         boolean allowed = playerData != null && playerData.canCustomize();
-        cmd.append(UI + switch (tab) {
+        if (!refreshing) cmd.append(UI + switch (tab) {
             case "skins" -> "Skins.ui";
             case "customize" -> "Customize.ui";
             default -> "Leaderboard.ui";
@@ -134,6 +151,8 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             buildColors(ref, cmd, events, store, playerData);
             buildTrails(cmd, events, playerData);
             buildDrops(cmd, events, playerData);   // 0.4.39
+            buildSounds(cmd, events, playerData);  // 0.4.41
+            buildPresets(cmd, events, playerData); // 0.4.41
             boolean shown = playerData == null || playerData.isCrownShown();   // 0.3.82
             cmd.set("#CrownToggle.Text", shown ? "Record Crown: On" : "Record Crown: Off");
             events.addEventBinding(CustomUIEventBindingType.Activating, "#CrownToggle",
@@ -219,19 +238,83 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             cmd.set("#TrailSel" + i + ".Visible", equipped);
             cmd.set("#TrailStatus" + i + ".Text", equipped ? "EQUIPPED" : owned ? (t.price() > 0 ? "OWNED" : "FREE") : t.price() + " COINS");
             String btn = "#TrailAct" + i;
+            events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Trail", t.id()), false);
             if (equipped) {
                 cmd.set(btn + ".Text", "On");
                 cmd.set(btn + ".Disabled", true);
             } else if (owned) {
                 cmd.set(btn + ".Text", "Equip");
-                events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Trail", t.id()), false);
+                cmd.set(btn + ".Disabled", false);
             } else {
                 cmd.set(btn + ".Text", "Buy");
                 cmd.set(btn + ".Disabled", data == null || coins < t.price());
-                if (data != null && coins >= t.price())
-                    events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Trail", t.id()), false);
             }
         }
+    }
+
+    /** 0.4.41: the four sound dropdowns (owned sounds + Disabled) and the sound shop cards. */
+    private void buildSounds(UICommandBuilder cmd, UIEventBuilder events, PogoPlayerData data) {
+        String[] slots = data == null ? PogoSoundShop.defaults(null) : data.getSoundSlots();
+        List<com.hypixel.hytale.server.core.ui.DropdownEntryInfo> entries = new java.util.ArrayList<>();
+        entries.add(new com.hypixel.hytale.server.core.ui.DropdownEntryInfo(
+            com.hypixel.hytale.server.core.ui.LocalizableString.fromString("Disabled"), PogoSoundShop.OFF));
+        for (PogoSoundShop.Sound snd : PogoSoundShop.ALL)
+            if (data != null && data.ownsSound(snd))
+                entries.add(new com.hypixel.hytale.server.core.ui.DropdownEntryInfo(
+                    com.hypixel.hytale.server.core.ui.LocalizableString.fromString(snd.name()), snd.id()));
+        String[] boxes = { "#SoundBounce", "#SoundBoost", "#SoundExtra", "#SoundSprint" };
+        String[] keys = { "@SoundBounce", "@SoundBoost", "@SoundExtra", "@SoundSprint" };
+        for (int i = 0; i < 4; i++) {
+            cmd.set(boxes[i] + ".Entries", entries);
+            cmd.set(boxes[i] + ".Value", slots[i]);
+            if (data != null) events.addEventBinding(CustomUIEventBindingType.ValueChanged, boxes[i],
+                EventData.of(keys[i], boxes[i] + ".Value"), false);
+        }
+        int coins = data == null ? 0 : data.getCoins();
+        java.util.Set<String> inUse = new java.util.HashSet<>(java.util.Arrays.asList(slots));
+        for (int i = 0; i < PogoSoundShop.ALL.size(); i++) {
+            PogoSoundShop.Sound snd = PogoSoundShop.ALL.get(i);
+            boolean owned = data != null && data.ownsSound(snd);
+            cmd.set("#SoundName" + i + ".Text", snd.name());
+            cmd.set("#SoundStatus" + i + ".Text", inUse.contains(snd.id()) ? "IN USE"
+                : owned ? (snd.price() > 0 ? "OWNED" : "FREE") : snd.price() + " COINS");
+            events.addEventBinding(CustomUIEventBindingType.Activating, "#SoundPlay" + i, EventData.of("SoundPlay", snd.id()), false);
+            String buy = "#SoundBuy" + i;
+            events.addEventBinding(CustomUIEventBindingType.Activating, buy, EventData.of("SoundBuy", snd.id()), false);
+            if (owned) {
+                cmd.set(buy + ".Text", "Owned");
+                cmd.set(buy + ".Disabled", true);
+            } else {
+                cmd.set(buy + ".Text", "Buy");
+                cmd.set(buy + ".Disabled", data == null || coins < snd.price());
+            }
+        }
+    }
+
+    /** 0.4.41: the preset dropdown (5 slots) and Load / Save / Delete. Save goes in the first empty
+     *  slot; when all 5 are taken you delete one to make room. */
+    private void buildPresets(UICommandBuilder cmd, UIEventBuilder events, PogoPlayerData data) {
+        List<com.hypixel.hytale.server.core.ui.DropdownEntryInfo> entries = new java.util.ArrayList<>();
+        int firstEmpty = -1;
+        for (int i = 0; i < PogoPlayerData.PRESET_SLOTS; i++) {
+            String p = data == null ? "" : data.getPreset(i);
+            if (p.isEmpty() && firstEmpty < 0) firstEmpty = i;
+            entries.add(new com.hypixel.hytale.server.core.ui.DropdownEntryInfo(
+                com.hypixel.hytale.server.core.ui.LocalizableString.fromString((i + 1) + ". " + PogoPresets.label(p)),
+                Integer.toString(i)));
+        }
+        cmd.set("#Preset.Entries", entries);
+        cmd.set("#Preset.Value", Integer.toString(presetSlot));
+        boolean selectedSaved = data != null && !data.getPreset(presetSlot).isEmpty();
+        cmd.set("#PresetLoad.Disabled", !selectedSaved);
+        cmd.set("#PresetDelete.Disabled", !selectedSaved);
+        cmd.set("#PresetSave.Disabled", data == null || firstEmpty < 0);
+        cmd.set("#PresetSave.Text", firstEmpty < 0 ? "All full" : "Save");
+        if (data == null) return;
+        events.addEventBinding(CustomUIEventBindingType.ValueChanged, "#Preset", EventData.of("@Preset", "#Preset.Value"), false);
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#PresetLoad", EventData.of("Action", "PresetLoad"), false);
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#PresetDelete", EventData.of("Action", "PresetDelete"), false);
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#PresetSave", EventData.of("Action", "PresetSave"), false);
     }
 
     /** 0.4.39: drop cards under the trails - same buy / equip rules. */
@@ -246,17 +329,16 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             cmd.set("#DropSel" + i + ".Visible", equipped);
             cmd.set("#DropStatus" + i + ".Text", equipped ? "EQUIPPED" : owned ? (d.price() > 0 ? "OWNED" : "FREE") : d.price() + " COINS");
             String btn = "#DropAct" + i;
+            events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Drop", d.id()), false);
             if (equipped) {
                 cmd.set(btn + ".Text", "On");
                 cmd.set(btn + ".Disabled", true);
             } else if (owned) {
                 cmd.set(btn + ".Text", "Equip");
-                events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Drop", d.id()), false);
+                cmd.set(btn + ".Disabled", false);
             } else {
                 cmd.set(btn + ".Text", "Buy");
                 cmd.set(btn + ".Disabled", data == null || coins < d.price());
-                if (data != null && coins >= d.price())
-                    events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Drop", d.id()), false);
             }
         }
     }
@@ -284,22 +366,20 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             : selected ? "EQUIPPED"
             : unlocked ? "OWNED - PREVIEW" : preview.requiredScore() + " COINS - PREVIEW");
         boolean activeRide = store.getComponent(ref, rideType) == ride;
+        // 0.4.41: one binding for the button; the handler buys or equips whatever is being previewed
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#EquipButton", EventData.of("Action", "SkinButton"));
         if (!unlocked) {
             boolean afford = data != null && coins >= preview.requiredScore();
             cmd.set("#EquipButton.Text", afford ? "Buy - " + preview.requiredScore() + " coins"
                 : "Need " + (preview.requiredScore() - coins) + " more coins");
             cmd.set("#EquipButton.Disabled", !afford);
-            if (afford) events.addEventBinding(CustomUIEventBindingType.Activating, "#EquipButton", EventData.of("Buy", preview.id()));
         } else {
             cmd.set("#EquipButton.Text", selected ? "Equipped" : "Equip");
             cmd.set("#EquipButton.Disabled", selected || !activeRide || data == null);
-            if (!selected && activeRide && data != null) {
-                events.addEventBinding(CustomUIEventBindingType.Activating, "#EquipButton", EventData.of("Equip", preview.id()));
-            }
         }
         int i = 0;
         for (var skin : PogoSkinRegistry.getAll()) {
-            cmd.append("#SkinList", UI + "SkinCard.ui");
+            if (!refreshing) cmd.append("#SkinList", UI + "SkinCard.ui");
             String at = "#SkinList[" + i++ + "] ";
             cmd.set(at + "#CardPreview.ItemId", skin.previewItemId());
             cmd.set(at + "#CardName.Text", PogoSkinRegistry.DEFAULT_SKIN_ID.equals(skin.id())
@@ -348,10 +428,8 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         cmd.set("#ApplyColors.Text", applied ? "Equipped" : "Apply Colors");
         cmd.set("#ApplyColors.Disabled", !active || applied);
         cmd.set("#ResetColors.Disabled", !active || data == null || data.getCustomColors() == null);
-        if (active && !applied)
-            events.addEventBinding(CustomUIEventBindingType.Activating, "#ApplyColors", EventData.of("Action", "ApplyColors"));
-        if (active && data.getCustomColors() != null)
-            events.addEventBinding(CustomUIEventBindingType.Activating, "#ResetColors", EventData.of("Action", "ResetColors"));
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#ApplyColors", EventData.of("Action", "ApplyColors"));
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#ResetColors", EventData.of("Action", "ResetColors"));
     }
 
     private static void bindColors(UICommandBuilder cmd, UIEventBuilder events,
@@ -364,13 +442,24 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             boolean current = color.equals(selected);
             cmd.set("#Ring" + part + i + ".Visible", current);
             cmd.set(selector + ".Disabled", !enabled);
-            if (!current && enabled) events.addEventBinding(CustomUIEventBindingType.Activating,
+            events.addEventBinding(CustomUIEventBindingType.Activating,   // 0.4.41: always (disabled ones can't be clicked)
                 selector, EventData.of("Color", part + ":" + color));
         }
     }
 
     @Override public void handleDataEvent(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store,
         @Nonnull TabEvent data) {
+        String tabBefore = tab;
+        if ("skins".equals(tab) && "SkinButton".equals(data.action)) {   // 0.4.41: buy or equip the previewed skin
+            PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            var skin = PogoSkinRegistry.get(previewSkinId).orElse(null);
+            if (saved == null || skin == null) return;
+            if (saved.owns(skin)) {
+                if (skin.id().equals(saved.getEquippedSkin().id()) || store.getComponent(ref, rideType) != ride) return;
+                data.equip = skin.id();
+            } else data.buy = skin.id();
+            data.action = null;
+        }
         if (data.flipStyle != null) {
             try {
                 int style = Integer.parseInt(data.flipStyle.trim());
@@ -405,6 +494,61 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(saved.isCrownShown()
                 ? "[PogoJump] Your record crown is on: everyone sees it while you hold a record."
                 : "[PogoJump] Your record crown is off: nobody sees it on you (you still keep your records)."));
+        } else if ("customize".equals(tab) && data.slot != null) {   // 0.4.41: a sound dropdown
+            PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            if (saved == null) return;
+            PogoSoundShop.Slot slot = PogoSoundShop.Slot.valueOf(data.slot);
+            if (saved.getSoundSlots()[slot.ordinal()].equals(data.slotSound)) return;
+            if (!saved.setSoundSlot(slot, data.slotSound)) return;
+            PogoSounds.setSlots(playerRef.getUuid(), saved.getSoundSlots());
+        } else if ("customize".equals(tab) && data.soundPlay != null) {   // 0.4.41: hear it (only you)
+            PogoSounds.preview(data.soundPlay, playerRef, ref, store);
+            return;
+        } else if ("customize".equals(tab) && data.soundBuy != null) {   // 0.4.41
+            PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            PogoSoundShop.Sound snd = PogoSoundShop.get(data.soundBuy).orElse(null);
+            if (saved == null || snd == null || saved.ownsSound(snd)) return;
+            if (!saved.buySound(snd.id())) {
+                playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Not enough coins for that sound yet."));
+                return;
+            }
+            playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Bought the " + snd.name()
+                + " sound for " + snd.price() + " coins (" + saved.getCoins() + " left). Pick it in a sound slot."));
+            PogoSounds.coin(playerRef);
+        } else if ("customize".equals(tab) && data.preset != null) {   // 0.4.41: picked a preset slot
+            try {
+                int i = Integer.parseInt(data.preset.trim());
+                if (i < 0 || i >= PogoPlayerData.PRESET_SLOTS || i == presetSlot) return;
+                presetSlot = i;
+            } catch (NumberFormatException ex) { return; }
+        } else if ("customize".equals(tab) && data.action != null && data.action.startsWith("Preset")) {   // 0.4.41
+            PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            if (saved == null) return;
+            switch (data.action) {
+                case "PresetSave" -> {
+                    int slot = -1;
+                    for (int i = 0; i < PogoPlayerData.PRESET_SLOTS && slot < 0; i++) if (saved.getPreset(i).isEmpty()) slot = i;
+                    if (slot < 0) return;
+                    saved.setPreset(slot, PogoPresets.snapshot(saved, playerRef.getUuid()));
+                    presetSlot = slot;
+                    playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Saved preset " + (slot + 1)
+                        + ": " + PogoPresets.label(saved.getPreset(slot)) + "."));
+                }
+                case "PresetLoad" -> {
+                    String p = saved.getPreset(presetSlot);
+                    if (p.isEmpty()) return;
+                    int skipped = PogoPresets.apply(p, saved, playerRef.getUuid(), ref, store, rideType, ride);
+                    PogoColors stored = saved.getCustomColors();
+                    draftColors = stored == null ? PogoColors.DEFAULT_PREVIEW : stored;
+                    playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Loaded preset " + (presetSlot + 1)
+                        + ": " + PogoPresets.label(p) + (skipped > 0 ? " (skipped " + skipped + " thing(s) you don't own)." : ".")));
+                }
+                case "PresetDelete" -> {
+                    saved.setPreset(presetSlot, "");
+                    playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Deleted preset " + (presetSlot + 1) + "."));
+                }
+                default -> { return; }
+            }
         } else if ("customize".equals(tab) && "TrailToggle".equals(data.action)) {   // 0.4.40
             PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
             if (saved == null) return;
@@ -451,6 +595,9 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             draftColors = draftColors.withColor(parts[0], parts[1]);
         } else if ("customize".equals(tab) && ("ApplyColors".equals(data.action) || "ResetColors".equals(data.action))) {
             boolean reset = "ResetColors".equals(data.action);
+            PogoPlayerData cur = store.getComponent(ref, PogoPlayerData.getComponentType());
+            if (cur == null || !cur.canCustomize() || store.getComponent(ref, rideType) != ride) return;
+            if (reset && cur.getCustomColors() == null) return;
             if (PogoRide.equipColors(ref, store, rideType, ride, reset ? null : draftColors)) {
                 if (reset) draftColors = PogoColors.DEFAULT_PREVIEW;
             } else {
@@ -487,6 +634,15 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         }
         UICommandBuilder cmd = new UICommandBuilder();
         UIEventBuilder events = new UIEventBuilder();
+        // 0.4.41: same tab (Skins / Customize): update in place so the scroll position stays put.
+        // A new tab, or the leaderboard (its rows change), is built fresh.
+        if (tab.equals(tabBefore) && !"leaderboard".equals(tab)) {
+            refreshing = true;
+            try { build(ref, cmd, new UIEventBuilder(), store); }
+            finally { refreshing = false; }
+            sendUpdate(cmd, events, false);
+            return;
+        }
         build(ref, cmd, events, store);
         sendUpdate(cmd, events, true);
     }
