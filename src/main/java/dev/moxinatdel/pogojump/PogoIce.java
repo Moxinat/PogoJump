@@ -32,6 +32,8 @@ import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import org.joml.Vector3d;
 
 import javax.annotation.Nonnull;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -53,6 +55,17 @@ final class PogoIce {
 
     static final String[] STAGES = { "PogoJump_Ice", "PogoJump_Ice_Crack1", "PogoJump_Ice_Crack2", "PogoJump_Ice_Crack3" };
     static final String[] STAGE_NAMES = { "full", "green", "yellow", "red" };
+    /** 0.4.36: the same 4 stages with no hitbox, for a moment around a block that breaks in an arena. */
+    static final String[] GHOSTS = { "PogoJump_Ice_Ghost0", "PogoJump_Ice_Ghost1", "PogoJump_Ice_Ghost2", "PogoJump_Ice_Ghost3" };
+    /** 0.4.36: how long the blocks around a broken one stay see-through to your hitbox. */
+    static final long GHOST_MILLIS = 300;
+    private static final java.util.concurrent.ScheduledExecutorService GHOST_TIMER =
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "PogoJump-ice-ghost");
+            t.setDaemon(true);
+            return t;
+        });
+    private static final int[][] AROUND = { {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1} };
     static final long STAND_NANOS = 2_000_000_000L;
     static final String SOUND_CRACK = "SFX_PogoJump_Ice_Crack";
     static final String SOUND_HEAVY = "SFX_PogoJump_Ice_HeavyCrack";
@@ -83,11 +96,39 @@ final class PogoIce {
     static int stageOf(BlockType type) {
         if (type == null) return -1;
         String id = type.getId();
-        for (int i = 0; i < STAGES.length; i++) if (STAGES[i].equals(id)) return i;
+        for (int i = 0; i < STAGES.length; i++) if (STAGES[i].equals(id) || GHOSTS[i].equals(id)) return i;   // 0.4.36 ghosts too
         return -1;
     }
 
     static int idOf(int stage) { return BlockType.getAssetMap().getIndex(STAGES[stage]); }
+    static int ghostIdOf(int stage) { return BlockType.getAssetMap().getIndex(GHOSTS[stage]); }
+
+    /** 0.4.36: the stage this ghost block stands for, or -1 if it isn't one. */
+    static int ghostStage(int blockId) {
+        if (blockId == BlockType.EMPTY_ID) return -1;
+        BlockType type = BlockType.getAssetMap().getAsset(blockId);
+        if (type == null) return -1;
+        for (int i = 0; i < GHOSTS.length; i++) if (GHOSTS[i].equals(type.getId())) return i;
+        return -1;
+    }
+
+    /** 0.4.36 (any thread): would this landing break the ice under these feet? Then the pogo must not
+     *  bounce off it: landing on red (or stomping cracked ice) means you go down. Mirrors crack(). */
+    static boolean breaksUnder(World world, Vector3d feet, int amount, boolean punch) {
+        if (world == null || feet == null || amount <= 0) return false;
+        int x = (int) Math.floor(feet.x), y = (int) Math.floor(feet.y - 0.05), z = (int) Math.floor(feet.z);
+        try {
+            if (PogoIceArena.frozen(world.getName(), x, y, z)) return false;
+            SectionReader blocks = new SectionReader(world.getChunkStore());
+            if (!blocks.hasStorageInMemory(x, y, z)) return false;
+            int stage = stageOf(blocks.getBlock(x, y, z));
+            if (stage < 0) return false;
+            int next = punch && stage >= 1 ? STAGES.length : stage + amount;
+            return next >= STAGES.length;
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
 
     /** "full"/"perfect"/"0", "green"/"crack1"/"1", "yellow"/"crack2"/"2", "red"/"crack3"/"3"; -1 if unknown. */
     static int parseStage(String s) {
@@ -101,24 +142,26 @@ final class PogoIce {
         };
     }
 
-    /** A pogo hit the ground at these feet. amount = stages to crack; punch = break if already cracked. */
+    /** A pogo hit the ground at these feet. amount = stages to crack; punch = break if already cracked.
+     *  0.4.36: a landing (unlike standing still) also spreads to the blocks around it in arenas with spread on. */
     static void impact(World world, Vector3d feet, int amount, boolean punch, UUID by) {
         if (world == null || feet == null || amount <= 0) return;
         int x = (int) Math.floor(feet.x), y = (int) Math.floor(feet.y - 0.05), z = (int) Math.floor(feet.z);
-        try { world.execute(() -> crack(world, x, y, z, amount, punch, amount >= 2, by)); }
+        try { world.execute(() -> crack(world, x, y, z, amount, punch, amount >= 2, by, true)); }
         catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not queue ice crack: " + ex); }
     }
 
-    /** World thread: crack the ice at this block. Returns true if it changed. */
-    static boolean crack(World world, int x, int y, int z, int amount, boolean punch, boolean heavy, UUID by) {
+    /** World thread: crack the ice at this block. Returns true if it changed.
+     *  landing (0.4.36): a pogo landing, so it can spread to the 8 blocks around it (arena setting). */
+    static boolean crack(World world, int x, int y, int z, int amount, boolean punch, boolean heavy, UUID by, boolean landing) {
         if (PogoIceArena.frozen(world.getName(), x, y, z)) return false;   // 0.3.64: arena counting down
         ChunkStore chunks = world.getChunkStore();
         SectionReader blocks = new SectionReader(chunks);
         if (!blocks.hasStorageInMemory(x, y, z)) return false;
         int here = blocks.getBlock(x, y, z);
-        if (here == goldId()) {   // 0.3.66: landed on golden ice: grab it (+5, coin), it turns to red ice
+        if (here == goldId()) {   // 0.3.66: landed on golden ice: grab it (+5, coin). 0.4.36: it turns green (was red)
             if (!PogoIceArena.collectGold(world, x, y, z, by)) return false;
-            if (!set(chunks, blocks, x, y, z, idOf(3))) return false;
+            if (!set(chunks, blocks, x, y, z, idOf(1))) return false;
             CRACKED_AT.put(new Spot(world.getName(), x, y, z), System.nanoTime());
             Vector3d c = new Vector3d(x + 0.5, y + 0.6, z + 0.5);
             sound(SOUND_HEAVY, c, world);
@@ -130,14 +173,11 @@ final class PogoIce {
         int next = punch && stage >= 1 ? STAGES.length : stage + amount;
         Spot spot = new Spot(world.getName(), x, y, z);
         Vector3d centre = new Vector3d(x + 0.5, y + 0.6, z + 0.5);
+        boolean arena = PogoIceArena.inArena(world.getName(), x, y, z);   // 0.4.36: spreading and fall-through are arena-only
+        boolean spread = landing && arena && PogoIceArena.spreadsAt(world.getName(), x, y, z);
         if (next >= STAGES.length) {
-            if (!set(chunks, blocks, x, y, z, BlockType.EMPTY_ID)) return false;
-            CRACKED_AT.remove(spot);
-            GONE_AT.put(spot, System.nanoTime());
-            PogoIceArena.onIceBroken(world, x, y, z, by);   // 0.3.64: points and knockout credit
-            sound(SOUND_BREAK, centre, world);
-            particles("Block_Break_Ice", centre, 1.2f, ICE_BLUE, world);
-            particles(PogoFx.PUFF, new Vector3d(x + 0.5, y + 0.2, z + 0.5), 1.1f, ICE_WHITE, world);
+            if (!shatter(world, chunks, blocks, x, y, z, by)) return false;
+            if (arena) collapse(world, chunks, blocks, x, y, z, spread, by);
             return true;
         }
         if (!set(chunks, blocks, x, y, z, idOf(next))) return false;
@@ -145,7 +185,98 @@ final class PogoIce {
         sound(heavy ? SOUND_HEAVY : SOUND_CRACK, centre, world);
         particles("Block_Hit_Ice", centre, 1f, ICE_BLUE, world);
         particles(PogoFx.PUFF, new Vector3d(x + 0.5, y + 1.02, z + 0.5), 0.6f, ICE_WHITE, world);
+        // 0.4.36: the 8 blocks around go to one stage less than this one (never better than they are):
+        // green -> nothing, yellow -> green around, red -> yellow around.
+        if (spread && next - 1 >= 1) {
+            long now = System.nanoTime();
+            for (int[] o : AROUND) {
+                int nx = x + o[0], nz = z + o[1];
+                if (!blocks.hasStorageInMemory(nx, y, nz)) continue;
+                int b = blocks.getBlock(nx, y, nz);
+                int st = stageOf(b);
+                if (st < 0 || st >= next - 1) continue;
+                int g = ghostStage(b);
+                if (set(chunks, blocks, nx, y, nz, g >= 0 ? ghostIdOf(next - 1) : idOf(next - 1)))
+                    CRACKED_AT.put(new Spot(world.getName(), nx, y, nz), now);
+            }
+        }
         return true;
+    }
+
+    /** World thread (0.4.36, from crack): break this ice for good: points, knockout credit, effects,
+     *  and any drop sitting on it goes too. */
+    private static boolean shatter(World world, ChunkStore chunks, SectionReader blocks, int x, int y, int z, UUID by) {
+        if (!set(chunks, blocks, x, y, z, BlockType.EMPTY_ID)) return false;
+        Spot spot = new Spot(world.getName(), x, y, z);
+        CRACKED_AT.remove(spot);
+        GONE_AT.put(spot, System.nanoTime());
+        PogoIceArena.onIceBroken(world, x, y, z, by);   // 0.3.64: points and knockout credit
+        PogoPresents.clearAt(world, x, y + 1, z);       // 0.4.36: nothing left floating
+        Vector3d centre = new Vector3d(x + 0.5, y + 0.6, z + 0.5);
+        sound(SOUND_BREAK, centre, world);
+        particles("Block_Break_Ice", centre, 1.2f, ICE_BLUE, world);
+        particles(PogoFx.PUFF, new Vector3d(x + 0.5, y + 0.2, z + 0.5), 1.1f, ICE_WHITE, world);
+        return true;
+    }
+
+    /** World thread (0.4.36): arena ice at x y z just broke. The pogo's hitbox is wider than a block,
+     *  so without this you'd sit on the edge of the next block. The 8 blocks around lose their hitbox
+     *  for GHOST_MILLIS (spread on: they turn red first), and the block under anyone standing on one of
+     *  them breaks for real, so they fall through a proper hole. It stops there: no chain. */
+    private static void collapse(World world, ChunkStore chunks, SectionReader blocks, int x, int y, int z,
+                                 boolean spread, UUID by) {
+        long now = System.nanoTime();
+        List<int[]> ghosts = new ArrayList<>();
+        for (int[] o : AROUND) {
+            int nx = x + o[0], nz = z + o[1];
+            if (!blocks.hasStorageInMemory(nx, y, nz)) continue;
+            int st = stageOf(blocks.getBlock(nx, y, nz));
+            if (st < 0) continue;   // not ice (gold, air, anything else): left alone
+            int target = spread ? 3 : st;
+            if (!set(chunks, blocks, nx, y, nz, ghostIdOf(target))) continue;
+            if (target > 0) CRACKED_AT.put(new Spot(world.getName(), nx, y, nz), now);
+            ghosts.add(new int[] { nx, y, nz, target });
+        }
+        if (ghosts.isEmpty()) return;
+        // Who's standing on one of those blocks right now? Break theirs too.
+        Store<EntityStore> store = world.getEntityStore().getStore();
+        for (PlayerRef p : Universe.get().getPlayers()) {
+            Ref<EntityStore> ref = p.getReference();
+            if (ref == null || !ref.isValid() || ref.getStore() != store) continue;
+            TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
+            if (t == null) continue;
+            Vector3d pos = t.getPosition();
+            int px = (int) Math.floor(pos.x), pz = (int) Math.floor(pos.z);
+            for (int[] g : ghosts) {
+                double above = pos.y - (g[1] + 1);
+                if (g[0] == px && g[2] == pz && above > -0.3 && above < 0.2
+                    && stageOf(blocks.getBlock(g[0], g[1], g[2])) >= 0) {
+                    shatter(world, chunks, blocks, g[0], g[1], g[2], by);
+                    break;
+                }
+            }
+        }
+        for (int[] g : ghosts) GHOST_TIMER.schedule(() -> solidAgain(world, g, 0), GHOST_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    /** 0.4.36: a ghost block turns solid again (same stage), unless someone is still falling through it. */
+    private static void solidAgain(World world, int[] g, int tries) {
+        try {
+            world.execute(() -> {
+                ChunkStore chunks = world.getChunkStore();
+                SectionReader blocks = new SectionReader(chunks);
+                if (!blocks.hasStorageInMemory(g[0], g[1], g[2])) return;
+                int st = ghostStage(blocks.getBlock(g[0], g[1], g[2]));
+                if (st < 0) return;   // broken, reset or repaired meanwhile
+                if (tries < 20 && occupied(world, g[0], g[1], g[2])) {
+                    GHOST_TIMER.schedule(() -> solidAgain(world, g, tries + 1), 100, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    return;
+                }
+                set(chunks, blocks, g[0], g[1], g[2], idOf(st));
+            });
+        } catch (RuntimeException ex) {
+            PogoLog.log("[PogoJump] ice ghost could not turn solid: " + ex);
+        }
     }
 
     /** World thread: set this spot to ice at the given stage (arena reset). */
@@ -178,18 +309,29 @@ final class PogoIce {
         if (!blocks.hasStorageInMemory(x, y, z) || stageOf(blocks.getBlock(x, y, z)) != 0) return false;
         if (blocks.hasStorageInMemory(x, y + 1, z) && blocks.getBlock(x, y + 1, z) != BlockType.EMPTY_ID) return false;
         if (!set(chunks, blocks, x, y, z, goldId())) return false;
+        // 0.4.36: going for the gold is risky: the blocks around it crack to yellow (never better than they are).
+        long now = System.nanoTime();
+        for (int[] o : AROUND) {
+            int nx = x + o[0], nz = z + o[1];
+            if (!blocks.hasStorageInMemory(nx, y, nz)) continue;
+            int st = stageOf(blocks.getBlock(nx, y, nz));
+            if (st < 0 || st >= 2) continue;
+            if (set(chunks, blocks, nx, y, nz, idOf(2))) CRACKED_AT.put(new Spot(world.getName(), nx, y, nz), now);
+        }
         Vector3d c = new Vector3d(x + 0.5, y + 0.6, z + 0.5);
         sound(SOUND_PLACE, c, world);
         particles(PogoFx.PUFF, new Vector3d(x + 0.5, y + 1.02, z + 0.5), 1.2f, GOLD_COLOR, world);
         return true;
     }
 
-    /** 0.3.66 world thread: golden ice that wasn't grabbed goes back to full ice. */
-    static void unGold(World world, int x, int y, int z) {
+    /** 0.3.66 world thread: golden ice that wasn't grabbed goes back to full ice.
+     *  0.4.36 missed: nobody got there in time, so it turns red (game over / no reset: full ice). */
+    static void unGold(World world, int x, int y, int z, boolean missed) {
         ChunkStore chunks = world.getChunkStore();
         SectionReader blocks = new SectionReader(chunks);
         if (!blocks.hasStorageInMemory(x, y, z) || blocks.getBlock(x, y, z) != goldId()) return;
-        if (set(chunks, blocks, x, y, z, idOf(0))) {
+        if (set(chunks, blocks, x, y, z, idOf(missed ? 3 : 0))) {
+            if (missed) CRACKED_AT.put(new Spot(world.getName(), x, y, z), System.nanoTime());
             Vector3d c = new Vector3d(x + 0.5, y + 0.6, z + 0.5);
             sound(SOUND_CRACK, c, world);
             goldBurst(world, x, y, z, 0.9f);
@@ -338,7 +480,7 @@ final class PogoIce {
             }
             if (now - s[3] >= STAND_NANOS) {
                 s[3] = now;
-                world.execute(() -> crack(world, x, y, z, 1, false, false, id));
+                world.execute(() -> crack(world, x, y, z, 1, false, false, id, false));   // standing: no spread
             }
         }
     }

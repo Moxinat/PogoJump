@@ -43,7 +43,7 @@ Place the pogo, press **F** to get on, and start bouncing.
 - **Platform areas** that map makers mark keep you upright and let WASD steer you in the air, for platform climbs.
 - **Camera:** third person while riding, back to your own view when you get off.
 - **Headlight:** tap Q. It lights the ground ahead, even mid-bounce.
-- **Wipeouts:** land badly and you crash off with a dust cloud.
+- **Wipeouts:** land badly and you crash off with a dust cloud. The camera stays in third person until you get back up, so you see the splat.
 - **Dust, sounds and particles** on every bounce, kick and stomp, in the colour of the ground you hit.
 
 ### Progress and rewards
@@ -59,15 +59,18 @@ Place the pogo, press **F** to get on, and start bouncing.
 
 ### Ice and arena games
 - **Breakable ice:** arena ice cracks green, then yellow, then red, then breaks as you bounce on it. Boosts, stomps and wipeouts crack it faster.
+  - **Land on red and you're going down:** no bounce saves you. The blocks around a broken one let you fall through for a moment, and anyone standing next to it falls too.
+  - **Spreading** (on by default): a landing also cracks the 8 blocks around it to one stage less, and a broken red block turns the blocks around it red.
   - Ice can heal and come back on timers, per arena or for all other ice.
 - **Ice arenas (pogo spleef):** the last one standing wins, or the most points when time runs out.
   - A countdown starts the game, and an invisible force-field wall keeps players in.
   - Points come from breaking ice, stomps, knockouts, golden ice and surviving.
   - A live HUD shows the time, players left and the scoreboard.
-  - Golden ice appears during games: land on it within 10 s for bonus points.
+  - Golden ice appears during games and cracks the blocks around it to yellow. Land on it within 10 s for bonus points and it turns green; miss it and it turns red.
+  - Everyone is put on a pogo when the game starts (yours from your inventory, or a free one), and old pogos left in the arena are cleared.
   - Get knocked off your pogo and you have 5 s to get back on, or you're out.
   - Knocked-out players go to one of up to 4 random spectator spots.
-- **Team mode:** 2-4 teams pick a side by standing on their team pad, which can be any blocks you build. Teams get their own colours and a team scoreboard. Knocked-out players go back to their pad. The last team standing, or the team with the most points, wins.
+- **Team mode:** 2-4 teams pick a side by standing on their team pad, which can be any blocks you build. Teams get their own colours and a team scoreboard, everyone's pogo turns their team's colour for the game (skins are off), and their team's name shows after theirs over their head. Knocked-out players go back to their pad. The last team standing, or the team with the most points, wins.
 - **Setup:** make arenas from two corners, the game's selection tool or a radius. Commands autofill arena names and options.
 
 ## Building
@@ -141,6 +144,8 @@ Arenas are areas of ice that break as you bounce on them. The last one standing 
 | `/pogoice rescan <name of arena>` | Scan again after editing the arena (keeps its settings). |
 | `/pogoice reset <name of arena>` | Put every saved ice block back to full. |
 | `/pogoice losey <name of arena> <y>` | Fall below this height and you're out. Default: 1 block below the lowest ice. |
+| `/pogoice spread <name of arena> <on/off>` | Spreading: a landing also cracks the 8 blocks around it (one stage less), and a broken red block turns them red. On by default. |
+| `/pogoice autoreset <name of arena> <on/off>` | Perfect ice when a game starts and 3 s after it ends. Off: the ice stays as it is between games, for `reset`, `repair` and `respawn` to handle. On by default. |
 | `/pogoice delete <name of arena>` | Forget the arena (the ice blocks stay). |
 
 **Where knocked-out players go**
@@ -166,7 +171,7 @@ Use `default` as the arena name for ice outside any arena.
 
 | Command | What it does |
 | --- | --- |
-| `/pogoice start <name of arena>` | Reset the arena and start a 120 s game. |
+| `/pogoice start <name of arena>` | Reset the arena (if auto reset is on) and start a 120 s game. |
 | `/pogoice start <name of arena> <seconds>` | Start a game this long (10-3600 s). |
 | `/pogoice stop <name of arena>` | End the game now. |
 

@@ -86,6 +86,8 @@ public final class PogoRide implements Component<EntityStore> {
     long stompPushAt;
     String platformArea;   // 0.4.20: name of the platform area you're in, or null
     long stillSince;       // 0.4.33: when the rider stopped moving (0 = moving)
+    long noBounceUntil;    // 0.4.36: landed on ice that breaks: no launch until then
+    boolean crashCam;      // 0.4.36: wiping out: keep third person until you get back up
     long platformPushAt;
     long stompStartAt;   // 0.3.31: when stomp mode began (the dive waits, then eases in)
     private boolean playerSide;
@@ -325,6 +327,8 @@ public final class PogoRide implements Component<EntityStore> {
     static final double BRAKE_PUSH = 0.3;
     /** 0.3.0: landing tilted more than this (pitch/roll combined) is a wipeout. Normal lean max is 40. */
     static final double CRASH_TILT = Math.toRadians(60.0);   // 0.3.4: was 70
+    /** 0.4.36: after landing on ice that breaks, launches are refused this long (you drop through). */
+    static final long NO_BOUNCE_NANOS = 400_000_000L;
     /** 0.3.0: how long you stay down after a wipeout. */
     static final long CRASH_NANOS = 1_600_000_000L;
     record Crash(long until, MovementSettings saved) {}
@@ -350,6 +354,7 @@ public final class PogoRide implements Component<EntityStore> {
             new Vector3d(crashAt.getPosition()), commands);   // 0.3.44
         if (crashAt != null) PogoIce.impact(commands.getExternalData().getWorld(),
             new Vector3d(crashAt.getPosition()), 2, false, state.riderId);   // 0.3.68: a wipeout hits the ice hard
+        state.crashCam = true;   // 0.4.36: stay in third person to see the splat; CrashRecovery hands the camera back
         detach(rider, state, type, trace, commands, layFlat(rider, state.desiredBodyRotation, commands));
         MovementManager movement = commands.getComponent(rider, MovementManager.getComponentType());
         if (movement != null && movement.getSettings() != null && saved != null) {
@@ -675,6 +680,7 @@ public final class PogoRide implements Component<EntityStore> {
             Crash crash = CRASHES.get(player.getUuid());
             if (crash == null || System.nanoTime() < crash.until()) return;
             CRASHES.remove(player.getUuid());
+            PogoCam.stop(player);   // 0.4.36: back up: first person again
             Ref<EntityStore> self = chunk.getReferenceTo(index);
             MovementManager movement = chunk.getComponent(index, MovementManager.getComponentType());
             if (movement != null && movement.getSettings() != null && crash.saved() != null) {
@@ -1482,6 +1488,12 @@ public final class PogoRide implements Component<EntityStore> {
     }
 
     /** 0.3.47: the player's saved look (skin or custom colours). */
+    /** 0.4.36: the pogo you ride: your team's colour in a team game, else your own look. */
+    static PogoSkinRegistry.Skin rideLook(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access, UUID id) {
+        PogoSkinRegistry.Skin team = PogoIceArena.teamLook(id);
+        return team != null ? team : lookOf(rider, access);
+    }
+
     static PogoSkinRegistry.Skin lookOf(Ref<EntityStore> rider, ComponentAccessor<EntityStore> access) {
         var type = PogoPlayerData.getComponentType();
         PogoPlayerData data = type == null ? null : access.getComponent(rider, type);
@@ -1550,7 +1562,7 @@ public final class PogoRide implements Component<EntityStore> {
     /** 0.3.42: switching skin mid-ride swaps the trail right away. */
     private static void refreshTrail(PogoRide state, Ref<EntityStore> rider, CommandBuffer<EntityStore> commands) {
         PogoSounds.Theme theme = PogoSounds.theme(state.riderId);
-        PogoSkinRegistry.Skin look = lookOf(rider, commands);   // 0.3.47: skin menu / skin commands
+        PogoSkinRegistry.Skin look = rideLook(rider, commands, state.riderId);   // 0.3.47: skin menu / skin commands; 0.4.36 team colour
         String trailSystem = TRAIL_PAUSED.contains(state.riderId) ? null : PogoTrails.systemFor(state.riderId);   // 0.3.75, 0.4.33 paused when still
         String crown = PogoCrown.key(state.riderId);                  // 0.3.77, 0.3.81 colour
         if ((theme == state.rideTheme && look.texture().equals(state.rideTexture)
@@ -2089,7 +2101,7 @@ public final class PogoRide implements Component<EntityStore> {
         PlayerRef player = access.getComponent(rider, PlayerRef.getComponentType());
         debugTransfer("detach.playerRefChecked", rider, state, access);
         if (player != null) {
-            PogoCam.stop(player);   // 0.4.15: unlock the camera
+            if (!state.crashCam) PogoCam.stop(player);   // 0.4.15: unlock the camera (0.4.36: a wipeout keeps it until you're up)
             restoreController(state, rider, access, player);
             purgeControllers(rider, access);
             int charms = PogoJumpCharm.take(rider, access);   // 0.3.28 test
@@ -2225,109 +2237,139 @@ public final class PogoRide implements Component<EntityStore> {
                 return;
             }
 
-            PogoRide state = new PogoRide();
-            state.other = pogo;
-            state.playerSide = true;
-            state.riderId = player.getUuid();
-            state.saved = movement.getSettings().clone();
-            BoundingBox bounding = commands.getComponent(rider, BoundingBox.getComponentType());
-            TransformComponent body = commands.getComponent(rider, TransformComponent.getComponentType());
-            HeadRotation head = commands.getComponent(rider, HeadRotation.getComponentType());
-            if (bounding == null || bounding.getBoundingBox() == null || body == null || head == null
-                || commands.getComponent(rider, Teleport.getComponentType()) != null) {
-                message(player, "Missing player hitbox/transform or pending teleport.");
-                return;
-            }
-            ModelComponent playerModel = commands.getComponent(rider, ModelComponent.getComponentType());
-            if (playerModel == null || playerModel.getModel() == null
-                || playerModel.getModel().getBoundingBox() == null) {
-                message(player, "Missing player model for pogo attachment.");
-                return;
-            }
-            PlayerSkinComponent playerSkin = commands.getComponent(rider, PlayerSkinComponent.getComponentType());
-            if (playerSkin == null || playerSkin.getPlayerSkin() == null) {
-                message(player, "Missing player skin; cannot create pogo attachment.");
-                return;
-            }
-            if (isPogoRideModel(playerModel.getModel())) {
-                message(player, "Cannot mount: previous pogo model has not been restored.");
-                debugTransfer("mount.SKIPPED.orphanedModel", rider, state, commands);
-                return;
-            }
-            state.originalRideModel = playerModel.getModel();
-            debugTransfer("mount.originalCaptured", rider, state, commands);
-            // 0.3.47: the saved skin decides the pogo's look and its sound/trail theme.
-            PogoSkinRegistry.Skin look = lookOf(rider, commands);
-            {   // 0.3.47: saved flip style
-                var dataType = PogoPlayerData.getComponentType();
-                PogoPlayerData saved = dataType == null ? null : commands.getComponent(rider, dataType);
-                if (saved != null && saved.getFlipStyle() >= 0) FLIP_STYLES.put(player.getUuid(), saved.getFlipStyle());
-            }
-            PogoSounds.setTheme(player.getUuid(), PogoPlayerData.equippedOrDefault(
-                PogoPlayerData.getComponentType() == null ? null
-                    : commands.getComponent(rider, PogoPlayerData.getComponentType())).theme());
-            {   // 0.3.75: the trail picked on the Customize tab
-                PogoPlayerData td = PogoPlayerData.getComponentType() == null ? null
-                    : commands.getComponent(rider, PogoPlayerData.getComponentType());
-                PogoTrails.set(player.getUuid(), td == null ? PogoTrails.DEFAULT : td.getTrail());
-                PogoCrown.setShown(player.getUuid(), td == null || td.isCrownShown());   // 0.3.82
-                PogoCam.mounted(player.getUuid());   // 0.4.15: lock third person again on this ride
-            }
-            try {
-                state.mountedRideModel = createRideModel(state.originalRideModel, playerSkin.getPlayerSkin(), player.getUuid(), look);
-                state.rideTheme = PogoSounds.theme(player.getUuid());
-                state.rideTexture = look.texture();
-                state.rideTrail = PogoTrails.systemFor(player.getUuid());
-                state.rideCrown = PogoCrown.key(player.getUuid());
-            } catch (IllegalArgumentException ex) {
-                message(player, "Cannot build pogo skin: " + ex.getMessage());
-                return;
-            }
-            state.originalBox = bounding.getBoundingBox().clone();
-            state.rideYaw = head.getRotation().yaw();
-            state.desiredBodyRotation = new Rotation3f(0f, state.rideYaw, 0f);
-            if (!equipController(state, rider, commands, player)) {
-                message(player, "Could not equip pogo controller.");
-                return;
-            }
-            extendBox(bounding, state.originalBox);
-            Rotation3f b = body.getRotation();
-            Rotation3f h = head.getRotation();
-            // 0.3.5: like vanilla mounts, the rider moves onto the pogo (not the pogo to the rider).
-            Vector3d mountAt = new Vector3d(body.getPosition());
-            TransformComponent pogoBody = commands.getComponent(pogo, TransformComponent.getComponentType());
-            if (pogoBody != null && pogoBody.getPosition().distanceSquared(mountAt) < 64.0
-                && CollisionModule.get().validatePosition(store.getExternalData().getWorld(),
-                    bounding.getBoundingBox(), new Vector3d(pogoBody.getPosition()), new CollisionResult())
-                    != CollisionModule.VALIDATE_INVALID) {
-                mountAt = new Vector3d(pogoBody.getPosition());
-            }
-            Teleport lift = Teleport.createExact(mountAt.add(0, FOOT_OFFSET, 0),
-                new Rotation3f(0f, h.yaw(), 0f),
-                new Rotation3f(h.pitch(), h.yaw(), h.roll()));
-            commands.addComponent(rider, Teleport.getComponentType(), lift);
-            PogoRide marker = new PogoRide();
-            marker.other = rider;
-            marker.riderId = player.getUuid();
-            marker.bounce = new PogoBounce();
-            state.inputSession = trace.activate(player.getUuid(), state.controllerSlot);
-            PogoPacketHook.install(player, trace);
-            marker.inputSession = state.inputSession;
-            state.restAnim = 0;
-            state.restAnimDueAt = System.nanoTime();
-            state.mountedAt = System.nanoTime();
-            ControllerSweep.RECENT_MOUNTS.put(player.getUuid(), state.mountedAt);
-            state.lastShift = false;
-            commands.addComponent(rider, type, state);
-            commands.addComponent(pogo, type, marker);
-            commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
-            applyPropSkin(pogo, look, commands);   // 0.3.47
-            hideProp(marker, pogo, commands);
-            lock(movement.getSettings());
-            movement.update(player.getPacketHandler());
-            message(player, "On the pogo! Space to bounce (again just as you land to go higher), WASD to lean, hold WASD high up to flip, hold Shift to sprint, Ctrl to slow down and stop (or Stomp mode in the air), Q for the light, Middle Click (or hold Q) for skins and scores, F or right click to get off.");
+            mount(pogo, rider, store, commands, type, trace, player, movement);
         }
     }
+
+    /** 0.4.38 (world thread): the ice arena's auto-mount: put this player on the pogo just spawned for
+     *  them, with the same checks as pressing F. True once they're riding. */
+    static boolean autoMount(Ref<EntityStore> pogo, Ref<EntityStore> rider, CommandBuffer<EntityStore> commands) {
+        var type = RIDE_TYPE;
+        InputTrace trace = RIDE_TRACE;
+        if (type == null || trace == null || pogo == null || rider == null || !pogo.isValid() || !rider.isValid()) return false;
+        Store<EntityStore> store = rider.getStore();
+        if (pogo.getStore() != store) return false;
+        PogoRide existing = commands.getComponent(rider, type);
+        if (existing != null && existing.playerSide) return !existing.detached;
+        if (commands.getComponent(pogo, type) != null) return false;
+        ModelComponent model = commands.getComponent(pogo, ModelComponent.getComponentType());
+        if (model == null || model.getModel() == null || !PogoSkinRegistry.isPogoModel(model.getModel().getModelAssetId())) return false;
+        PlayerRef player = commands.getComponent(rider, PlayerRef.getComponentType());
+        MovementManager movement = commands.getComponent(rider, MovementManager.getComponentType());
+        if (player == null || movement == null || movement.getSettings() == null) return false;
+        if (CRASHES.containsKey(player.getUuid())) return false;   // still lying down after a wipeout
+        return mount(pogo, rider, store, commands, type, trace, player, movement);
+    }
+
+    /** 0.4.38: put this player on this placed pogo (taken out of UseSystem so the ice arena can
+     *  auto-mount players at the start of a game). Returns true if they're on. */
+    static boolean mount(Ref<EntityStore> pogo, Ref<EntityStore> rider, Store<EntityStore> store,
+                         CommandBuffer<EntityStore> commands, ComponentType<EntityStore, PogoRide> type,
+                         InputTrace trace, PlayerRef player, MovementManager movement) {
+        PogoRide state = new PogoRide();
+        state.other = pogo;
+        state.playerSide = true;
+        state.riderId = player.getUuid();
+        state.saved = movement.getSettings().clone();
+        BoundingBox bounding = commands.getComponent(rider, BoundingBox.getComponentType());
+        TransformComponent body = commands.getComponent(rider, TransformComponent.getComponentType());
+        HeadRotation head = commands.getComponent(rider, HeadRotation.getComponentType());
+        if (bounding == null || bounding.getBoundingBox() == null || body == null || head == null
+            || commands.getComponent(rider, Teleport.getComponentType()) != null) {
+            message(player, "Missing player hitbox/transform or pending teleport.");
+            return false;
+        }
+        ModelComponent playerModel = commands.getComponent(rider, ModelComponent.getComponentType());
+        if (playerModel == null || playerModel.getModel() == null
+            || playerModel.getModel().getBoundingBox() == null) {
+            message(player, "Missing player model for pogo attachment.");
+            return false;
+        }
+        PlayerSkinComponent playerSkin = commands.getComponent(rider, PlayerSkinComponent.getComponentType());
+        if (playerSkin == null || playerSkin.getPlayerSkin() == null) {
+            message(player, "Missing player skin; cannot create pogo attachment.");
+            return false;
+        }
+        if (isPogoRideModel(playerModel.getModel())) {
+            message(player, "Cannot mount: previous pogo model has not been restored.");
+            debugTransfer("mount.SKIPPED.orphanedModel", rider, state, commands);
+            return false;
+        }
+        state.originalRideModel = playerModel.getModel();
+        debugTransfer("mount.originalCaptured", rider, state, commands);
+        // 0.3.47: the saved skin decides the pogo's look and its sound/trail theme.
+        PogoSkinRegistry.Skin look = rideLook(rider, commands, player.getUuid());   // 0.4.36: team colour in team games
+        {   // 0.3.47: saved flip style
+            var dataType = PogoPlayerData.getComponentType();
+            PogoPlayerData saved = dataType == null ? null : commands.getComponent(rider, dataType);
+            if (saved != null && saved.getFlipStyle() >= 0) FLIP_STYLES.put(player.getUuid(), saved.getFlipStyle());
+        }
+        PogoSounds.setTheme(player.getUuid(), PogoPlayerData.equippedOrDefault(
+            PogoPlayerData.getComponentType() == null ? null
+                : commands.getComponent(rider, PogoPlayerData.getComponentType())).theme());
+        {   // 0.3.75: the trail picked on the Customize tab
+            PogoPlayerData td = PogoPlayerData.getComponentType() == null ? null
+                : commands.getComponent(rider, PogoPlayerData.getComponentType());
+            PogoTrails.set(player.getUuid(), td == null ? PogoTrails.DEFAULT : td.getTrail());
+            PogoCrown.setShown(player.getUuid(), td == null || td.isCrownShown());   // 0.3.82
+            PogoCam.mounted(player.getUuid());   // 0.4.15: lock third person again on this ride
+        }
+        try {
+            state.mountedRideModel = createRideModel(state.originalRideModel, playerSkin.getPlayerSkin(), player.getUuid(), look);
+            state.rideTheme = PogoSounds.theme(player.getUuid());
+            state.rideTexture = look.texture();
+            state.rideTrail = PogoTrails.systemFor(player.getUuid());
+            state.rideCrown = PogoCrown.key(player.getUuid());
+        } catch (IllegalArgumentException ex) {
+            message(player, "Cannot build pogo skin: " + ex.getMessage());
+            return false;
+        }
+        state.originalBox = bounding.getBoundingBox().clone();
+        state.rideYaw = head.getRotation().yaw();
+        state.desiredBodyRotation = new Rotation3f(0f, state.rideYaw, 0f);
+        if (!equipController(state, rider, commands, player)) {
+            message(player, "Could not equip pogo controller.");
+            return false;
+        }
+        extendBox(bounding, state.originalBox);
+        Rotation3f b = body.getRotation();
+        Rotation3f h = head.getRotation();
+        // 0.3.5: like vanilla mounts, the rider moves onto the pogo (not the pogo to the rider).
+        Vector3d mountAt = new Vector3d(body.getPosition());
+        TransformComponent pogoBody = commands.getComponent(pogo, TransformComponent.getComponentType());
+        if (pogoBody != null && pogoBody.getPosition().distanceSquared(mountAt) < 64.0
+            && CollisionModule.get().validatePosition(store.getExternalData().getWorld(),
+                bounding.getBoundingBox(), new Vector3d(pogoBody.getPosition()), new CollisionResult())
+                != CollisionModule.VALIDATE_INVALID) {
+            mountAt = new Vector3d(pogoBody.getPosition());
+        }
+        Teleport lift = Teleport.createExact(mountAt.add(0, FOOT_OFFSET, 0),
+            new Rotation3f(0f, h.yaw(), 0f),
+            new Rotation3f(h.pitch(), h.yaw(), h.roll()));
+        commands.addComponent(rider, Teleport.getComponentType(), lift);
+        PogoRide marker = new PogoRide();
+        marker.other = rider;
+        marker.riderId = player.getUuid();
+        marker.bounce = new PogoBounce();
+        state.inputSession = trace.activate(player.getUuid(), state.controllerSlot);
+        PogoPacketHook.install(player, trace);
+        marker.inputSession = state.inputSession;
+        state.restAnim = 0;
+        state.restAnimDueAt = System.nanoTime();
+        state.mountedAt = System.nanoTime();
+        ControllerSweep.RECENT_MOUNTS.put(player.getUuid(), state.mountedAt);
+        state.lastShift = false;
+        commands.addComponent(rider, type, state);
+        commands.addComponent(pogo, type, marker);
+        commands.putComponent(rider, ModelComponent.getComponentType(), new ModelComponent(state.mountedRideModel));
+        applyPropSkin(pogo, look, commands);   // 0.3.47
+        hideProp(marker, pogo, commands);
+        lock(movement.getSettings());
+        movement.update(player.getPacketHandler());
+        message(player, "On the pogo! Space to bounce (again just as you land to go higher), WASD to lean, hold WASD high up to flip, hold Shift to sprint, Ctrl to slow down and stop (or Stomp mode in the air), Q for the light, Middle Click (or hold Q) for skins and scores, F or right click to get off.");
+        return true;
+    }
+
 
     /** Same visibility-stage filtering used by vanilla HideEntitySystems, but for all
      * viewers (including creative). The real prop remains available to ride logic only. */
@@ -2640,6 +2682,10 @@ public final class PogoRide implements Component<EntityStore> {
                     switch (result.kind()) {
                         case LAND -> {
                             state.scoreTracker.land();   // 0.3.47
+                            // 0.4.36: landing on red (or stomping cracked ice) breaks it: no bounce saves you.
+                            if (PogoIce.breaksUnder(store.getExternalData().getWorld(), body.getPosition(),
+                                    state.stompMode ? 3 : 1, state.stompMode))
+                                state.noBounceUntil = System.nanoTime() + NO_BOUNCE_NANOS;
                             // 0.3.49 ice: a landing cracks 1 stage, a stomp 3 (and punches through cracked ice).
                             PogoIce.impact(store.getExternalData().getWorld(), body.getPosition(),
                                 state.stompMode ? 3 : 1, state.stompMode, state.riderId);
@@ -2658,6 +2704,11 @@ public final class PogoRide implements Component<EntityStore> {
                         default -> { }
                     }
                     if (!result.launch() || launchedThisTick) continue;
+                    if (System.nanoTime() < state.noBounceUntil) {   // 0.4.36: the ice under you just broke
+                        bounce.rejectLaunch();
+                        PogoLog.log("[PogoJump] " + state.riderId + " landed on breaking ice: no bounce");
+                        continue;
+                    }
                     // Use the visible pogo axis at takeoff; never add a second vertical force.
                     Rotation3f launchRotation = state.desiredBodyRotation != null
                         ? state.desiredBodyRotation : body.getRotation();

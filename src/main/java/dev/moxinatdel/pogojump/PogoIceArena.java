@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayer
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -52,6 +53,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   /pogoice rescan <name>                   scan again after editing (keeps ice that pogos broke)
  *   /pogoice reset <name>                    every saved ice block back to full, instantly
  *   /pogoice losey <name> <y>                fall below this height and you're out
+ *   /pogoice spread <name> on|off            0.4.36: landings crack the 8 blocks around too (default on)
+ *   /pogoice autoreset <name> on|off         0.4.36: perfect ice at the start and 3 s after the end (default on)
  *   /pogoice spectator <name> [1-4|clear]    this arena's own teleport spots (where you stand); out players get a random one
  *   /pogoice setgamemode <name> normal|team  0.4.20 team mode
  *   /pogoice setnumberofteams <name> <2-4>
@@ -83,6 +86,8 @@ final class PogoIceArena {
         final double[][] spectators = new double[4][];   // 0.4.20: up to 4 spots (x, y, z, yaw); none = the server-wide spot
         int[] box;                     // 0.4.20: x0 y0 z0 x1 y1 z1 scanned for ice; null = centre +- radius
         boolean teamMode;              // 0.4.20
+        boolean spread = true;         // 0.4.36: landings crack the 8 blocks around too
+        boolean autoReset = true;      // 0.4.36: perfect ice again 3 s after a game ends (and at the start)
         int teamCount = 2;
         final Team[] teams = new Team[4];
         final Map<UUID, Integer> teamOf = new ConcurrentHashMap<>();   // running game: player -> team index
@@ -297,6 +302,97 @@ final class PogoIceArena {
         return spots == null ? null : spots.get(key(x, y, z));
     }
 
+    /** 0.4.36: is this block part of an ice arena? */
+    static boolean inArena(String world, int x, int y, int z) { return arenaAt(world, x, y, z) != null; }
+
+    /** 0.4.36: does a landing on this arena block spread to the blocks around it? */
+    static boolean spreadsAt(String world, int x, int y, int z) {
+        Arena a = arenaAt(world, x, y, z);
+        return a != null && a.spread;
+    }
+
+    /** 0.4.36: the team-coloured pogo a player rides while they're in a team game (null = their own look).
+     *  Skins are off in team games so everyone can see who's on which team; back to normal when out or over. */
+    static PogoSkinRegistry.Skin teamLook(UUID id) {
+        if (id == null) return null;
+        for (Arena a : arenas()) {
+            if (!a.running || !a.teamGame || !a.alive.contains(id)) continue;
+            Integer k = a.teamOf.get(id);
+            if (k == null) continue;
+            return TEAM_LOOKS.computeIfAbsent(teamColour(a, k), PogoIceArena::pogoColoursFor).appearance();
+        }
+        return null;
+    }
+
+    private static final Map<String, PogoColors> TEAM_LOOKS = new ConcurrentHashMap<>();
+
+    /** 0.4.37: players whose nameplate has their team on it -> what it said before. */
+    private static final Map<UUID, String> TAGGED = new ConcurrentHashMap<>();
+
+    /** 0.4.37: the team name a player shows over their head in a team game (null = none). */
+    static String teamTag(UUID id) {
+        if (id == null) return null;
+        for (Arena a : arenas()) {
+            if (!a.running || !a.teamGame || !a.alive.contains(id)) continue;
+            Integer k = a.teamOf.get(id);
+            if (k != null) return teamName(a, k);
+        }
+        return null;
+    }
+
+    /** 0.4.37 (every player tick): "Name [Team]" over your head while you play in a team game, your
+     *  plain name again when you're out or it's over. Nameplates are plain text (no colour). The game
+     *  sets the nameplate fresh when you log in, so a tag can't get stuck. */
+    private static void nameplateTag(ArchetypeChunk<EntityStore> chunk, int index, UUID id) {
+        com.hypixel.hytale.server.core.entity.nameplate.Nameplate plate =
+            chunk.getComponent(index, com.hypixel.hytale.server.core.entity.nameplate.Nameplate.getComponentType());
+        if (plate == null) return;
+        String team = teamTag(id);
+        if (team != null) {
+            String before = TAGGED.computeIfAbsent(id, k -> plate.getText() == null ? "" : plate.getText());
+            plate.setText(before + " [" + team + "]");
+        } else {
+            String before = TAGGED.remove(id);
+            if (before != null) plate.setText(before);
+        }
+    }
+    /** Pogo body colours and roughly what they look like, to match a team colour to. */
+    private static final Object[][] BODY_RGB = {
+        { "Black", 0x222222 }, { "Blue", 0x3d6fd6 }, { "Brown", 0x7a4a2a }, { "Charcoal", 0x484848 }, { "Cream", 0xefe3c0 },
+        { "Green", 0x3fa34d }, { "Grey", 0x8a8a8a }, { "Lime", 0x9be34a }, { "Orange", 0xf08a24 }, { "Pink", 0xf48fb1 },
+        { "Purple", 0x8e44ad }, { "Red", 0xd33a3a }, { "Turquoise", 0x2ec4b6 }, { "White", 0xf2f2f2 }, { "Yellow", 0xf2d33a } };
+
+    /** A team colour (hex) as a whole pogo: the nearest body colour, handle to match, light to match. */
+    static PogoColors pogoColoursFor(String hex) {
+        String body = switch (hex == null ? "" : hex.toLowerCase(Locale.ROOT)) {   // the mod's own team colours
+            case "#ff5555" -> "Red"; case "#5599ff" -> "Blue"; case "#55dd55" -> "Green"; case "#ffdd44" -> "Yellow";
+            case "#ff9933" -> "Orange"; case "#bb77ff" -> "Purple"; case "#ff77cc" -> "Pink"; case "#ffffff" -> "White";
+            case "#aaaaaa" -> "Grey"; case "#55dddd" -> "Turquoise";
+            default -> null;
+        };
+        if (body == null) {   // any other hex: the closest body colour
+            int rgb;
+            try { rgb = Integer.parseInt(hex.replace("#", ""), 16); } catch (RuntimeException ex) { rgb = 0x8a8a8a; }
+            long best = Long.MAX_VALUE;
+            for (Object[] c : BODY_RGB) {
+                int v = (Integer) c[1];
+                long dr = ((rgb >> 16) & 255) - ((v >> 16) & 255), dg = ((rgb >> 8) & 255) - ((v >> 8) & 255), db = (rgb & 255) - (v & 255);
+                long d = dr * dr * 3 + dg * dg * 4 + db * db * 2;
+                if (d < best) { best = d; body = (String) c[0]; }
+            }
+        }
+        String handle = PogoColors.HANDLE.contains(body) ? body : switch (body) {
+            case "Turquoise" -> "Blue"; case "Lime" -> "Green"; case "Brown", "Cream" -> "Orange";
+            default -> "Grey";
+        };
+        String light = switch (body) {
+            case "Red", "Pink" -> "Red"; case "Blue", "Turquoise" -> "Blue"; case "Green", "Lime" -> "Green";
+            case "Purple" -> "Purple";
+            default -> "Amber";
+        };
+        return new PogoColors(body, handle, light);
+    }
+
     /** 0.3.65: arena ice only cracks while that arena's game is live (after GO, before the end). */
     static boolean frozen(String world, int x, int y, int z) {
         Arena a = arenaAt(world, x, y, z);
@@ -344,7 +440,7 @@ final class PogoIceArena {
         int[] g = a.goldSpot;
         if (g != null && now >= a.goldUntil) {
             a.goldSpot = null;
-            world.execute(() -> PogoIce.unGold(world, g[0], g[1], g[2]));
+            world.execute(() -> PogoIce.unGold(world, g[0], g[1], g[2], true));   // 0.4.36: missed: red
             return;
         }
         if (g != null || now < a.nextGoldAt || a.spots.isEmpty()) return;
@@ -425,6 +521,8 @@ final class PogoIceArena {
                         case "spectatorslot" -> { if (a != null) { int k = i(p[1]); if (k >= 0 && k < 4) a.spectators[k] = doubles(p, 2); } }
                         case "box" -> { if (a != null) a.box = new int[] { i(p[1]), i(p[2]), i(p[3]), i(p[4]), i(p[5]), i(p[6]) }; }
                         case "mode" -> { if (a != null) a.teamMode = p[1].equals("team"); }
+                        case "spread" -> { if (a != null) a.spread = !p[1].equals("off"); }         // 0.4.36
+                        case "autoreset" -> { if (a != null) a.autoReset = !p[1].equals("off"); }   // 0.4.36
                         case "teams" -> { if (a != null) a.teamCount = Math.max(2, Math.min(4, i(p[1]))); }
                         case "team" -> {
                             if (a != null) {
@@ -499,6 +597,8 @@ final class PogoIceArena {
             if (a.box != null) out.append("box ").append(a.box[0]).append(' ').append(a.box[1]).append(' ').append(a.box[2]).append(' ')
                 .append(a.box[3]).append(' ').append(a.box[4]).append(' ').append(a.box[5]).append('\n');
             if (a.teamMode) out.append("mode team\n");
+            if (!a.spread) out.append("spread off\n");          // 0.4.36
+            if (!a.autoReset) out.append("autoreset off\n");    // 0.4.36
             if (a.teamCount != 2) out.append("teams ").append(a.teamCount).append('\n');
             for (int k = 0; k < 4; k++) {
                 Team t = a.teams[k];
@@ -662,7 +762,10 @@ final class PogoIceArena {
     private static void end(Arena a, World world, String reason) {
         if (!a.running) return;
         a.running = false;
+        int[] gold = a.goldSpot;
         a.goldSpot = null;   // the reset 3 s later turns it back into ice
+        if (gold != null && !a.autoReset && gold[0] != Integer.MIN_VALUE)   // 0.4.36: no reset coming: plain ice again
+            world.execute(() -> PogoIce.unGold(world, gold[0], gold[1], gold[2], false));
         for (UUID id : a.alive) a.add(a.points, id, PTS_SURVIVE);
         if (a.teamGame) { endTeams(a, world, reason); return; }
         List<UUID> order = standings(a);
@@ -689,12 +792,8 @@ final class PogoIceArena {
                 + a.stomps.getOrDefault(id, 0) + " stomps, " + a.iceBroken.getOrDefault(id, 0) + " ice, "
                 + a.golds.getOrDefault(id, 0) + " gold)");
         }
-        tell(a, "Arena resets in 3 s.");
         PogoLog.log("[PogoJump] ice arena " + a.name + " game over: " + title + " (" + reason + ")");
-        new Thread(() -> {
-            try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
-            try { world.execute(() -> resetNow(a, world)); } catch (RuntimeException ignored) { }
-        }, "PogoJump-ice-reset").start();
+        resetAfterGame(a, world);   // 0.4.36: only if auto reset is on
     }
 
     /** 0.4.20: results for a team game (survival points already added). */
@@ -738,8 +837,14 @@ final class PogoIceArena {
                 + a.stomps.getOrDefault(id, 0) + " stomps, " + a.iceBroken.getOrDefault(id, 0) + " ice, "
                 + a.golds.getOrDefault(id, 0) + " gold)");
         }
-        tell(a, "Arena resets in 3 s.");
         PogoLog.log("[PogoJump] ice arena " + a.name + " team game over: " + title + " (" + reason + ")");
+        resetAfterGame(a, world);   // 0.4.36: only if auto reset is on
+    }
+
+    /** 0.4.36: perfect ice again 3 s after the game, unless the arena's auto reset is off. */
+    private static void resetAfterGame(Arena a, World world) {
+        if (!a.autoReset) { tell(a, "The ice stays as it is (auto reset is off)."); return; }
+        tell(a, "Arena resets in 3 s.");
         new Thread(() -> {
             try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
             try { world.execute(() -> resetNow(a, world)); } catch (RuntimeException ignored) { }
@@ -888,6 +993,70 @@ final class PogoIceArena {
         }
     }
 
+    /** 0.4.38: players being put on a pogo at the start of a game -> until when we keep trying, and the
+     *  pogo spawned for them (null until spawned). */
+    private static final class AutoMount {
+        final long until;
+        Ref<EntityStore> pogo;
+        long spawnedAt;
+        AutoMount(long until) { this.until = until; }
+    }
+    private static final Map<UUID, AutoMount> AUTO_MOUNTS = new ConcurrentHashMap<>();
+    /** 0.4.38: pogos spawned for an auto-mount (the start-of-game sweep leaves them alone). */
+    private static final Set<Ref<EntityStore>> AUTO_POGOS = ConcurrentHashMap.newKeySet();
+
+    /** 0.4.38 (player tick): on their pogo for the game. Uses a pogo from their inventory, or a free one
+     *  if they have none. Team players wait until they've landed from the teleport onto the ice. */
+    private static void autoMountTick(Arena a, UUID id, Ref<EntityStore> ref, TransformComponent t,
+                                      ArchetypeChunk<EntityStore> chunk, int index, CommandBuffer<EntityStore> commands) {
+        AutoMount m = AUTO_MOUNTS.get(id);
+        if (m == null) return;
+        long now = System.nanoTime();
+        var rideType = PogoRide.RIDE_TYPE;
+        boolean riding = rideType != null && PogoRide.riding(chunk.getComponent(index, rideType));
+        if (riding || now > m.until || !a.running || !a.alive.contains(id)) {
+            AUTO_MOUNTS.remove(id);
+            if (m.pogo != null) AUTO_POGOS.remove(m.pogo);   // not ridden: the sweep takes it
+            return;
+        }
+        if (now < a.entryGraceUntil || commands.getComponent(ref, Teleport.getComponentType()) != null) return;   // still landing
+        if (m.pogo == null) {
+            boolean had = SpawnPogoInteraction.takePogoItem(ref, commands);
+            HeadRotation head = chunk.getComponent(index, HeadRotation.getComponentType());
+            float yaw = head != null ? head.getRotation().yaw() : t.getRotation().yaw();
+            m.pogo = SpawnPogoInteraction.spawnAt(commands, ref, new Vector3d(t.getPosition()), yaw);
+            if (m.pogo == null) { AUTO_MOUNTS.remove(id); if (had) PogoRide.givePogo(ref, commands); return; }
+            AUTO_POGOS.add(m.pogo);
+            m.spawnedAt = now;
+            PogoLog.log("[PogoJump] ice arena " + a.name + ": auto-mount " + id + (had ? " (their pogo)" : " (a free pogo)"));
+            return;   // the pogo exists from the next tick
+        }
+        if (!m.pogo.isValid()) {
+            if (now - m.spawnedAt > 1_000_000_000L) { AUTO_POGOS.remove(m.pogo); m.pogo = null; }   // it went missing: spawn another
+            return;
+        }
+        if (PogoRide.autoMount(m.pogo, ref, commands)) {
+            AUTO_MOUNTS.remove(id);
+            AUTO_POGOS.remove(m.pogo);
+        }
+    }
+
+    private static boolean autoMountsPending(Arena a) {
+        for (UUID id : AUTO_MOUNTS.keySet()) if (a.alive.contains(id)) return true;
+        return false;
+    }
+
+    /** 0.4.38: any running arena (countdown or live) whose wall this point is inside. */
+    private static Arena runningArenaAround(String world, Vector3d p) {
+        for (Arena a : arenas()) if (a.running && a.world.equals(world) && insideWall(a, p)) return a;
+        return null;
+    }
+
+    private static boolean anyRunning() {
+        for (Arena a : arenas()) if (a.running) return true;
+        return false;
+    }
+
     private static Arena liveArenaAround(String world, Vector3d p) {
         for (Arena a : arenas()) if (a.live() && a.world.equals(world) && insideWall(a, p)) return a;
         return null;
@@ -911,7 +1080,7 @@ final class PogoIceArena {
 
         @Override public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk,
                                    @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commands) {
-            if (!anyLive()) {
+            if (!anyRunning()) {   // 0.4.38: from the countdown on (was: once live)
                 if (!idleSince.isEmpty()) idleSince.clear();
                 return;
             }
@@ -921,9 +1090,19 @@ final class PogoIceArena {
             Ref<EntityStore> ref = chunk.getReferenceTo(index);
             TransformComponent t = chunk.getComponent(index, TransformComponent.getComponentType());
             World world = store.getExternalData().getWorld();
-            if (t == null || liveArenaAround(world.getName(), t.getPosition()) == null) { idleSince.remove(ref); return; }
+            Arena around = t == null ? null : runningArenaAround(world.getName(), t.getPosition());
+            if (around == null) { idleSince.remove(ref); return; }
             var rideType = PogoRide.RIDE_TYPE;
             if (rideType != null && chunk.getComponent(index, rideType) != null) { idleSince.remove(ref); return; }   // being ridden
+            if (AUTO_POGOS.contains(ref)) return;   // 0.4.38: spawned to auto-mount someone
+            if (!around.live() && autoMountsPending(around)) return;   // 0.4.38: wait until everyone's on
+            if (!around.live()) {   // 0.4.38: countdown: old pogos left in the arena go straight away
+                idleSince.remove(ref);
+                PogoBreakSystems.forgetCracks(ref);
+                commands.removeEntity(ref, com.hypixel.hytale.component.RemoveReason.REMOVE);
+                PogoLog.log("[PogoJump] ice arena " + around.name + ": removed a pogo left in the arena");
+                return;
+            }
             long now = System.nanoTime();
             Long since = idleSince.putIfAbsent(ref, now);
             if (since == null || now - since < OFF_POGO_NANOS + 1_000_000_000L) return;   // 1 s after the warning runs out
@@ -982,6 +1161,7 @@ final class PogoIceArena {
                     else if (playing && !inside) wallTeleport(ref, clampInside(a, p), t, chunk, index, commands);
                     else if (!playing && inside) wallTeleport(ref, pushOutside(a, p), t, chunk, index, commands);
                     shimmer(a, world, id, p);
+                    if (playing) autoMountTick(a, id, ref, t, chunk, index, commands);   // 0.4.38
                     if (playing && a.live() && p.y < a.loseHeight()) knockOut(a, world, id, playerRef);
                     else if (playing && a.live()) {
                         var rideType = PogoRide.RIDE_TYPE;
@@ -992,6 +1172,7 @@ final class PogoIceArena {
                 if (a.players.containsKey(id) && (a.running || System.nanoTime() < a.resultsUntil)) hudArena = a;
             }
             if (player != null && playerRef != null) PogoArenaHud.show(player, playerRef, hudArena, id);
+            if (id != null) nameplateTag(chunk, index, id);   // 0.4.37
         }
 
         /** Countdown to GO, then the end-of-game clock. Any player's tick drives it (titles are de-duplicated). */
@@ -1027,7 +1208,7 @@ final class PogoIceArena {
 
     static AbstractCommandCollection command() {
         AbstractCommandCollection root = new AbstractCommandCollection("pogoice",
-            "Pogo ice arenas: pos1, pos2, create, rescan, reset, losey, spectator, setgamemode, setnumberofteams, setteamspawn, repair, respawn, start, stop, info, list, delete") { };
+            "Pogo ice arenas: pos1, pos2, create, rescan, reset, losey, spread, autoreset, spectator, setgamemode, setnumberofteams, setteamspawn, repair, respawn, start, stop, info, list, delete") { };
         root.requireNoPermission();
         root.addSubCommand(new PosCommand(true));
         root.addSubCommand(new PosCommand(false));
@@ -1035,6 +1216,8 @@ final class PogoIceArena {
         root.addSubCommand(new RescanCommand());
         root.addSubCommand(new ResetCommand());
         root.addSubCommand(new LoseYCommand());
+        root.addSubCommand(new OnOffCommand("spread", "Landings also crack the 8 blocks around (on by default)", true));       // 0.4.36
+        root.addSubCommand(new OnOffCommand("autoreset", "Perfect ice again when a game ends and starts (on by default)", false)); // 0.4.36
         root.addSubCommand(new SpectatorCommand());
         root.addSubCommand(new GameModeCommand());
         root.addSubCommand(new TeamCountCommand());
@@ -1103,6 +1286,7 @@ final class PogoIceArena {
         TEAM_NAME_TYPE = PogoArgs.choices("Red", "Blue", "Green", "Yellow"),
         COLOUR_TYPE = PogoArgs.choices(COLOUR_CHOICES),
         MODE_TYPE = PogoArgs.choices("normal", "team"),
+        ON_OFF_TYPE = PogoArgs.choices("on", "off"),
         TEAM_COUNT_TYPE = PogoArgs.choices("2", "3", "4");
     private static final Map<String, com.hypixel.hytale.server.core.command.system.arguments.types.SingleArgumentType<String>> EXTRA_CHOICES = Map.of(
         "spectator spot", SPOT_TYPE, "stage", STAGE_TYPE, "seconds", SECONDS_TYPE,
@@ -1260,6 +1444,7 @@ final class PogoIceArena {
                 System.arraycopy(old.spectators, 0, a.spectators, 0, 4);
                 System.arraycopy(old.teams, 0, a.teams, 0, 4);
                 a.teamMode = old.teamMode; a.teamCount = old.teamCount;
+                a.spread = old.spread; a.autoReset = old.autoReset;   // 0.4.36
             }
             long started = System.nanoTime();
             Scan scan = scan(world, a.scanBox());
@@ -1319,6 +1504,34 @@ final class PogoIceArena {
             if (w == null) { say(player, "World " + a.world + " isn't loaded."); return; }
             if (w == world) say(player, "Reset " + resetNow(a, w) + " / " + a.spots.size() + " ice blocks.");
             else { w.execute(() -> resetNow(a, w)); say(player, "Resetting " + a.spots.size() + " ice blocks in " + a.world + "."); }
+        }
+    }
+
+    /** 0.4.36: /pogoice spread <arena> on|off and /pogoice autoreset <arena> on|off. */
+    private static final class OnOffCommand extends Named {
+        private final RequiredArg<String> value = withRequiredArg("on or off", "on or off", ON_OFF_TYPE);
+        private final boolean spread;
+        OnOffCommand(String name, String desc, boolean spread) { super(name, desc); this.spread = spread; }
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull Store<EntityStore> store,
+            @Nonnull Ref<EntityStore> ref, @Nonnull PlayerRef player, @Nonnull World world) {
+            if (!PogoAdmin.check(player)) return;
+            Arena a = need(player, arena.get(context));
+            if (a == null) return;
+            String v = value.get(context).trim().toLowerCase(Locale.ROOT);
+            boolean on;
+            if (v.equals("on") || v.equals("true") || v.equals("yes")) on = true;
+            else if (v.equals("off") || v.equals("false") || v.equals("no")) on = false;
+            else { say(player, "Use on or off."); return; }
+            if (spread) {
+                a.spread = on;
+                say(player, "\"" + a.name + "\": spreading " + (on ? "on. A landing also cracks the 8 blocks around it (one stage less), "
+                    + "and a broken red block turns the blocks around it red." : "off. Only the block you land on cracks."));
+            } else {
+                a.autoReset = on;
+                say(player, "\"" + a.name + "\": auto reset " + (on ? "on. Perfect ice when a game starts and 3 s after it ends."
+                    : "off. The ice stays as it is between games: use /pogoice reset " + a.name + ", or repair and respawn timers."));
+            }
+            save();
         }
     }
 
@@ -1576,7 +1789,7 @@ final class PogoIceArena {
             if (a.spots.isEmpty()) { say(player, "\"" + a.name + "\" has no ice. Build it, then /pogoice rescan " + a.name + "."); return; }
             if (a.running) { say(player, "A game is already running (/pogoice stop " + a.name + ")."); return; }
             int secs = Math.max(10, Math.min(3600, secondsIn));
-            resetNow(a, world);
+            if (a.autoReset) resetNow(a, world);   // 0.4.36: auto reset off: play on the ice as it is
             a.alive.clear(); a.players.clear(); a.names.clear(); a.points.clear(); a.kos.clear();
             a.iceBroken.clear(); a.stomps.clear(); a.lastHole.clear(); a.outTeleportAt.clear();
             a.outOrder.clear(); a.stompPaid.clear(); a.golds.clear(); a.goldSpot = null;
@@ -1625,6 +1838,7 @@ final class PogoIceArena {
             a.startedWith = a.alive.size();
             long now = System.nanoTime();
             a.goAt = now + COUNTDOWN_NANOS;
+            for (UUID id : a.alive) AUTO_MOUNTS.put(id, new AutoMount(a.goAt + 3_000_000_000L));   // 0.4.38: everyone on a pogo
             a.nextGoldAt = a.goAt + GOLD_EVERY_NANOS;
             a.endAt = a.goAt + secs * 1_000_000_000L;
             a.lastAnnounced = -1;
@@ -1759,6 +1973,7 @@ final class PogoIceArena {
                 + " | spectators to " + String.format(Locale.ROOT, "%.1f %.1f %.1f", spot[0], spot[1], spot[2])
                 + (a.hasSpectator() ? " (one of the arena's " + a.spectatorCount() + ")" : spectatorSpot != null && a.world.equals(spectatorWorld) ? " (server-wide)" : " (arena edge)")
                 + teamInfo
+                + " | spreading " + (a.spread ? "on" : "off") + ", auto reset " + (a.autoReset ? "on" : "off")   // 0.4.36
                 + " | " + timers(a.settings)
                 + " | game: " + (a.running ? a.alive.size() + " standing, " + Math.max(0, (int) ((a.endAt - System.nanoTime()) / 1e9)) + " s left" : "not running"));
         }

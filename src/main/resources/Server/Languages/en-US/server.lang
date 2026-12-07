@@ -10,3 +10,7 @@ items.PogoJump_Ice_Crack1.name = Cracked Ice Block (1)
 items.PogoJump_Ice_Crack2.name = Cracked Ice Block (2)
 items.PogoJump_Ice_Crack3.name = Cracked Ice Block (3)
 items.PogoJump_Ice_Gold.name = Golden Ice Block
+items.PogoJump_Ice_Ghost0.name = Ice Block (falling through)
+items.PogoJump_Ice_Ghost1.name = Ice Block (falling through)
+items.PogoJump_Ice_Ghost2.name = Ice Block (falling through)
+items.PogoJump_Ice_Ghost3.name = Ice Block (falling through)

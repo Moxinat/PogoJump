@@ -80,8 +80,13 @@ final class PogoPresents {
         for (Spot s : POP_AT.keySet())   // one at a time per area (per kind of drop)
             if (s.world() == world && s.kind() == kind
                 && Math.hypot(Math.hypot(s.x() + 0.5 - feet.x, s.z() + 0.5 - feet.z), s.y() - feet.y) < kind.spacing) return;
-        if (PogoIceArena.insideAnyArena(world.getName(), feet)) return;
-        String name = kind.blocks[ThreadLocalRandom.current().nextInt(kind.blocks.length)];
+        // 0.4.36: in ice arenas only the small drops (they can't hide a block's colour): no presents.
+        String[] pool = kind.blocks;
+        if (PogoIceArena.insideAnyArena(world.getName(), feet)) {
+            pool = java.util.Arrays.stream(kind.blocks).filter(b -> !b.startsWith("PogoJump_Present_")).toArray(String[]::new);
+            if (pool.length == 0) return;
+        }
+        String name = pool[ThreadLocalRandom.current().nextInt(pool.length)];
         int id = BlockType.getAssetMap().getIndex(name);
         BlockType present = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
         if (present == null || id == BlockType.EMPTY_ID) {
@@ -138,6 +143,14 @@ final class PogoPresents {
         if (section == null || !section.isValid()) return false;
         return BlockOperations.setBlock(chunks, section, spot.x(), spot.y(), spot.z(), BlockType.EMPTY_ID,
             BlockType.EMPTY, RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, SetBlockSettings.NO_DROP_ITEMS);
+    }
+
+    /** 0.4.36 world thread: the ice under this spot broke: a drop standing here goes with it. */
+    static void clearAt(World world, int x, int y, int z) {
+        for (Spot s : POP_AT.keySet()) {
+            if (s.world() != world || s.x() != x || s.y() != y || s.z() != z) continue;
+            if (POP_AT.remove(s) != null) remove(s);
+        }
     }
 
     /** Server shutting down: remove every present now, so none are left in the save. Waits up to 3 s per world. */

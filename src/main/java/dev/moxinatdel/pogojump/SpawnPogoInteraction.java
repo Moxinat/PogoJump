@@ -101,6 +101,17 @@ public final class SpawnPogoInteraction extends SimpleInstantInteraction {
             commands.getComponent(user, com.hypixel.hytale.server.core.modules.entity.component.HeadRotation.getComponentType());
         if (headRot != null) lookYaw = headRot.getRotation().yaw();
         float placeYaw = lookYaw;   // 0.3.44: the model's front already faces the way you look (light away from you)
+        spawnAt(commands, user, position, placeYaw);
+        PogoLog.log("[PogoJump] Spawned pogo at " + position);
+        consumeHeldPogo(user, commands);
+    }
+
+    /** 0.4.38: spawn a placed pogo here, in the user's look (also used by the ice arena's auto-mount).
+     *  The returned ref is valid once the command buffer runs (next tick). */
+    static Ref<EntityStore> spawnAt(CommandBuffer<EntityStore> commands, Ref<EntityStore> user, Vector3d position, float placeYaw) {
+        ModelAsset asset = ModelAsset.getAssetMap().getAsset(PogoRide.lookOf(user, commands).propModelId());
+        if (asset == null) asset = ModelAsset.getAssetMap().getAsset("PogoStick");
+        if (asset == null) return null;
         Rotation3f rotation = new Rotation3f(0f, placeYaw, 0f);
         Model model = Model.createScaledModel(asset, 1f);
         Holder<EntityStore> holder = EntityStore.REGISTRY.newHolder();
@@ -123,9 +134,29 @@ public final class SpawnPogoInteraction extends SimpleInstantInteraction {
         interactions.setInteractionId(InteractionType.Use, "PogoJump_UseEntity");
         holder.addComponent(Interactions.getComponentType(), interactions);
 
-        commands.addEntity(holder, AddReason.SPAWN);
-        PogoLog.log("[PogoJump] Spawned pogo at " + position);
-        consumeHeldPogo(user, commands);
+        return commands.addEntity(holder, AddReason.SPAWN);
+    }
+
+    /** 0.4.38: take one pogo item out of the player's hotbar or storage (creative keeps it).
+     *  False if they have none. */
+    static boolean takePogoItem(Ref<EntityStore> user, CommandBuffer<EntityStore> commands) {
+        var p = commands.getComponent(user, com.hypixel.hytale.server.core.entity.entities.Player.getComponentType());
+        var hotbar = commands.getComponent(user, com.hypixel.hytale.server.core.inventory.InventoryComponent.Hotbar.getComponentType());
+        var storage = commands.getComponent(user, com.hypixel.hytale.server.core.inventory.InventoryComponent.Storage.getComponentType());
+        for (var inv : new com.hypixel.hytale.server.core.inventory.container.ItemContainer[] {
+                hotbar == null ? null : hotbar.getInventory(), storage == null ? null : storage.getInventory() }) {
+            if (inv == null) continue;
+            for (short slot = 0; slot < inv.getCapacity(); slot++) {
+                var stack = inv.getItemStack(slot);
+                if (com.hypixel.hytale.server.core.inventory.ItemStack.isEmpty(stack) || !PogoSkinRegistry.isPogoItem(stack.getItemId())) continue;
+                if (p != null && p.getGameMode() == com.hypixel.hytale.protocol.GameMode.Creative) return true;
+                var next = stack.getQuantity() <= 1 ? com.hypixel.hytale.server.core.inventory.ItemStack.EMPTY
+                    : stack.withQuantity(stack.getQuantity() - 1);
+                inv.setItemStackForSlot(slot, next, false);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 0.3.4: reach for placing (blocks), same as before. */

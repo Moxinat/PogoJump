@@ -51,6 +51,7 @@ final class PogoSnow {
     }
 
     private static void place(World world, Vector3d feet) {
+        if (PogoIceArena.insideAnyArena(world.getName(), feet)) return;   // 0.4.36: snow would hide the ice colours
         int id = BlockType.getAssetMap().getIndex(SNOW_BLOCK);
         BlockType snow = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
         if (snow == null || id == BlockType.EMPTY_ID) {

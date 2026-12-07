@@ -2,6 +2,44 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.38: on your pogo at the start, old pogos cleared
+
+- **Everyone is put on a pogo when a game starts.**
+  - Normal mode: as soon as you start the game.
+  - Team mode: once you've landed in the arena from your pad.
+  - It uses a pogo from your inventory if you have one, or gives you one if you don't. Anyone already riding stays as they are.
+- **Getting knocked out takes you off your pogo** and puts it in your inventory before you're teleported to your pad or the spectator spot. (This already happened; no change.)
+- **Old pogos in the arena are removed when a game starts**, during the countdown, once everyone is on theirs. That covers pogos left from a wipeout after the last game ended, or from riding around between games. Before, they were only removed 5-10 s into the game. Ones that are being ridden aren't touched.
+- Under the hood: the code that puts you on a pogo when you press F is now shared with the auto-mount, so both work the same way.
+
+## PogoJump 0.4.37: team names over heads
+
+- **In team games, your team's name shows after yours over your head**, like `DEL [Monsters]`. It goes back to your plain name when you're out or the game ends.
+- Nameplates are plain text in the game, so the name can't be coloured. The team-coloured pogo (0.4.36) shows the colour.
+- If you log out mid-game, the game sets your nameplate fresh when you log back in, so the tag can't get stuck.
+
+## PogoJump 0.4.36: ice arena update, wipeout camera
+
+### Ice arenas
+- **Land on red and you go down.** The pogo used to bounce you off a red block just as it broke. Now landing on red (or stomping cracked ice) cancels the bounce.
+- **Falling through:** when arena ice breaks, the 8 blocks around it lose their hitbox for 0.3 s, so the pogo's wide hitbox can't leave you sitting on the edge. Anyone standing on one of those blocks falls too: the block under them breaks for real, and the knockout points go to whoever broke the red one. It stops there: no chain.
+  - This happens whenever arena ice breaks, including from standing still.
+- **Spreading** (arena setting, on by default): a landing also cracks the 8 blocks around it to one stage less, never making them better.
+  - Green: nothing around. Yellow: green around. Red: yellow around. Broken: red around (plus the fall-through above).
+  - Standing still doesn't spread.
+  - `/pogoice spread <arena> on|off`
+- **Auto reset** (arena setting, on by default): `/pogoice autoreset <arena> on|off`. Off: no reset when a game ends or starts, so the ice stays as it is for `reset`, `repair` and `respawn` to handle.
+- **Golden ice:** when it appears, the blocks around it crack to yellow. Grab it and it turns green (was red); miss it and it turns red (was back to full ice).
+- **Team games:** everyone's pogo turns their team's colour (nearest pogo colour to the team colour, handle and light to match). Skins are off for the game. It goes back to your own pogo when you're out or the game ends.
+- **Drops in arenas:** no Snowman snow patches and no presents, since they could hide a block's colour. The small ones (candy canes, winter rolls, stockings, baubles) are allowed now. A drop standing on ice that breaks goes with it.
+- `/pogoice info` shows spreading and auto reset.
+
+### Wipeouts
+- **The camera stays in third person through a wipeout** (1.6 s), so you see the splat. It goes back to first person when you get up. Other ways of getting off still switch straight away.
+
+### Not done
+- **Coloured player names:** the game's nameplates are plain text, so names can't be coloured. The team-coloured pogo shows your team instead (and 0.4.37 adds the team name).
+
 ## PogoJump 0.4.35: new skin prices
 
 | Skin | Coins |
