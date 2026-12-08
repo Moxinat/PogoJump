@@ -24,8 +24,20 @@ final class PogoSoundShop {
 
     enum Slot { BOUNCE, BOOST, EXTRA, SPRINT }
 
-    /** boostOnlyEveryMs > 0: only plays on a boost, and at most once per that long (the ho-ho-ho). */
-    record Sound(String id, String name, int price, long boostOnlyEveryMs, String... events) {}
+    /** boostOnlyEveryMs > 0: only plays on a boost, and at most once per that long (the ho-ho-ho).
+     *  0.4.42: landEvents play when you touch down (the rest play as you take off), and randomEvent
+     *  plays now and then on a take-off, at most once per randomEveryMs (the reindeer's snort). */
+    record Sound(String id, String name, int price, long boostOnlyEveryMs, String[] events,
+                 String[] landEvents, String randomEvent, long randomEveryMs) {
+        Sound(String id, String name, int price, long boostOnlyEveryMs, String... events) {
+            this(id, name, price, boostOnlyEveryMs, events, new String[0], null, 0);
+        }
+        Sound onLand(String... land) { return new Sound(id, name, price, boostOnlyEveryMs, events, land, randomEvent, randomEveryMs); }
+        Sound sometimes(String event, long everyMs) { return new Sound(id, name, price, boostOnlyEveryMs, events, landEvents, event, everyMs); }
+    }
+
+    /** 0.4.42: chance per take-off that a waiting random sound plays (once its cooldown is over). */
+    static final double RANDOM_CHANCE = 0.2;
 
     static final String OFF = "off";
 
@@ -41,6 +53,15 @@ final class PogoSoundShop {
         new Sound("snow_crunch", "Snow Crunch", 80, 0, PogoSounds.SNOWMAN_BOUNCE),
         new Sound("elf_bell", "Elf Bell", 120, 0, "SFX_PogoJump_ElfBell"),
         new Sound("hohoho", "Ho Ho Ho", 150, 60_000, "SFX_PogoJump_HoHoHo"),
+        // 0.4.42: DEL's own sounds for the Reindeer, Christmas Tree and Present pogos
+        new Sound("hooves", "Reindeer Hooves", 120, 0, "SFX_PogoJump_Reindeer_Clop")
+            .sometimes("SFX_PogoJump_Reindeer_Call", 60_000),                     // a snort or a grunt, once a minute at most
+        new Sound("tree_sounds", "Tree Rustle", 120, 0, "SFX_PogoJump_Tree_Rustle")
+            .onLand("SFX_PogoJump_Tree_Hit")
+            .sometimes("SFX_PogoJump_Tree_Crack", 120_000),                       // a branch crack, once every 2 minutes at most
+        new Sound("gift_box", "Gift Box", 120, 0, "SFX_PogoJump_Present_Box"),
+        new Sound("gift_boost", "Gift Boost", 120, 0, PogoSounds.BOOST_SPRING, PogoSounds.BOOST_JUMP,
+            PogoSounds.FESTIVE_WOOSH, "SFX_PogoJump_Present_Chime"),
         // the trails' sounds (free with the trail)
         new Sound("twinkle", "Twinkle", 60, 0, "SFX_PogoJump_Trail_Twinkle"),
         new Sound("fire", "Fire Crackle", 60, 0, "SFX_PogoJump_Trail_Fire"),
@@ -55,7 +76,8 @@ final class PogoSoundShop {
         new Sound("party", "Party Pop", 60, 0, "SFX_PogoJump_Trail_Party"),
         new Sound("squeak", "Squeak", 60, 0, "SFX_PogoJump_Trail_Squeak"),
         new Sound("rainbow", "Rainbow Hit", 60, 0, "SFX_PogoJump_Trail_Rainbow"),
-        new Sound("flutter", "Flutter", 60, 0, "SFX_PogoJump_Trail_Flutter"));
+        new Sound("flutter", "Flutter", 60, 0, "SFX_PogoJump_Trail_Flutter"),
+        new Sound("surprise", "Surprise", 100, 0, "SFX_PogoJump_Surprise"));   // 0.4.42
 
     /** Trail id -> the sound that comes with it. */
     static final Map<String, String> TRAIL_SOUNDS = Map.ofEntries(
@@ -79,7 +101,10 @@ final class PogoSoundShop {
             case SNOWMAN -> new String[] { "boing", "festive_boost", "snow_crunch", OFF };
             case SANTA -> new String[] { "boing", "festive_boost", "hohoho", "sleigh" };
             case ELF -> new String[] { "boing", "festive_boost", "elf_bell", "sleigh" };
-            default -> new String[] { "boing", "festive_boost", "jingle", "sleigh" };   // candy cane, reindeer, present, tree
+            case REINDEER -> new String[] { "boing", "festive_boost", "hooves", "sleigh" };   // 0.4.42
+            case TREE -> new String[] { "boing", "festive_boost", "tree_sounds", "sleigh" };  // 0.4.42
+            case PRESENT -> new String[] { "boing", "gift_boost", "gift_box", "sleigh" };     // 0.4.42
+            default -> new String[] { "boing", "festive_boost", "jingle", "sleigh" };   // candy cane
         };
     }
 

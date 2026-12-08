@@ -89,6 +89,7 @@ public final class PogoRide implements Component<EntityStore> {
     long noBounceUntil;    // 0.4.36: landed on ice that breaks: no launch until then
     boolean crashCam;      // 0.4.36: wiping out: keep third person until you get back up
     long platformPushAt;
+    boolean soundGrounded;   // 0.4.42: last tick's ground state, for landing sounds
     long stompStartAt;   // 0.3.31: when stomp mode began (the dive waits, then eases in)
     private boolean playerSide;
     private boolean flipPaid;   // 0.3.57: this bounce already paid its flip coin
@@ -2653,6 +2654,8 @@ public final class PogoRide implements Component<EntityStore> {
                         }
                     }
                 }
+                if (grounded && !state.soundGrounded && bounce.groundKnown()) PogoSounds.land(state.riderId, self, commands);   // 0.4.42
+                state.soundGrounded = grounded;
                 if (!controllerHeld && !frame.events().isEmpty()) {
                     diag(state, "input ignored: pogo controller is not the item in hand");
                 }

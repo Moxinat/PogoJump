@@ -514,7 +514,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             }
             playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Bought the " + snd.name()
                 + " sound for " + snd.price() + " coins (" + saved.getCoins() + " left). Pick it in a sound slot."));
-            PogoSounds.coin(playerRef);
+            PogoSounds.purchase(playerRef);   // 0.4.42
         } else if ("customize".equals(tab) && data.preset != null) {   // 0.4.41: picked a preset slot
             try {
                 int i = Integer.parseInt(data.preset.trim());
@@ -569,7 +569,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             if (buying) {
                 playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Bought the " + t.name()
                     + " trail for " + t.price() + " coins (" + saved.getCoins() + " left)."));
-                PogoSounds.coin(playerRef);
+                PogoSounds.purchase(playerRef);   // 0.4.42
             }
             PogoTrails.set(playerRef.getUuid(), t.id());   // a ride in progress swaps it on its next tick
         } else if ("customize".equals(tab) && data.drop != null) {   // 0.4.39
@@ -584,7 +584,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             if (buying) {
                 playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Bought the " + d.name()
                     + " drop for " + d.price() + " coins (" + saved.getCoins() + " left)."));
-                PogoSounds.coin(playerRef);
+                PogoSounds.purchase(playerRef);   // 0.4.42
             }
             PogoDrops.set(playerRef.getUuid(), d.id());   // the next bounce uses it
         } else if ("customize".equals(tab) && data.color != null) {
@@ -610,7 +610,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             if (saved != null && skin != null && saved.buySkin(skin.id())) {
                 playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Bought " + skin.displayName()
                     + " for " + skin.requiredScore() + " coins (" + saved.getCoins() + " left)."));
-                PogoSounds.coin(playerRef);
+                PogoSounds.purchase(playerRef);   // 0.4.42
                 previewSkinId = skin.id();
                 if (store.getComponent(ref, rideType) == ride) PogoRide.equipSkin(ref, store, rideType, ride, skin.id());
             } else {

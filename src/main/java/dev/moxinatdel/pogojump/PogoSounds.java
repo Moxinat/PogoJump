@@ -207,6 +207,32 @@ final class PogoSounds {
             LAST_LIMITED.put(key, now);
         }
         for (String event : sound.events()) on(event, riderRef, access);
+        if (sound.randomEvent() != null) {   // 0.4.42: now and then, with a cooldown
+            long now = System.currentTimeMillis();
+            String key = rider + ":random:" + soundId;
+            Long last = LAST_LIMITED.get(key);
+            if ((last == null || now - last >= sound.randomEveryMs())
+                && java.util.concurrent.ThreadLocalRandom.current().nextDouble() < PogoSoundShop.RANDOM_CHANCE) {
+                LAST_LIMITED.put(key, now);
+                on(sound.randomEvent(), riderRef, access);
+            }
+        }
+    }
+
+    /** 0.4.42: touching down: the landing part of the rider's slot sounds (the tree's thud). */
+    static void land(UUID rider, com.hypixel.hytale.component.Ref<EntityStore> riderRef, ComponentAccessor<EntityStore> access) {
+        java.util.Set<String> played = new java.util.HashSet<>(4);
+        for (String id : slots(rider)) {
+            if (id == null || !played.add(id)) continue;
+            PogoSoundShop.Sound sound = PogoSoundShop.get(id).orElse(null);
+            if (sound == null) continue;
+            for (String event : sound.landEvents()) on(event, riderRef, access);
+        }
+    }
+
+    /** 0.4.42: buying anything in the menu (DEL's purchase sound at 50%), only that player hears it. */
+    static void purchase(PlayerRef player) {
+        toPlayer("SFX_PogoJump_Purchase", player);
     }
 
     /** 0.4.41: the Customize tab's Play button: the sound, only for this player. A new Play cuts the
@@ -215,7 +241,8 @@ final class PogoSounds {
                         ComponentAccessor<EntityStore> access) {
         PogoSoundShop.Sound sound = PogoSoundShop.get(soundId).orElse(null);
         if (sound == null || player == null) return;
-        int[] idx = java.util.Arrays.stream(sound.events()).mapToInt(PogoSounds::index)
+        int[] idx = java.util.stream.Stream.concat(java.util.Arrays.stream(sound.events()), java.util.Arrays.stream(sound.landEvents()))
+            .mapToInt(PogoSounds::index)
             .filter(i -> i != SoundEvent.EMPTY_ID).toArray();
         if (idx.length == 0) return;
         try {

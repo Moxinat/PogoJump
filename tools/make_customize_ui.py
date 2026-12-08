@@ -129,8 +129,9 @@ def trails(ind):
 
 # 0.4.41: sounds (same order as PogoSoundShop.ALL)
 SOUNDS = ["boing", "classic_boost", "festive_boost", "jingle", "sleigh", "crunch", "snow_crunch", "elf_bell", "hohoho",
+          "hooves", "tree_sounds", "gift_box", "gift_boost",
           "twinkle", "fire", "splash", "sparkle", "rustle", "zap", "pop", "tinkle", "slime", "void", "party", "squeak",
-          "rainbow", "flutter"]
+          "rainbow", "flutter", "surprise"]
 SH = 92
 
 def sound_card(i, ind):

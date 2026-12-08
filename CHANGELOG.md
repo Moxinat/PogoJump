@@ -2,6 +2,24 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.42: Reindeer, Christmas Tree and Present sounds, drop sounds, purchase sound
+
+### New skin sounds (DEL's own sound files)
+- **Reindeer Hooves** (Reindeer's Extra sound): one hoof clop per bounce. The four clops of the horse-walking sound are cut into separate files and picked at random. Now and then a deer snort or grunt (either one, at random), at most once a minute.
+- **Tree Rustle** (Christmas Tree's Extra sound): rustling leaves as you jump and a wooden tree hit when you land. Now and then a branch crack, at most once every 2 minutes.
+  - **New: sounds can play on landing**, not just on take-off.
+- **Gift Box** (Present's Extra sound): a box sound at 35%, then a cardboard box closing straight after.
+- **Gift Boost** (Present's Boost sound): the Festive Boost plus a festive notification chime at 25%.
+- These come free with their skin, or cost 120 coins each in the sound shop. Equipping the skin puts them in its slots.
+- **Surprise**: a new sound in the shop (100 coins).
+
+### Drop sounds
+- **A glass cling when a bauble lands** (Baubles and Tree Gifts drops).
+- **A coin drop when a candy cane, winter roll or stocking lands** (Holiday Bits).
+
+### Purchase sound
+- **Buying anything** (a skin, trail, drop or sound) plays a purchase chime at 50% instead of the coin pickup sound.
+
 ## PogoJump 0.4.41: sound shop, sound slots, presets
 
 ### Sounds

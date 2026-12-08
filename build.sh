@@ -2,7 +2,7 @@
 # Same as build.bat for Linux/macOS.
 set -e
 cd "$(dirname "$0")"
-VERSION=0.4.41
+VERSION=0.4.42
 SERVER_JAR=../libs/HytaleServer.jar; [ -f libs/HytaleServer.jar ] && SERVER_JAR=libs/HytaleServer.jar
 rm -rf build && mkdir -p build/classes
 javac --release 25 -nowarn -d build/classes -cp "$SERVER_JAR" src/main/java/dev/moxinatdel/pogojump/*.java

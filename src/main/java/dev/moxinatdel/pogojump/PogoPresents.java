@@ -117,6 +117,13 @@ final class PogoPresents {
                 PogoLog.log("[PogoJump] could not place a present: " + ex);
                 return;
             }
+            // 0.4.42: a glass cling for a bauble, a coin drop for candy canes / winter rolls / stockings
+            String clink = name.contains("Bauble") ? "SFX_PogoJump_Drop_Bauble"
+                : name.startsWith("PogoJump_Holiday_") ? "SFX_PogoJump_Drop_Bits" : null;
+            if (clink != null) {
+                Vector3d at = new Vector3d(x + 0.5, y + 0.2, z + 0.5);
+                world.execute(() -> PogoSounds.at(clink, at, world.getEntityStore().getStore()));
+            }
             Spot spot = new Spot(world, x, y, z, id, kind);
             POP_AT.put(spot, System.nanoTime() + TimeUnit.SECONDS.toNanos(LIFE_SECONDS));
             TIMER.schedule(() -> pop(spot), LIFE_SECONDS * 1000 + 50, TimeUnit.MILLISECONDS);
