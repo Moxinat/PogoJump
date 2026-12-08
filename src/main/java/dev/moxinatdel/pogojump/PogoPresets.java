@@ -29,6 +29,7 @@ final class PogoPresets {
         m.put("flip", Integer.toString(PogoRide.flipStyle(player)));
         m.put("crown", data.isCrownShown() ? "1" : "0");
         m.put("cont", data.isTrailContinuous() ? "1" : "0");
+        m.put("white", data.isWhiteLight() ? "1" : "0");   // 0.4.43
         StringBuilder sb = new StringBuilder();
         m.forEach((k, v) -> sb.append(k).append('=').append(v).append(';'));
         return sb.toString();
@@ -74,9 +75,12 @@ final class PogoPresets {
         var drop = PogoDrops.get(m.getOrDefault("drop", PogoDrops.DEFAULT)).orElse(null);
         if (drop != null && data.ownsDrop(drop)) data.chooseDrop(drop.id()); else skipped++;
         String[] sounds = m.getOrDefault("sounds", "").split(",", -1);
-        if (sounds.length == 4) {
-            for (PogoSoundShop.Slot slot : PogoSoundShop.Slot.values())
-                if (!data.setSoundSlot(slot, sounds[slot.ordinal()])) skipped++;
+        if (sounds.length == 4 || sounds.length == PogoSoundShop.SLOTS) {   // 0.4.46: 4 = saved before the Landing slot
+            for (PogoSoundShop.Slot slot : PogoSoundShop.Slot.values()) {
+                String id = slot.ordinal() < sounds.length ? sounds[slot.ordinal()]
+                    : (java.util.Arrays.asList(sounds).contains("tree_sounds") ? "tree_hit" : PogoSoundShop.OFF);
+                if (!data.setSoundSlot(slot, id)) skipped++;
+            }
         }
         try {
             int flip = Integer.parseInt(m.getOrDefault("flip", "0"));
@@ -84,6 +88,8 @@ final class PogoPresets {
         } catch (NumberFormatException ignored) { }
         data.setCrownShown(!"0".equals(m.get("crown")));
         PogoCrown.setShown(player, data.isCrownShown());
+        data.setWhiteLight("1".equals(m.get("white")));   // 0.4.43
+        PogoLight.setWhite(player, data.usesWhiteLight());
         data.setTrailContinuous("1".equals(m.get("cont")));
         PogoRide.setTrailContinuous(player, data.isTrailContinuous());
         // what the ride uses (the model swaps on its next tick)

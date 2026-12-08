@@ -4,7 +4,7 @@
       "Files": [
         "Sounds/PogoJump/PogoJump_Tree_Rustle.ogg"
       ],
-      "Volume": -8,
+      "Volume": -2.0,
       "RandomSettings": {
         "MinPitch": -1.2,
         "MaxPitch": 1.2,

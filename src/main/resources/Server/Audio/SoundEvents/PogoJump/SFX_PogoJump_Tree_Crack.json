@@ -4,7 +4,7 @@
       "Files": [
         "Sounds/PogoJump/PogoJump_Tree_Crack.ogg"
       ],
-      "Volume": -5,
+      "Volume": -14.0,
       "RandomSettings": {
         "MinPitch": -1.2,
         "MaxPitch": 1.2,

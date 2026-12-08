@@ -4,7 +4,7 @@
       "Files": [
         "Sounds/PogoJump/PogoJump_Drop_Bauble.ogg"
       ],
-      "Volume": -6,
+      "Volume": -16.5,
       "RandomSettings": {
         "MinPitch": -1.2,
         "MaxPitch": 1.2,

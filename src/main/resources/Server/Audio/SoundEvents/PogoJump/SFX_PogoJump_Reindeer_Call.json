@@ -2,7 +2,6 @@
   "Layers": [
     {
       "Files": [
-        "Sounds/PogoJump/PogoJump_Reindeer_Snort.ogg",
         "Sounds/PogoJump/PogoJump_Reindeer_Grunt.ogg"
       ],
       "Volume": -6,

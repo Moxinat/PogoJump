@@ -70,16 +70,20 @@ final class PogoPresents {
     private static boolean warned;
 
     /** A Santa pogo bounced off the ground at these feet. Blocks change in a world task, not mid-tick. */
-    static void bounce(World world, Vector3d feet) { bounce(world, feet, Drops.PRESENTS); }
+    static void bounce(World world, Vector3d feet) { bounce(world, feet, Drops.PRESENTS, System.nanoTime()); }
 
-    static void bounce(World world, Vector3d feet, Drops kind) {
+    static void bounce(World world, Vector3d feet, Drops kind) { bounce(world, feet, kind, System.nanoTime()); }
+
+    /** 0.4.48: soundAt = when the drop's clink should play (System.nanoTime), straight after the
+     *  rider's landing sound. */
+    static void bounce(World world, Vector3d feet, Drops kind, long soundAt) {
         if (world == null || feet == null || kind == null) return;
         Vector3d at = new Vector3d(feet);
-        try { world.execute(() -> place(world, at, kind)); }
+        try { world.execute(() -> place(world, at, kind, soundAt)); }
         catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not queue a present: " + ex); }
     }
 
-    private static void place(World world, Vector3d feet, Drops kind) {
+    private static void place(World world, Vector3d feet, Drops kind, long soundAt) {
         for (Spot s : POP_AT.keySet())   // one at a time per area (per kind of drop)
             if (s.world() == world && s.kind() == kind
                 && Math.hypot(Math.hypot(s.x() + 0.5 - feet.x, s.z() + 0.5 - feet.z), s.y() - feet.y) < kind.spacing) return;
@@ -117,12 +121,17 @@ final class PogoPresents {
                 PogoLog.log("[PogoJump] could not place a present: " + ex);
                 return;
             }
-            // 0.4.42: a glass cling for a bauble, a coin drop for candy canes / winter rolls / stockings
+            // 0.4.42: a glass cling for a bauble. 0.4.45: a box sound for a present (Santa, Elf, Tree);
+            // candy canes / winter rolls / stockings are silent again (the coin drop is a shop sound now)
             String clink = name.contains("Bauble") ? "SFX_PogoJump_Drop_Bauble"
-                : name.startsWith("PogoJump_Holiday_") ? "SFX_PogoJump_Drop_Bits" : null;
+                : name.startsWith("PogoJump_Present_") ? "SFX_PogoJump_Drop_Present" : null;
             if (clink != null) {
                 Vector3d at = new Vector3d(x + 0.5, y + 0.2, z + 0.5);
-                world.execute(() -> PogoSounds.at(clink, at, world.getEntityStore().getStore()));
+                // 0.4.48: straight after the landing sound's thump (0.4.47 waited a fixed 0.4 s: too long)
+                long waitMs = Math.max(0, (soundAt - System.nanoTime()) / 1_000_000L);
+                if (waitMs <= 5) PogoSounds.at(clink, at, world.getEntityStore().getStore());
+                else TIMER.schedule(() -> world.execute(() -> PogoSounds.at(clink, at, world.getEntityStore().getStore())),
+                    waitMs, TimeUnit.MILLISECONDS);
             }
             Spot spot = new Spot(world, x, y, z, id, kind);
             POP_AT.put(spot, System.nanoTime() + TimeUnit.SECONDS.toNanos(LIFE_SECONDS));

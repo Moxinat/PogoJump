@@ -763,6 +763,28 @@ $C.@PageOverlay {
                 Style: (Default: (Background: #bd4043), Hovered: (Background: #ca6164), Pressed: (Background: #9b3437), Disabled: (Background: #4a4142));
               }
             }
+            Group { Anchor: (Width: 10); }
+            Group {
+              Anchor: (Width: 48, Height: 48);
+              LayoutMode: Full;
+              Group #RingLight5 {
+                Anchor: (Width: 48, Height: 48, Left: 0, Top: 0);
+                MaskTexturePath: "Circle.png";
+                Background: #ebd39b;
+                Visible: false;
+              }
+              Group {
+                Anchor: (Width: 44, Height: 44, Left: 2, Top: 2);
+                MaskTexturePath: "Circle.png";
+                Background: #0d1822;
+              }
+              Button #ColorLight5 {
+                Anchor: (Width: 40, Height: 40, Left: 4, Top: 4);
+                MaskTexturePath: "Circle.png";
+                TooltipText: "White";
+                Style: (Default: (Background: #f2f2f2), Hovered: (Background: #ffffff), Pressed: (Background: #c6c6c6), Disabled: (Background: #858585));
+              }
+            }
           }
           Group { Anchor: (Height: 8); }
           Label { Anchor: (Height: 26); Text: "TRAILS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
@@ -1895,7 +1917,7 @@ $C.@PageOverlay {
           }
           Group { Anchor: (Height: 8); }
           Label { Anchor: (Height: 26); Text: "SOUNDS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
-          Label { Anchor: (Height: 18); Text: "Pick any sound you own for each slot. Trails and skins come with theirs."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
+          Label { Anchor: (Height: 18); Text: "Pick any sound you own for each slot. Landing plays when you touch down."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
           Group { Anchor: (Height: 4); }
           Group {
             Anchor: (Height: 60);
@@ -1944,6 +1966,21 @@ $C.@PageOverlay {
               LayoutMode: Top;
               Label { Anchor: (Height: 20); Text: "SPRINT SOUND"; Style: (FontSize: 13, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
               DropdownBox #SoundSprint {
+                Anchor: (Width: 253, Height: 32);
+                Style: $C.@DefaultDropdownBoxStyle;
+                Value: "off";
+                DropdownEntry { Value: "off"; Text: "Disabled"; }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 60);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 253, Height: 56);
+              LayoutMode: Top;
+              Label { Anchor: (Height: 20); Text: "LANDING SOUND"; Style: (FontSize: 13, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+              DropdownBox #SoundLand {
                 Anchor: (Width: 253, Height: 32);
                 Style: $C.@DefaultDropdownBoxStyle;
                 Value: "off";
@@ -2427,6 +2464,57 @@ $C.@PageOverlay {
                 TextButton #SoundPlay27 { Anchor: (Width: 70, Height: 30); Text: "Play"; Style: $C.@DefaultTextButtonStyle; }
                 Group { Anchor: (Width: 6); }
                 TextButton #SoundBuy27 { Anchor: (Width: 70, Height: 30); Text: "Buy"; Style: $C.@DefaultTextButtonStyle; }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 92);
+              LayoutMode: Top;
+              Background: #203141;
+              Padding: (Horizontal: 8);
+              Label #SoundName28 { Anchor: (Height: 26); Text: "Sound"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+              Label #SoundStatus28 { Anchor: (Height: 18); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, VerticalAlignment: Center); }
+              Group {
+                Anchor: (Height: 40);
+                LayoutMode: Left;
+                TextButton #SoundPlay28 { Anchor: (Width: 70, Height: 30); Text: "Play"; Style: $C.@DefaultTextButtonStyle; }
+                Group { Anchor: (Width: 6); }
+                TextButton #SoundBuy28 { Anchor: (Width: 70, Height: 30); Text: "Buy"; Style: $C.@DefaultTextButtonStyle; }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 166, Height: 92);
+              LayoutMode: Top;
+              Background: #203141;
+              Padding: (Horizontal: 8);
+              Label #SoundName29 { Anchor: (Height: 26); Text: "Sound"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+              Label #SoundStatus29 { Anchor: (Height: 18); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, VerticalAlignment: Center); }
+              Group {
+                Anchor: (Height: 40);
+                LayoutMode: Left;
+                TextButton #SoundPlay29 { Anchor: (Width: 70, Height: 30); Text: "Play"; Style: $C.@DefaultTextButtonStyle; }
+                Group { Anchor: (Width: 6); }
+                TextButton #SoundBuy29 { Anchor: (Width: 70, Height: 30); Text: "Buy"; Style: $C.@DefaultTextButtonStyle; }
+              }
+            }
+          }
+          Group {
+            Anchor: (Height: 100);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 166, Height: 92);
+              LayoutMode: Top;
+              Background: #203141;
+              Padding: (Horizontal: 8);
+              Label #SoundName30 { Anchor: (Height: 26); Text: "Sound"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+              Label #SoundStatus30 { Anchor: (Height: 18); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, VerticalAlignment: Center); }
+              Group {
+                Anchor: (Height: 40);
+                LayoutMode: Left;
+                TextButton #SoundPlay30 { Anchor: (Width: 70, Height: 30); Text: "Play"; Style: $C.@DefaultTextButtonStyle; }
+                Group { Anchor: (Width: 6); }
+                TextButton #SoundBuy30 { Anchor: (Width: 70, Height: 30); Text: "Buy"; Style: $C.@DefaultTextButtonStyle; }
               }
             }
           }

@@ -84,6 +84,10 @@ public final class PogoPlayerData implements Component<EntityStore> {
         .append(new KeyedCodec<>("Preset3", Codec.STRING), (data, v) -> data.presets[2] = v == null ? "" : v, data -> data.presets[2]).add()
         .append(new KeyedCodec<>("Preset4", Codec.STRING), (data, v) -> data.presets[3] = v == null ? "" : v, data -> data.presets[3]).add()
         .append(new KeyedCodec<>("Preset5", Codec.STRING), (data, v) -> data.presets[4] = v == null ? "" : v, data -> data.presets[4]).add()
+        .append(new KeyedCodec<>("WhiteLight", Codec.BOOLEAN),   // 0.4.43
+            (data, v) -> data.whiteLight = v != null && v,
+            data -> data.whiteLight)
+        .add()
         .append(new KeyedCodec<>("OwnedSkins", Codec.STRING),
             (data, v) -> data.ownedSkins = v == null ? "" : v,
             data -> data.ownedSkins)
@@ -133,12 +137,17 @@ public final class PogoPlayerData implements Component<EntityStore> {
     private String soundSlots = "";    // "bounce,boost,extra,sprint" sound ids ("off" = Disabled); "" = the skin's
     private String ownedSounds = "";   // sounds bought with coins
 
-    /** The four slots (bounce, boost, extra, sprint). Never picked: the equipped skin's sounds. */
+    /** The five slots (bounce, boost, extra, sprint, land). Never picked: the equipped skin's sounds. */
     String[] getSoundSlots() {
         if (!soundSlots.isEmpty()) {
             String[] parts = soundSlots.split(",", -1);
-            if (parts.length == 4) {
-                for (int i = 0; i < 4; i++)
+            if (parts.length == 4) {   // 0.4.46: saved before the Landing slot; the Tree's hit moved there
+                boolean tree = java.util.Arrays.asList(parts).contains("tree_sounds");
+                parts = java.util.Arrays.copyOf(parts, PogoSoundShop.SLOTS);
+                parts[PogoSoundShop.Slot.LAND.ordinal()] = tree ? "tree_hit" : PogoSoundShop.OFF;
+            }
+            if (parts.length == PogoSoundShop.SLOTS) {
+                for (int i = 0; i < parts.length; i++)
                     if (!PogoSoundShop.OFF.equals(parts[i]) && PogoSoundShop.get(parts[i]).isEmpty()) parts[i] = PogoSoundShop.OFF;
                 return parts;
             }
@@ -156,7 +165,7 @@ public final class PogoPlayerData implements Component<EntityStore> {
     }
 
     void setSoundSlots(String[] ids) {
-        soundSlots = ids == null || ids.length != 4 ? "" : String.join(",", ids);
+        soundSlots = ids == null || ids.length != PogoSoundShop.SLOTS ? "" : String.join(",", ids);
     }
 
     /** A sound is yours if it's free, you bought it, or it comes with a skin or trail you own. */
@@ -297,6 +306,13 @@ public final class PogoPlayerData implements Component<EntityStore> {
         customColors = colors == null || colors.equals(PogoColors.DEFAULT_PREVIEW) ? "" : colors.key();
     }
 
+    /** 0.4.43: the pogo gives off white light (custom colours only; the texture's lamp is unchanged). */
+    private boolean whiteLight;
+    boolean isWhiteLight() { return whiteLight; }
+    void setWhiteLight(boolean v) { whiteLight = v; }
+    /** White light actually in use: only on the Default (customizable) pogo. */
+    boolean usesWhiteLight() { return whiteLight && canCustomize(); }
+
     boolean canCustomize() {
         return PogoSkinRegistry.DEFAULT_SKIN_ID.equals(getEquippedSkin().id());
     }
@@ -370,6 +386,7 @@ public final class PogoPlayerData implements Component<EntityStore> {
         copy.ownedTrails = ownedTrails;
         copy.drop = drop;
         copy.trailContinuous = trailContinuous;
+        copy.whiteLight = whiteLight;
         copy.soundSlots = soundSlots;
         copy.ownedSounds = ownedSounds;
         System.arraycopy(presets, 0, copy.presets, 0, PRESET_SLOTS);

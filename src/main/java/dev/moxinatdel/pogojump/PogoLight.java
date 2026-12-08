@@ -48,9 +48,13 @@ final class PogoLight {
     private PogoLight() { }
 
     static final String TOGGLE_SOUND = "SFX_PogoJump_LightClick";
-    /** Distance ahead (blocks) of each carrier, and its brightness (0-15) and radius. */
-    private static final double[] REACH = { 2.5, 5.0, 8.0 };
-    private static final int[] LEVEL = { 11, 15, 13 };
+    /** Distance ahead (blocks) of each carrier, and its brightness (0-15) and radius.
+     *  0.4.44: Hytale light fades about one level per block, so the old close-in carrier (level 11 at
+     *  2.5 blocks) and the level 15 one at 5 blocks lit the rider up almost as much as the ground.
+     *  Now the beam starts further out and the close ones are dimmer, so the light lands ahead of the
+     *  pogo and the rider stays fairly dark, like a real headlight. */
+    private static final double[] REACH = { 4.5, 7.0, 10.0 };
+    private static final int[] LEVEL = { 9, 13, 12 };
     private static final byte[] RADIUS = { 1, 2, 2 };
     /** Carriers float this high above the rider's feet (the beam hits the ground ahead). */
     private static final double HEIGHT = 1.0;
@@ -89,7 +93,7 @@ final class PogoLight {
         if (rider == null || feet == null) return;
         if (!isOn(player)) { release(rider, commands); return; }
         Beam beam = BEAMS.computeIfAbsent(rider, r -> new Beam());
-        String lamp = lampColour(texture);
+        String lamp = WHITE.contains(player) ? "White" : lampColour(texture);
         boolean recolour = !lamp.equals(beam.lamp);
         if (recolour) PogoLog.log("[PogoJump] " + player + " headlight colour " + lamp + " (" + texture + ")");
         beam.lamp = lamp;
@@ -108,7 +112,8 @@ final class PogoLight {
             double y = baseY;
             for (int k = 0; k <= DROP; k++) {
                 double probe = Math.floor(baseY) - 1 - k;
-                if (PogoFx.solidAt(world, x, probe, z)) { y = Math.max(probe + 1.6, Math.min(baseY, probe + 2.0)); break; }
+                // 0.4.44: just above the ground (was chest height), so it pools on the ground
+                if (PogoFx.solidAt(world, x, probe, z)) { y = probe + 1.3; break; }
             }
             beam.targets[i] = new Vector3d(x, y, z);
             Ref<EntityStore> ref = beam.slots[i];
@@ -147,7 +152,16 @@ final class PogoLight {
         "Blue",   new int[] { 8, 11, 15 },
         "Green",  new int[] { 9, 15, 9 },
         "Purple", new int[] { 11, 8, 15 },
-        "Red",    new int[] { 15, 7, 7 });
+        "Red",    new int[] { 15, 7, 7 },
+        "White",  new int[] { 15, 15, 15 });   // 0.4.43: the White light option
+
+    /** 0.4.43: riders whose pogo gives off white light (set on mount and when colours change). */
+    private static final java.util.Set<UUID> WHITE = ConcurrentHashMap.newKeySet();
+
+    static void setWhite(UUID player, boolean white) {
+        if (player == null) return;
+        if (white) WHITE.add(player); else WHITE.remove(player);
+    }
 
     /** The pogo texture on the ride model (its pogo attachment), or null. */
     static String pogoTexture(com.hypixel.hytale.server.core.modules.entity.component.ModelComponent model) {

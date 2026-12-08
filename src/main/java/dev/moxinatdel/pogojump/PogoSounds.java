@@ -166,7 +166,7 @@ final class PogoSounds {
 
     static void setSlots(UUID player, String[] ids) {
         if (player == null) return;
-        if (ids == null || ids.length != 4) SLOTS.remove(player);
+        if (ids == null || ids.length != PogoSoundShop.SLOTS) SLOTS.remove(player);
         else SLOTS.put(player, ids.clone());
     }
 
@@ -219,15 +219,25 @@ final class PogoSounds {
         }
     }
 
-    /** 0.4.42: touching down: the landing part of the rider's slot sounds (the tree's thud). */
+    /** 0.4.42: touching down. 0.4.46: plays the rider's Landing slot (the tree's hit). */
     static void land(UUID rider, com.hypixel.hytale.component.Ref<EntityStore> riderRef, ComponentAccessor<EntityStore> access) {
-        java.util.Set<String> played = new java.util.HashSet<>(4);
-        for (String id : slots(rider)) {
-            if (id == null || !played.add(id)) continue;
-            PogoSoundShop.Sound sound = PogoSoundShop.get(id).orElse(null);
-            if (sound == null) continue;
-            for (String event : sound.landEvents()) on(event, riderRef, access);
-        }
+        String id = slots(rider)[PogoSoundShop.Slot.LAND.ordinal()];
+        play(rider, id, false, new java.util.HashSet<>(1), riderRef, access);
+        if (rider != null && PogoSoundShop.get(id).isPresent()) LAST_LAND.put(rider, System.nanoTime());
+    }
+
+    /** 0.4.48: when each rider's landing sound last started. */
+    private static final Map<UUID, Long> LAST_LAND = new ConcurrentHashMap<>();
+    /** 0.4.48: a drop's clink follows the landing sound's thump (the Tree Hit's impact is ~0.15 s). */
+    private static final long AFTER_LAND_NANOS = 150_000_000L;
+
+    /** 0.4.48: when a drop's sound should play: straight after this rider's landing sound if one just
+     *  played, otherwise now. */
+    static long dropSoundAt(UUID rider) {
+        long now = System.nanoTime();
+        Long land = rider == null ? null : LAST_LAND.get(rider);
+        if (land == null || now - land > 1_000_000_000L) return now;
+        return Math.max(now, land + AFTER_LAND_NANOS);
     }
 
     /** 0.4.42: buying anything in the menu (DEL's purchase sound at 50%), only that player hears it. */
@@ -241,7 +251,7 @@ final class PogoSounds {
                         ComponentAccessor<EntityStore> access) {
         PogoSoundShop.Sound sound = PogoSoundShop.get(soundId).orElse(null);
         if (sound == null || player == null) return;
-        int[] idx = java.util.stream.Stream.concat(java.util.Arrays.stream(sound.events()), java.util.Arrays.stream(sound.landEvents()))
+        int[] idx = java.util.Arrays.stream(sound.events())
             .mapToInt(PogoSounds::index)
             .filter(i -> i != SoundEvent.EMPTY_ID).toArray();
         if (idx.length == 0) return;

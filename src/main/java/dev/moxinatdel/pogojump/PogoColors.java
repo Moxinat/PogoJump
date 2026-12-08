@@ -7,6 +7,10 @@ record PogoColors(String body, String handle, String light) {
     static final List<String> BODY = List.of("Black", "Blue", "Brown", "Charcoal", "Cream", "Green", "Grey", "Lime", "Orange", "Pink", "Purple", "Red", "Turquoise", "White", "Yellow");
     static final List<String> HANDLE = List.of("Blue", "Green", "Grey", "Orange", "Pink", "Purple", "Red", "Yellow");
     static final List<String> LIGHT = List.of("Amber", "Blue", "Green", "Purple", "Red");
+    /** 0.4.43: the Light swatches on the Customize tab: the five lamp colours, then White, which only
+     *  changes the light the pogo gives off (the lamp on the texture keeps the last colour you picked). */
+    static final String WHITE_LIGHT = "White";
+    static final List<String> LIGHT_SWATCHES = List.of("Amber", "Blue", "Green", "Purple", "Red", WHITE_LIGHT);
     static final PogoColors DEFAULT_PREVIEW = new PogoColors("Red", "Grey", "Amber");
     private static final String PREFIX = "custom_";
 

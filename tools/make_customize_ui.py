@@ -11,7 +11,7 @@ BODY = [("Black", "252525"), ("Blue", "377bd6"), ("Brown", "865632"), ("Charcoal
         ("Purple", "9258c4"), ("Red", "bd4043"), ("Turquoise", "36aaa9"), ("White", "e7e7e7"), ("Yellow", "e5c34a")]
 HANDLE = [("Blue", "377bd6"), ("Green", "438952"), ("Grey", "898e95"), ("Orange", "e78235"),
           ("Pink", "e783b4"), ("Purple", "9258c4"), ("Red", "bd4043"), ("Yellow", "e5c34a")]
-LIGHT = [("Amber", "e5a839"), ("Blue", "377bd6"), ("Green", "438952"), ("Purple", "9258c4"), ("Red", "bd4043")]
+LIGHT = [("Amber", "e5a839"), ("Blue", "377bd6"), ("Green", "438952"), ("Purple", "9258c4"), ("Red", "bd4043"), ("White", "f2f2f2")]   # 0.4.43: White = white light only (same order as PogoColors.LIGHT_SWATCHES)
 
 def shade(hexcol, light=1.0, sat=1.0):
     r, g, b = (int(hexcol[i:i + 2], 16) / 255 for i in (0, 2, 4))
@@ -129,9 +129,9 @@ def trails(ind):
 
 # 0.4.41: sounds (same order as PogoSoundShop.ALL)
 SOUNDS = ["boing", "classic_boost", "festive_boost", "jingle", "sleigh", "crunch", "snow_crunch", "elf_bell", "hohoho",
-          "hooves", "tree_sounds", "gift_box", "gift_boost",
+          "hooves", "tree_sounds", "tree_hit", "gift_box", "gift_boost",
           "twinkle", "fire", "splash", "sparkle", "rustle", "zap", "pop", "tinkle", "slime", "void", "party", "squeak",
-          "rainbow", "flutter", "surprise"]
+          "rainbow", "flutter", "surprise", "snort", "coin_drop"]
 SH = 92
 
 def sound_card(i, ind):
@@ -170,13 +170,16 @@ def sounds(ind):
     pad = " " * ind
     out = f'{pad}Group {{ Anchor: (Height: 8); }}\n'
     out += f'{pad}Label {{ Anchor: (Height: 26); Text: "SOUNDS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
-    out += f'{pad}Label {{ Anchor: (Height: 18); Text: "Pick any sound you own for each slot. Trails and skins come with theirs."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Label {{ Anchor: (Height: 18); Text: "Pick any sound you own for each slot. Landing plays when you touch down."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }}\n'
     out += f'{pad}Group {{ Anchor: (Height: 4); }}\n'
     # two per row; the game's @DropdownBox template forces 330 wide, so these are plain DropdownBoxes
     for a, b in ((("SoundBounce", "BOUNCE SOUND"), ("SoundBoost", "BOOST SOUND")), (("SoundExtra", "EXTRA SOUND"), ("SoundSprint", "SPRINT SOUND"))):
         out += f'{pad}Group {{\n{pad}  Anchor: (Height: 60);\n{pad}  LayoutMode: Left;\n'
         out += slot_box(*a, ind + 2) + f'{pad}  Group {{ Anchor: (Width: 8); }}\n' + slot_box(*b, ind + 2)
         out += f'{pad}}}\n'
+    # 0.4.46: the Landing slot (plays when you touch down)
+    out += f'{pad}Group {{\n{pad}  Anchor: (Height: 60);\n{pad}  LayoutMode: Left;\n'
+    out += slot_box("SoundLand", "LANDING SOUND", ind + 2) + f'{pad}}}\n'
     out += f'{pad}Group {{ Anchor: (Height: 6); }}\n'
     for r in range(0, len(SOUNDS), 3):
         out += f'{pad}Group {{\n{pad}  Anchor: (Height: {SH + 8});\n{pad}  LayoutMode: Left;\n'

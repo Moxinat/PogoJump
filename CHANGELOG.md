@@ -2,13 +2,54 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.48: drop clink straight after the landing sound
+
+- **The bauble / present sound now plays straight after the landing sound's thump**, about 0.15 seconds after it starts, instead of a fixed 0.4 seconds after the drop (too long).
+  - With no landing sound, or none just played, it plays right away when the item lands.
+
+## PogoJump 0.4.47: tree sound tweaks
+
+- **Tree Rustle is twice as loud.**
+- **The bauble and present drop sounds come 0.4 seconds after the drop**, so the Tree Hit landing sound plays first instead of on top of them.
+
+## PogoJump 0.4.46: Tree Rustle and Tree Hit are separate sounds, Landing Sound slot
+
+- **Tree Rustle and Tree Hit are now two shop sounds.**
+  - **Tree Rustle:** the leaves on each jump, plus the branch crack now and then.
+  - **Tree Hit:** the wooden hit, 100 coins, free with the Christmas Tree.
+- **New fifth dropdown, LANDING SOUND**, under the other four. Whatever sound is in it plays when you touch down; the other slots play as you take off. Disabled by default.
+  - The Christmas Tree puts Tree Hit there.
+  - Saves and presets from before keep working: a Tree setup gets Tree Hit as its landing sound, and everyone else gets Disabled.
+
+## PogoJump 0.4.45: sound tuning
+
+- **Present box sound at 10%** (was 35%, plus a box-close sound after it). The box-close sound is removed from the mod completely.
+  - The Present pogo's Gift Box sound is now just this box sound.
+  - **New: it also plays when a present box is dropped**, with the Presents drop (Santa, Elf) and Tree Gifts (Christmas Tree).
+- **Bauble glass cling at 15%** (was 50%).
+- **Reindeer hooves twice as loud.** The reindeer's now-and-then sound is just the grunt; the snort is now a shop sound, **Deer Snort** (80 coins).
+- **Candy canes, winter rolls and stockings drop silently again.** The coin drop is now a shop sound, **Coin Drop** (60 coins).
+- **Christmas Tree branch crack at 20%** (was 56%).
+
+## PogoJump 0.4.44: headlight lights the ground ahead, not the rider
+
+- **The headlight no longer lights up the rider much.** Hytale light fades about one level per block. The beam's closest light (level 11, 2.5 blocks ahead) and its brightest (level 15, 5 blocks ahead) were close enough to light the rider almost as much as the ground.
+  - The beam now starts further out: 4.5, 7 and 10 blocks ahead, at levels 9, 13 and 12.
+  - The lights sit just above the ground instead of at chest height, so they pool on the ground in front of the pogo.
+
+## PogoJump 0.4.43: white light
+
+- **New White option in the Customize tab's Light row.** It makes the pogo give off white light. The lamp on the pogo's texture keeps the last colour you picked, so a White pick on an Amber lamp still looks amber but lights things up white. Picking any other Light colour turns it off.
+- Like the other colours it needs Apply Colors, works on the Default (customizable) pogo, and Reset to Standard turns it off. Festive skins keep their own lamp colour.
+- Saved per player and in presets.
+
 ## PogoJump 0.4.42: Reindeer, Christmas Tree and Present sounds, drop sounds, purchase sound
 
 ### New skin sounds (DEL's own sound files)
 - **Reindeer Hooves** (Reindeer's Extra sound): one hoof clop per bounce. The four clops of the horse-walking sound are cut into separate files and picked at random. Now and then a deer snort or grunt (either one, at random), at most once a minute.
 - **Tree Rustle** (Christmas Tree's Extra sound): rustling leaves as you jump and a wooden tree hit when you land. Now and then a branch crack, at most once every 2 minutes.
   - **New: sounds can play on landing**, not just on take-off.
-- **Gift Box** (Present's Extra sound): a box sound at 35%, then a cardboard box closing straight after.
+- **Gift Box** (Present's Extra sound): a box sound at 35%, then a cardboard box closing straight after (0.4.45: just the box sound, at 10%).
 - **Gift Boost** (Present's Boost sound): the Festive Boost plus a festive notification chime at 25%.
 - These come free with their skin, or cost 120 coins each in the sound shop. Equipping the skin puts them in its slots.
 - **Surprise**: a new sound in the shop (100 coins).

@@ -808,6 +808,7 @@ public final class PogoRide implements Component<EntityStore> {
             PogoTrails.set(player.getUuid(), data.getTrail());   // 0.3.78
             PogoDrops.set(player.getUuid(), data.getDrop());     // 0.4.39
             PogoSounds.setSlots(player.getUuid(), data.getSoundSlots());   // 0.4.41
+            PogoLight.setWhite(player.getUuid(), data.usesWhiteLight());   // 0.4.43
             PogoLog.log("[PogoJump] " + player.getUuid() + " skin: " + data.getEquippedSkin().id());
             message(player, on ? label + " pogo ON" + (PogoSounds.Theme.SNOWMAN == data.getEquippedSkin().theme()
                 ? " - snow where you bounce (melts after " + PogoSnow.MELT_SECONDS + " s)." : ".")
@@ -1368,6 +1369,7 @@ public final class PogoRide implements Component<EntityStore> {
         if (player != null) PogoTrails.set(player.getUuid(), data.getTrail());   // 0.3.78 festive skin trail
         if (player != null) PogoDrops.set(player.getUuid(), data.getDrop());     // 0.4.39 and its drop
         if (player != null) PogoSounds.setSlots(player.getUuid(), data.getSoundSlots());   // 0.4.41 and its sounds
+        if (player != null) PogoLight.setWhite(player.getUuid(), data.usesWhiteLight());   // 0.4.43
         return true;
     }
 
@@ -2326,6 +2328,7 @@ public final class PogoRide implements Component<EntityStore> {
             PogoTrails.set(player.getUuid(), td == null ? PogoTrails.DEFAULT : td.getTrail());
             PogoDrops.set(player.getUuid(), td == null ? PogoDrops.DEFAULT : td.getDrop());   // 0.4.39
             PogoSounds.setSlots(player.getUuid(), td == null ? null : td.getSoundSlots());   // 0.4.41
+            PogoLight.setWhite(player.getUuid(), td != null && td.usesWhiteLight());   // 0.4.43
             PogoCrown.setShown(player.getUuid(), td == null || td.isCrownShown());   // 0.3.82
             setTrailContinuous(player.getUuid(), td != null && td.isTrailContinuous());   // 0.4.40
             PogoCam.mounted(player.getUuid());   // 0.4.15: lock third person again on this ride
@@ -2810,10 +2813,10 @@ public final class PogoRide implements Component<EntityStore> {
                     // 0.4.39: the drop picked on the Customize tab (festive skins switch to theirs when equipped).
                     switch (PogoDrops.kindFor(state.riderId)) {
                         case SNOW -> PogoSnow.bounce(store.getExternalData().getWorld(), body.getPosition());
-                        case PRESENTS -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition());
-                        case HOLIDAY -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.HOLIDAY);
-                        case BAUBLES -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.BAUBLES);
-                        case TREE -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.TREE);
+                        case PRESENTS -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.PRESENTS, PogoSounds.dropSoundAt(state.riderId));
+                        case HOLIDAY -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.HOLIDAY, PogoSounds.dropSoundAt(state.riderId));
+                        case BAUBLES -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.BAUBLES, PogoSounds.dropSoundAt(state.riderId));
+                        case TREE -> PogoPresents.bounce(store.getExternalData().getWorld(), body.getPosition(), PogoPresents.Drops.TREE, PogoSounds.dropSoundAt(state.riderId));
                         default -> { }
                     }
                     puff(state, store.getExternalData().getWorld(), body.getPosition(), commands);   // 0.3.42

@@ -22,18 +22,19 @@ import java.util.Optional;
 final class PogoSoundShop {
     private PogoSoundShop() { }
 
-    enum Slot { BOUNCE, BOOST, EXTRA, SPRINT }
+    /** 0.4.46: LAND - plays when you touch down (the Christmas Tree's hit); the others play as you take off. */
+    enum Slot { BOUNCE, BOOST, EXTRA, SPRINT, LAND }
+    static final int SLOTS = Slot.values().length;
 
     /** boostOnlyEveryMs > 0: only plays on a boost, and at most once per that long (the ho-ho-ho).
-     *  0.4.42: landEvents play when you touch down (the rest play as you take off), and randomEvent
-     *  plays now and then on a take-off, at most once per randomEveryMs (the reindeer's snort). */
+     *  0.4.42: randomEvent plays now and then as well, at most once per randomEveryMs (the reindeer's grunt).
+     *  0.4.46: what plays on landing is now its own slot (LAND), so any sound can be a landing sound. */
     record Sound(String id, String name, int price, long boostOnlyEveryMs, String[] events,
-                 String[] landEvents, String randomEvent, long randomEveryMs) {
+                 String randomEvent, long randomEveryMs) {
         Sound(String id, String name, int price, long boostOnlyEveryMs, String... events) {
-            this(id, name, price, boostOnlyEveryMs, events, new String[0], null, 0);
+            this(id, name, price, boostOnlyEveryMs, events, null, 0);
         }
-        Sound onLand(String... land) { return new Sound(id, name, price, boostOnlyEveryMs, events, land, randomEvent, randomEveryMs); }
-        Sound sometimes(String event, long everyMs) { return new Sound(id, name, price, boostOnlyEveryMs, events, landEvents, event, everyMs); }
+        Sound sometimes(String event, long everyMs) { return new Sound(id, name, price, boostOnlyEveryMs, events, event, everyMs); }
     }
 
     /** 0.4.42: chance per take-off that a waiting random sound plays (once its cooldown is over). */
@@ -55,10 +56,10 @@ final class PogoSoundShop {
         new Sound("hohoho", "Ho Ho Ho", 150, 60_000, "SFX_PogoJump_HoHoHo"),
         // 0.4.42: DEL's own sounds for the Reindeer, Christmas Tree and Present pogos
         new Sound("hooves", "Reindeer Hooves", 120, 0, "SFX_PogoJump_Reindeer_Clop")
-            .sometimes("SFX_PogoJump_Reindeer_Call", 60_000),                     // a snort or a grunt, once a minute at most
-        new Sound("tree_sounds", "Tree Rustle", 120, 0, "SFX_PogoJump_Tree_Rustle")
-            .onLand("SFX_PogoJump_Tree_Hit")
+            .sometimes("SFX_PogoJump_Reindeer_Call", 60_000),                     // a grunt, once a minute at most (0.4.45: no snort)
+        new Sound("tree_sounds", "Tree Rustle", 120, 0, "SFX_PogoJump_Tree_Rustle")   // 0.4.46: leaves only (+ the crack)
             .sometimes("SFX_PogoJump_Tree_Crack", 120_000),                       // a branch crack, once every 2 minutes at most
+        new Sound("tree_hit", "Tree Hit", 100, 0, "SFX_PogoJump_Tree_Hit"),    // 0.4.46: the Tree's Landing sound
         new Sound("gift_box", "Gift Box", 120, 0, "SFX_PogoJump_Present_Box"),
         new Sound("gift_boost", "Gift Boost", 120, 0, PogoSounds.BOOST_SPRING, PogoSounds.BOOST_JUMP,
             PogoSounds.FESTIVE_WOOSH, "SFX_PogoJump_Present_Chime"),
@@ -77,7 +78,9 @@ final class PogoSoundShop {
         new Sound("squeak", "Squeak", 60, 0, "SFX_PogoJump_Trail_Squeak"),
         new Sound("rainbow", "Rainbow Hit", 60, 0, "SFX_PogoJump_Trail_Rainbow"),
         new Sound("flutter", "Flutter", 60, 0, "SFX_PogoJump_Trail_Flutter"),
-        new Sound("surprise", "Surprise", 100, 0, "SFX_PogoJump_Surprise"));   // 0.4.42
+        new Sound("surprise", "Surprise", 100, 0, "SFX_PogoJump_Surprise"),   // 0.4.42
+        new Sound("snort", "Deer Snort", 80, 0, "SFX_PogoJump_Reindeer_Snort"),   // 0.4.45: shop only
+        new Sound("coin_drop", "Coin Drop", 60, 0, "SFX_PogoJump_Drop_Bits"));    // 0.4.45: shop only
 
     /** Trail id -> the sound that comes with it. */
     static final Map<String, String> TRAIL_SOUNDS = Map.ofEntries(
@@ -91,20 +94,20 @@ final class PogoSoundShop {
         return ALL.stream().filter(s -> s.id().equals(id)).findFirst();
     }
 
-    /** A skin theme's sounds, in slot order (bounce, boost, extra, sprint); OFF = nothing.
+    /** A skin theme's sounds, in slot order (bounce, boost, extra, sprint, land); OFF = nothing.
      *  These are exactly what each skin played before 0.4.41, plus Santa's ho-ho-ho and the Elf's bell. */
     static String[] defaults(PogoSounds.Theme theme) {
         if (theme == null) theme = PogoSounds.Theme.CLASSIC;
         return switch (theme) {
-            case CLASSIC -> new String[] { "boing", "classic_boost", OFF, OFF };
-            case GINGERBREAD -> new String[] { "boing", "festive_boost", "crunch", OFF };
-            case SNOWMAN -> new String[] { "boing", "festive_boost", "snow_crunch", OFF };
-            case SANTA -> new String[] { "boing", "festive_boost", "hohoho", "sleigh" };
-            case ELF -> new String[] { "boing", "festive_boost", "elf_bell", "sleigh" };
-            case REINDEER -> new String[] { "boing", "festive_boost", "hooves", "sleigh" };   // 0.4.42
-            case TREE -> new String[] { "boing", "festive_boost", "tree_sounds", "sleigh" };  // 0.4.42
-            case PRESENT -> new String[] { "boing", "gift_boost", "gift_box", "sleigh" };     // 0.4.42
-            default -> new String[] { "boing", "festive_boost", "jingle", "sleigh" };   // candy cane
+            case CLASSIC -> new String[] { "boing", "classic_boost", OFF, OFF, OFF };
+            case GINGERBREAD -> new String[] { "boing", "festive_boost", "crunch", OFF, OFF };
+            case SNOWMAN -> new String[] { "boing", "festive_boost", "snow_crunch", OFF, OFF };
+            case SANTA -> new String[] { "boing", "festive_boost", "hohoho", "sleigh", OFF };
+            case ELF -> new String[] { "boing", "festive_boost", "elf_bell", "sleigh", OFF };
+            case REINDEER -> new String[] { "boing", "festive_boost", "hooves", "sleigh", OFF };        // 0.4.42
+            case TREE -> new String[] { "boing", "festive_boost", "tree_sounds", "sleigh", "tree_hit" }; // 0.4.46
+            case PRESENT -> new String[] { "boing", "gift_boost", "gift_box", "sleigh", OFF };          // 0.4.42
+            default -> new String[] { "boing", "festive_boost", "jingle", "sleigh", OFF };   // candy cane
         };
     }
 

@@ -56,6 +56,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             .append(new KeyedCodec<>("@SoundBoost", Codec.STRING), (data, v) -> data.slotValue("BOOST", v), data -> null).add()
             .append(new KeyedCodec<>("@SoundExtra", Codec.STRING), (data, v) -> data.slotValue("EXTRA", v), data -> null).add()
             .append(new KeyedCodec<>("@SoundSprint", Codec.STRING), (data, v) -> data.slotValue("SPRINT", v), data -> null).add()
+            .append(new KeyedCodec<>("@SoundLand", Codec.STRING), (data, v) -> data.slotValue("LAND", v), data -> null).add()
             .append(new KeyedCodec<>("SoundPlay", Codec.STRING), (data, v) -> data.soundPlay = v, data -> data.soundPlay).add()
             .append(new KeyedCodec<>("SoundBuy", Codec.STRING), (data, v) -> data.soundBuy = v, data -> data.soundBuy).add()
             .append(new KeyedCodec<>("@Preset", Codec.STRING), (data, v) -> data.preset = v, data -> data.preset).add()
@@ -81,6 +82,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
     private boolean refreshing;
     private String statTab = "stat_score";   // 0.3.73
     private PogoColors draftColors = PogoColors.DEFAULT_PREVIEW;
+    private boolean draftWhite;   // 0.4.43: White light picked (not applied yet)
     private String previewSkinId = PogoSkinRegistry.DEFAULT_SKIN_ID;
     private static final String UI = "PogoJump/";
     private volatile List<PogoScoresCommand.ScoreRow> rows;
@@ -262,9 +264,9 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             if (data != null && data.ownsSound(snd))
                 entries.add(new com.hypixel.hytale.server.core.ui.DropdownEntryInfo(
                     com.hypixel.hytale.server.core.ui.LocalizableString.fromString(snd.name()), snd.id()));
-        String[] boxes = { "#SoundBounce", "#SoundBoost", "#SoundExtra", "#SoundSprint" };
-        String[] keys = { "@SoundBounce", "@SoundBoost", "@SoundExtra", "@SoundSprint" };
-        for (int i = 0; i < 4; i++) {
+        String[] boxes = { "#SoundBounce", "#SoundBoost", "#SoundExtra", "#SoundSprint", "#SoundLand" };
+        String[] keys = { "@SoundBounce", "@SoundBoost", "@SoundExtra", "@SoundSprint", "@SoundLand" };
+        for (int i = 0; i < PogoSoundShop.SLOTS; i++) {
             cmd.set(boxes[i] + ".Entries", entries);
             cmd.set(boxes[i] + ".Value", slots[i]);
             if (data != null) events.addEventBinding(CustomUIEventBindingType.ValueChanged, boxes[i],
@@ -414,20 +416,22 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         events.addEventBinding(CustomUIEventBindingType.ValueChanged, "#FlipStyle",
             EventData.of("@FlipStyle", "#FlipStyle.Value"), false);
         boolean canColor = data != null && data.canCustomize();
-        cmd.set("#ColorSelection.Text", draftColors.body() + " / " + draftColors.handle() + " / " + draftColors.light());
+        cmd.set("#ColorSelection.Text", draftColors.body() + " / " + draftColors.handle() + " / "
+            + (draftWhite ? "White light" : draftColors.light()));
         // 0.3.61: live 3D preview of the colours you've picked (the held-item variant for them).
         String previewId = "PogoStick_Skin_custom_" + draftColors.key();
         cmd.set("#ColorPreview.ItemId", PogoSkinRegistry.itemExists(previewId) ? previewId : "PogoStick_Skin_custom_Red_Grey_Amber");
         bindColors(cmd, events, "Body", PogoColors.BODY, draftColors.body(), canColor);
         bindColors(cmd, events, "Handle", PogoColors.HANDLE, draftColors.handle(), canColor);
-        bindColors(cmd, events, "Light", PogoColors.LIGHT, draftColors.light(), canColor);
+        bindColors(cmd, events, "Light", PogoColors.LIGHT_SWATCHES,
+            draftWhite ? PogoColors.WHITE_LIGHT : draftColors.light(), canColor);
         boolean active = data != null && data.canCustomize() && store.getComponent(ref, rideType) == ride;
         PogoColors savedColors = data == null ? null : data.getCustomColors();
         boolean applied = data != null && draftColors.equals(
-            savedColors == null ? PogoColors.DEFAULT_PREVIEW : savedColors);
+            savedColors == null ? PogoColors.DEFAULT_PREVIEW : savedColors) && draftWhite == data.isWhiteLight();
         cmd.set("#ApplyColors.Text", applied ? "Equipped" : "Apply Colors");
         cmd.set("#ApplyColors.Disabled", !active || applied);
-        cmd.set("#ResetColors.Disabled", !active || data == null || data.getCustomColors() == null);
+        cmd.set("#ResetColors.Disabled", !active || data == null || (data.getCustomColors() == null && !data.isWhiteLight()));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#ApplyColors", EventData.of("Action", "ApplyColors"));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#ResetColors", EventData.of("Action", "ResetColors"));
     }
@@ -485,6 +489,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             if ("customize".equals(tab)) {
                 PogoColors stored = saved == null ? null : saved.getCustomColors();
                 draftColors = stored == null ? PogoColors.DEFAULT_PREVIEW : stored;
+                draftWhite = saved != null && saved.isWhiteLight();
             }
         } else if ("customize".equals(tab) && "CrownToggle".equals(data.action)) {   // 0.3.82
             PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
@@ -540,6 +545,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
                     int skipped = PogoPresets.apply(p, saved, playerRef.getUuid(), ref, store, rideType, ride);
                     PogoColors stored = saved.getCustomColors();
                     draftColors = stored == null ? PogoColors.DEFAULT_PREVIEW : stored;
+                    draftWhite = saved.isWhiteLight();
                     playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Loaded preset " + (presetSlot + 1)
                         + ": " + PogoPresets.label(p) + (skipped > 0 ? " (skipped " + skipped + " thing(s) you don't own)." : ".")));
                 }
@@ -592,14 +598,17 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             if (saved == null || !saved.canCustomize()) return;
             String[] parts = data.color.split(":", -1);
             if (parts.length != 2) return;
-            draftColors = draftColors.withColor(parts[0], parts[1]);
+            if ("Light".equals(parts[0])) draftWhite = PogoColors.WHITE_LIGHT.equals(parts[1]);   // 0.4.43
+            if (!draftWhite || !"Light".equals(parts[0])) draftColors = draftColors.withColor(parts[0], parts[1]);
         } else if ("customize".equals(tab) && ("ApplyColors".equals(data.action) || "ResetColors".equals(data.action))) {
             boolean reset = "ResetColors".equals(data.action);
             PogoPlayerData cur = store.getComponent(ref, PogoPlayerData.getComponentType());
             if (cur == null || !cur.canCustomize() || store.getComponent(ref, rideType) != ride) return;
-            if (reset && cur.getCustomColors() == null) return;
+            if (reset && cur.getCustomColors() == null && !cur.isWhiteLight()) return;
             if (PogoRide.equipColors(ref, store, rideType, ride, reset ? null : draftColors)) {
-                if (reset) draftColors = PogoColors.DEFAULT_PREVIEW;
+                if (reset) { draftColors = PogoColors.DEFAULT_PREVIEW; draftWhite = false; }
+                cur.setWhiteLight(draftWhite);   // 0.4.43
+                PogoLight.setWhite(playerRef.getUuid(), cur.usesWhiteLight());
             } else {
                 playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Cannot apply these colors."));
             }
