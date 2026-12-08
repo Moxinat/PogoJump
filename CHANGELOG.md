@@ -2,6 +2,10 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.49: Glass Ping sound
+
+- **New shop sound: Glass Ping** (a soft glass ping, 80 coins).
+
 ## PogoJump 0.4.48: drop clink straight after the landing sound
 
 - **The bauble / present sound now plays straight after the landing sound's thump**, about 0.15 seconds after it starts, instead of a fixed 0.4 seconds after the drop (too long).

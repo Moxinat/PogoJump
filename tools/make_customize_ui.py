@@ -131,7 +131,7 @@ def trails(ind):
 SOUNDS = ["boing", "classic_boost", "festive_boost", "jingle", "sleigh", "crunch", "snow_crunch", "elf_bell", "hohoho",
           "hooves", "tree_sounds", "tree_hit", "gift_box", "gift_boost",
           "twinkle", "fire", "splash", "sparkle", "rustle", "zap", "pop", "tinkle", "slime", "void", "party", "squeak",
-          "rainbow", "flutter", "surprise", "snort", "coin_drop"]
+          "rainbow", "flutter", "surprise", "snort", "coin_drop", "glass_ping"]
 SH = 92
 
 def sound_card(i, ind):

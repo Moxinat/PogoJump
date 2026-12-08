@@ -80,7 +80,8 @@ final class PogoSoundShop {
         new Sound("flutter", "Flutter", 60, 0, "SFX_PogoJump_Trail_Flutter"),
         new Sound("surprise", "Surprise", 100, 0, "SFX_PogoJump_Surprise"),   // 0.4.42
         new Sound("snort", "Deer Snort", 80, 0, "SFX_PogoJump_Reindeer_Snort"),   // 0.4.45: shop only
-        new Sound("coin_drop", "Coin Drop", 60, 0, "SFX_PogoJump_Drop_Bits"));    // 0.4.45: shop only
+        new Sound("coin_drop", "Coin Drop", 60, 0, "SFX_PogoJump_Drop_Bits"),     // 0.4.45: shop only
+        new Sound("glass_ping", "Glass Ping", 80, 0, "SFX_PogoJump_GlassPing"));  // 0.4.49: shop only
 
     /** Trail id -> the sound that comes with it. */
     static final Map<String, String> TRAIL_SOUNDS = Map.ofEntries(
