@@ -275,6 +275,7 @@ final class PogoIceArena {
 
     private static Path file;
     private static final Map<String, Arena> ARENAS = new LinkedHashMap<>();
+    static synchronized int count() { return ARENAS.size(); }   // 0.4.50: start-up line
     /** world name -> packed position -> arena, for the timers. */
     private static volatile Map<String, Map<Long, Arena>> INDEX = Map.of();
     static volatile Settings defaults = new Settings(10, 60, 0);   // lobby ice heals and comes back

@@ -74,6 +74,7 @@ final class PogoStats {
     record Row(UUID id, String name, long value, int rank) {}
 
     private static final Map<UUID, Entry> ENTRIES = new ConcurrentHashMap<>();
+    static int playerCount() { return ENTRIES.size(); }   // 0.4.50: start-up line
     private static final Map<Stat, Long> MIN = new EnumMap<>(Stat.class);
     private static final Map<Stat, UUID> HOLDER = new EnumMap<>(Stat.class);
     private static volatile boolean dirty;

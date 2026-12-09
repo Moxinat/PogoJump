@@ -46,6 +46,9 @@ for skin, (model, texture) in SKINS.items():
     item = dict(base)
     item["Model"] = model
     item["Texture"] = texture
-    with open(os.path.join(OUT, f"PogoStick_Skin_{skin}.json"), "w") as fh:
+    # 0.4.50: every part of an asset name starts with a capital (Hytale warns otherwise):
+    # "candy_cane" -> PogoStick_Skin_Candy_Cane, "custom_Red_Grey_Amber" -> PogoStick_Skin_Custom_Red_Grey_Amber
+    name = "_".join(part[:1].upper() + part[1:] for part in skin.split("_"))
+    with open(os.path.join(OUT, f"PogoStick_Skin_{name}.json"), "w") as fh:
         json.dump(item, fh, indent=2)
 print(f"wrote {len(SKINS)} held-skin items to {OUT}")

@@ -12,7 +12,7 @@ Group {
     ItemPreviewComponent #CardPreview {
       Anchor: (Width: 86, Height: 138, Top: 0, Left: 1);
       ItemScale: 0.53;
-      ItemId: "PogoStick_Skin_custom_Red_Grey_Amber";
+      ItemId: "PogoStick_Skin_Custom_Red_Grey_Amber";
     }
   }
   Group { Anchor: (Width: 12); }

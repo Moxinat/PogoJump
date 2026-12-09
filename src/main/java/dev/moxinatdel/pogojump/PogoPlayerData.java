@@ -141,11 +141,6 @@ public final class PogoPlayerData implements Component<EntityStore> {
     String[] getSoundSlots() {
         if (!soundSlots.isEmpty()) {
             String[] parts = soundSlots.split(",", -1);
-            if (parts.length == 4) {   // 0.4.46: saved before the Landing slot; the Tree's hit moved there
-                boolean tree = java.util.Arrays.asList(parts).contains("tree_sounds");
-                parts = java.util.Arrays.copyOf(parts, PogoSoundShop.SLOTS);
-                parts[PogoSoundShop.Slot.LAND.ordinal()] = tree ? "tree_hit" : PogoSoundShop.OFF;
-            }
             if (parts.length == PogoSoundShop.SLOTS) {
                 for (int i = 0; i < parts.length; i++)
                     if (!PogoSoundShop.OFF.equals(parts[i]) && PogoSoundShop.get(parts[i]).isEmpty()) parts[i] = PogoSoundShop.OFF;

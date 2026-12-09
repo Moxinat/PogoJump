@@ -3369,7 +3369,7 @@ public final class PogoRide implements Component<EntityStore> {
                 if (expected.diagnosticStart != 0 && now - expected.diagnosticStart >= 2_000_000_000L) {
                     long count = expected.diagnosticSamples;
                     double avgMs = count == 0 ? 0 : expected.diagnosticGapSum / (double) count / 1e6;
-                    System.out.printf(java.util.Locale.ROOT,
+                    if (PogoLog.verbose) System.out.printf(java.util.Locale.ROOT,
                         "[PogoTilt] %s input samples=%d avgGap=%.1fms maxGap=%.1fms savedTaps=%d holdWindow=%dms%n",
                         id, count, avgMs, expected.diagnosticMaxGap / 1e6, expected.diagnosticTaps, window / 1_000_000L);
                     expected.diagnosticStart = now;
@@ -3439,7 +3439,7 @@ public final class PogoRide implements Component<EntityStore> {
                         boolean wishing = Math.hypot(movement.wishMovement.x, movement.wishMovement.z) > 1e-4;
                         if (wishing != sample.wishing) {
                             sample.wishing = wishing;
-                            System.out.printf(java.util.Locale.ROOT, "[PogoTilt] %s wishMovement=(%.3f, %.3f, %.3f)%n",
+                            if (PogoLog.verbose) System.out.printf(java.util.Locale.ROOT, "[PogoTilt] %s wishMovement=(%.3f, %.3f, %.3f)%n",
                                 player.getUuid(), movement.wishMovement.x, movement.wishMovement.y, movement.wishMovement.z);
                         }
                     }
@@ -3533,7 +3533,7 @@ public final class PogoRide implements Component<EntityStore> {
                                             sample.pulses.add(new TiltPulse(sample.localX, sample.localZ,
                                                 sample.directionGrounded, duration));
                                             sample.diagnosticTaps++;
-                                            System.out.printf(java.util.Locale.ROOT,
+                                            if (PogoLog.verbose) System.out.printf(java.util.Locale.ROOT,
                                                 "[PogoTilt] %s preserved short input %s (%.1fms)%n",
                                                 player.getUuid(), sample.lastDirectionReport, duration * 1000);
                                         }

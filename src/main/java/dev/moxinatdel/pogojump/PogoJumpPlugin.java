@@ -72,6 +72,9 @@ public final class PogoJumpPlugin extends JavaPlugin {
         inputFilter = PacketAdapters.registerInbound(inputTrace);
         getEntityStoreRegistry().registerSystem(new PogoRide.FollowSystem(type, inputTrace));
         getEntityStoreRegistry().registerSystem(new PogoScoreHud.TickSystem(type));   // 0.3.47 (Mox)
+        // 0.4.50: the only line a normal start prints (details: /pogo debuglog)
+        PogoLog.always("[PogoJump] ready: " + PogoStats.playerCount() + " players, " + PogoIceArena.count()
+            + " ice arenas, " + PogoPlatforms.count() + " platform areas, boost timing " + PogoSettings.boostTiming + "%");
     }
     @Override protected void shutdown() {
         if (inputFilter != null) PacketAdapters.deregisterInbound(inputFilter);

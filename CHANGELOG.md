@@ -2,6 +2,18 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.50: quiet console, no asset-name warnings, lighter per-tick checks
+
+- **No more ~2,450 "Asset key ... has incorrect format" warnings at start-up.** Hytale wants every "_" part of an asset name to start with a capital.
+  - The 608 skin models and 608 held-skin items are renamed: `PogoJump_Skin_tree` is now `PogoJump_Skin_Tree`, and `PogoStick_Skin_custom_Red_Grey_Amber` is now `PogoStick_Skin_Custom_Red_Grey_Amber`.
+  - Skin ids in player saves don't change.
+  - Pogos made with older versions (items and placed pogos with the old lowercase names) aren't converted; DEL clears them.
+- **Removed the conversion code for sound slots saved before the Landing slot (0.4.41 to 0.4.45 saves).**
+- **Quiet console.** A normal start now prints one line: `[PogoJump] ready: N players, N ice arenas, N platform areas, boost timing N%`.
+  - The per-file "loaded" lines, the leftover-controller clean-ups and the riding input diagnostics (`[PogoTilt] ... input samples` every 2 seconds) only print with `/pogo debuglog`.
+  - Errors, ice arena games, records and resets still print.
+- **Lighter checks every tick.** "Is this a pogo?" was building strings for every model in the world, every tick, in several systems. It's now a lookup in a list made once.
+
 ## PogoJump 0.4.49: Glass Ping sound
 
 - **New shop sound: Glass Ping** (a soft glass ping, 80 coins).

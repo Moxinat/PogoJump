@@ -49,6 +49,7 @@ final class PogoPlatforms {
     }
 
     private static final Map<String, Area> AREAS = new LinkedHashMap<>();
+    static synchronized int count() { return AREAS.size(); }   // 0.4.50: start-up line
     private static volatile Area[] snapshot = new Area[0];
     private static Path file;
 

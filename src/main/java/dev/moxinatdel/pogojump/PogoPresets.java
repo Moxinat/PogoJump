@@ -75,12 +75,9 @@ final class PogoPresets {
         var drop = PogoDrops.get(m.getOrDefault("drop", PogoDrops.DEFAULT)).orElse(null);
         if (drop != null && data.ownsDrop(drop)) data.chooseDrop(drop.id()); else skipped++;
         String[] sounds = m.getOrDefault("sounds", "").split(",", -1);
-        if (sounds.length == 4 || sounds.length == PogoSoundShop.SLOTS) {   // 0.4.46: 4 = saved before the Landing slot
-            for (PogoSoundShop.Slot slot : PogoSoundShop.Slot.values()) {
-                String id = slot.ordinal() < sounds.length ? sounds[slot.ordinal()]
-                    : (java.util.Arrays.asList(sounds).contains("tree_sounds") ? "tree_hit" : PogoSoundShop.OFF);
-                if (!data.setSoundSlot(slot, id)) skipped++;
-            }
+        if (sounds.length == PogoSoundShop.SLOTS) {
+            for (PogoSoundShop.Slot slot : PogoSoundShop.Slot.values())
+                if (!data.setSoundSlot(slot, sounds[slot.ordinal()])) skipped++;
         }
         try {
             int flip = Integer.parseInt(m.getOrDefault("flip", "0"));

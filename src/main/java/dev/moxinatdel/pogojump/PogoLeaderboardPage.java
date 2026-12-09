@@ -419,8 +419,8 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         cmd.set("#ColorSelection.Text", draftColors.body() + " / " + draftColors.handle() + " / "
             + (draftWhite ? "White light" : draftColors.light()));
         // 0.3.61: live 3D preview of the colours you've picked (the held-item variant for them).
-        String previewId = "PogoStick_Skin_custom_" + draftColors.key();
-        cmd.set("#ColorPreview.ItemId", PogoSkinRegistry.itemExists(previewId) ? previewId : "PogoStick_Skin_custom_Red_Grey_Amber");
+        String previewId = "PogoStick_Skin_Custom_" + draftColors.key();   // 0.4.50: capitalised
+        cmd.set("#ColorPreview.ItemId", PogoSkinRegistry.itemExists(previewId) ? previewId : "PogoStick_Skin_Custom_Red_Grey_Amber");
         bindColors(cmd, events, "Body", PogoColors.BODY, draftColors.body(), canColor);
         bindColors(cmd, events, "Handle", PogoColors.HANDLE, draftColors.handle(), canColor);
         bindColors(cmd, events, "Light", PogoColors.LIGHT_SWATCHES,

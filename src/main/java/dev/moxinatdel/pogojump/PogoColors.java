@@ -44,8 +44,7 @@ record PogoColors(String body, String handle, String light) {
     }
 
     static boolean isColorModel(String modelId) {
-        String prefix = "PogoJump_Skin_" + PREFIX;
-        return modelId != null && modelId.startsWith(prefix)
-            && parse(modelId.substring(prefix.length())) != null;
+        String prefix = "PogoJump_Skin_Custom_";   // 0.4.50: capitalised
+        return modelId != null && modelId.startsWith(prefix) && parse(modelId.substring(prefix.length())) != null;
     }
 }

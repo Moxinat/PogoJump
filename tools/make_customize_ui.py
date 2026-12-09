@@ -221,7 +221,7 @@ body = HEAD + '''      Group { Anchor: (Height: 10); }
             ItemPreviewComponent #ColorPreview {
               Anchor: (Width: 300, Height: 170, Top: 0, Left: 2);
               ItemScale: 0.27;
-              ItemId: "PogoStick_Skin_custom_Red_Grey_Amber";
+              ItemId: "PogoStick_Skin_Custom_Red_Grey_Amber";
             }
           }
           Label {
