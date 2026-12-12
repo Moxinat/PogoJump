@@ -718,7 +718,7 @@ final class PogoIceArena {
                 Message head = Message.raw(title);
                 if (colour != null) head = head.color(colour);
                 EventTitleUtil.hideEventTitleFromPlayer(p, 0f);
-                EventTitleUtil.showEventTitleToPlayer(p, head, Message.raw(sub), major, null,
+                EventTitleUtil.showEventTitleToPlayer(p, head, Message.raw(sub), major ? com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle.Major : com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle.Default, null,
                     seconds, 0.05f, Math.min(0.3f, seconds * 0.2f));
             } catch (RuntimeException ignored) { }
         }
@@ -887,7 +887,7 @@ final class PogoIceArena {
             try {
                 EventTitleUtil.hideEventTitleFromPlayer(playerRef, 0f);
                 EventTitleUtil.showEventTitleToPlayer(playerRef, Message.raw("OUT!"),
-                    Message.raw(subtitle), true, null, 2.0f, 0.05f, 0.3f);
+                    Message.raw(subtitle), com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle.Major, null, 2.0f, 0.05f, 0.3f);
             } catch (RuntimeException ignored) { }
         }
         PogoLog.log("[PogoJump] ice arena " + a.name + ": " + who + " out (" + a.alive.size() + " left)");
@@ -989,7 +989,7 @@ final class PogoIceArena {
             try {
                 EventTitleUtil.hideEventTitleFromPlayer(playerRef, 0f);
                 EventTitleUtil.showEventTitleToPlayer(playerRef, Message.raw(Integer.toString(n)),
-                    Message.raw("Get back on your pogo!"), true, null, 0.75f, 0.05f, 0.15f);
+                    Message.raw("Get back on your pogo!"), com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle.Major, null, 0.75f, 0.05f, 0.15f);
             } catch (RuntimeException ignored) { }
         }
     }

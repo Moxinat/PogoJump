@@ -460,7 +460,9 @@ final class PogoIce {
             TransformComponent t = chunk.getComponent(index, TransformComponent.getComponentType());
             MovementStatesComponent ms = chunk.getComponent(index, MovementStatesComponent.getComponentType());
             if (player == null || t == null) return;
-            UUID id = player.getUuid();
+            PlayerRef pref = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (pref == null) return;
+            UUID id = pref.getUuid();
             var rideType = PogoRide.RIDE_TYPE;
             boolean riding = rideType != null && PogoRide.riding(chunk.getComponent(index, rideType));
             if (!riding && !PogoIceArena.isPlaying(id)) { STANDING.remove(id); return; }   // walkers never crack ice

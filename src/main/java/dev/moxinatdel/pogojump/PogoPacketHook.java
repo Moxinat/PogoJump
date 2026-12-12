@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 /**
  * Input bridge that works on every transport.
  *
- * Server 0.7.7 receives game packets over the native Quiche QUIC transport, which hands them
+ * Server 0.7.7+ receives game packets over the native Quiche QUIC transport, which hands them
  * straight to the player's packet handler. Only the old netty path calls PacketAdapters, so
  * PacketAdapters.registerInbound filters never see ClientMovement or SyncInteractionChains.
  *

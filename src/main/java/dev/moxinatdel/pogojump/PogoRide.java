@@ -31,6 +31,7 @@ import com.hypixel.hytale.protocol.ModelUpdate;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityVisibilityFilter;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAttachment;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
@@ -2390,37 +2391,25 @@ public final class PogoRide implements Component<EntityStore> {
     }
 
 
-    /** Same visibility-stage filtering used by vanilla HideEntitySystems, but for all
-     * viewers (including creative). The real prop remains available to ride logic only. */
-    public static final class HideOccupiedPropSystem extends EntityTickingSystem<EntityStore> {
+    /** Hides a pogo prop from every viewer (creative included) while someone is riding it.
+     * Update 8 (0.8.1): uses the new EntityVisibilityFilter hook instead of the removed
+     * FIND_VISIBLE_ENTITIES_GROUP. The real prop stays available to the ride logic. */
+    public static final class HideOccupiedPropSystem extends EntityVisibilityFilter {
         private final ComponentType<EntityStore, PogoRide> type;
         public HideOccupiedPropSystem(ComponentType<EntityStore, PogoRide> type) { this.type = type; }
-        @Nonnull @Override public Query<EntityStore> getQuery() {
-            return EntityTrackerSystems.EntityViewer.getComponentType();
+        @Nonnull @Override public Query<EntityStore> getQuery() { return type; }
+        @Override public boolean appliesTo(@Nonnull ArchetypeChunk<EntityStore> viewerChunk, int viewerIndex,
+            @Nonnull CommandBuffer<EntityStore> commands) {
+            return true;
         }
-        @Nonnull @Override public SystemGroup<EntityStore> getGroup() {
-            return EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP;
-        }
-        @Nonnull @Override public Set<Dependency<EntityStore>> getDependencies() {
-            return Set.of(new SystemDependency<>(Order.AFTER, EntityTrackerSystems.CollectVisible.class));
-        }
-        @Override public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk,
-            @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> commands) {
-            var viewer = chunk.getComponent(index, EntityTrackerSystems.EntityViewer.getComponentType());
-            if (viewer == null) return;
-            var iterator = viewer.visible.iterator();
-            while (iterator.hasNext()) {
-                Ref<EntityStore> ref = iterator.next();
-                PogoRide marker = commands.getComponent(ref, type);
-                if (marker == null || marker.playerSide) continue;
-                Ref<EntityStore> rider = marker.other;
-                if (rider == null || !rider.isValid() || rider.getStore() != store) continue;
-                PogoRide state = commands.getComponent(rider, type);
-                if (state != null && state.playerSide && ref.equals(state.other)) {
-                    iterator.remove();
-                    viewer.hiddenCount++;
-                }
-            }
+        @Override public boolean isHidden(@Nonnull ArchetypeChunk<EntityStore> viewerChunk, int viewerIndex,
+            @Nonnull Ref<EntityStore> ref, @Nonnull CommandBuffer<EntityStore> commands) {
+            PogoRide marker = commands.getComponent(ref, type);
+            if (marker == null || marker.playerSide) return false;
+            Ref<EntityStore> rider = marker.other;
+            if (rider == null || !rider.isValid() || rider.getStore() != ref.getStore()) return false;
+            PogoRide state = commands.getComponent(rider, type);
+            return state != null && state.playerSide && ref.equals(state.other);
         }
     }
 

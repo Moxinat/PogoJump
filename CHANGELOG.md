@@ -2,6 +2,14 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.51: Hytale Update 8 (server 0.8.1)
+
+- **Worlds with PogoJump load again on Update 8.** Hytale removed the hook PogoJump used to hide the pogo prop while you ride, so any world with the mod failed to start (`NoSuchFieldError: FIND_VISIBLE_ENTITIES_GROUP`).
+  - Hiding the ridden prop now uses Update 8's new `EntityVisibilityFilter`, with the same rules: hidden from everyone (creative included) while someone rides it, back as soon as they get off.
+- **Skins and cracked placed pogos** build their models with Update 8's new model layout (block collision effects carried over).
+- **No "marked for removal" warnings.** Ice arena and record titles use the new title style setting (Major/Default instead of true/false), and ice cracking reads the player's id from their PlayerRef.
+- Built for server 0.8.1 (`ServerVersion >=0.8.1 <0.9.0`). This version won't load on 0.7.x servers.
+
 ## PogoJump 0.4.50: quiet console, no asset-name warnings, lighter per-tick checks
 
 - **No more ~2,450 "Asset key ... has incorrect format" warnings at start-up.** Hytale wants every "_" part of an asset name to start with a capital.

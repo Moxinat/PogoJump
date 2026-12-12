@@ -136,6 +136,7 @@ final class PogoRideSkin {
             base.gradient(), base.color(), original.getEyeHeight(), original.getCrouchOffset(),
             original.getSittingOffset(), original.getSleepingOffset(), rideAnimations(original.getAnimationSetMap()),
             rideCamera(original.getCamera()), original.getLight(), withTrail(original.getParticles(), extra), original.getTrails(),
+            original.getBlockCollisionEffects(),
             original.getPhysicsValues(), original.getDetailBoxes(), original.getPhobia(),
             original.getPhobiaModelAssetId());
     }

@@ -101,7 +101,7 @@ final class PogoBreakSystems {
             m.getRandomAttachmentIds(), all, m.getBoundingBox(), m.getModel(), m.getTexture(),
             m.getGradientSet(), m.getGradientId(), m.getEyeHeight(), m.getCrouchOffset(), m.getSittingOffset(),
             m.getSleepingOffset(), m.getAnimationSetMap(), m.getCamera(), m.getLight(), m.getParticles(),
-            m.getTrails(), m.getPhysicsValues(), m.getDetailBoxes(), m.getPhobia(), m.getPhobiaModelAssetId());
+            m.getTrails(), m.getBlockCollisionEffects(), m.getPhysicsValues(), m.getDetailBoxes(), m.getPhobia(), m.getPhobiaModelAssetId());
     }
 
     /** 0.3.42: the cracks heal when the hits reset (HIT_RESET_NANOS with no new hit). */

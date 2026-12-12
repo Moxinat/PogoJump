@@ -327,7 +327,7 @@ final class PogoStats {
             try {
                 com.hypixel.hytale.server.core.util.EventTitleUtil.hideEventTitleFromPlayer(p, 0f);
                 com.hypixel.hytale.server.core.util.EventTitleUtil.showEventTitleToPlayer(p, Message.raw(title),
-                    Message.raw(sub), false, null, 2.5f, 0.15f, 0.5f);
+                    Message.raw(sub), com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle.Default, null, 2.5f, 0.15f, 0.5f);
             } catch (RuntimeException ignored) { }
         }
     }
