@@ -51,6 +51,9 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             .append(new KeyedCodec<>("Drop", Codec.STRING),   // 0.4.39
                 (data, v) -> data.drop = v, data -> data.drop)
             .add()
+            .append(new KeyedCodec<>("Addon", Codec.STRING),   // 0.4.52
+                (data, v) -> data.addon = v, data -> data.addon)
+            .add()
             // 0.4.41: sounds and presets
             .append(new KeyedCodec<>("@SoundBounce", Codec.STRING), (data, v) -> data.slotValue("BOUNCE", v), data -> null).add()
             .append(new KeyedCodec<>("@SoundBoost", Codec.STRING), (data, v) -> data.slotValue("BOOST", v), data -> null).add()
@@ -64,6 +67,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         private String slot, slotSound, soundPlay, soundBuy, preset;   // 0.4.41
         private void slotValue(String which, String v) { if (v != null) { slot = which; slotSound = v; } }
         private String drop;    // 0.4.39: Customize tab drop cards
+        private String addon;   // 0.4.52: Customize tab addon cards
         private String trail;   // 0.3.75: Customize tab trail cards
         private String flipStyle;   // 0.3.47 (DEL build): flip style dropdown on the Skins tab
         private String color;
@@ -153,6 +157,7 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
             buildColors(ref, cmd, events, store, playerData);
             buildTrails(cmd, events, playerData);
             buildDrops(cmd, events, playerData);   // 0.4.39
+            buildAddons(cmd, events, playerData);  // 0.4.52
             buildSounds(cmd, events, playerData);  // 0.4.41
             buildPresets(cmd, events, playerData); // 0.4.41
             boolean shown = playerData == null || playerData.isCrownShown();   // 0.3.82
@@ -317,6 +322,23 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
         events.addEventBinding(CustomUIEventBindingType.Activating, "#PresetLoad", EventData.of("Action", "PresetLoad"), false);
         events.addEventBinding(CustomUIEventBindingType.Activating, "#PresetDelete", EventData.of("Action", "PresetDelete"), false);
         events.addEventBinding(CustomUIEventBindingType.Activating, "#PresetSave", EventData.of("Action", "PresetSave"), false);
+    }
+
+    /** 0.4.52: addon cards under the drops: Buy, then Turn On / Turn Off. */
+    private void buildAddons(UICommandBuilder cmd, UIEventBuilder events, PogoPlayerData data) {
+        int coins = data == null ? 0 : data.getCoins();
+        for (int i = 0; i < PogoAddons.ALL.size(); i++) {
+            PogoAddons.Addon a = PogoAddons.ALL.get(i);
+            boolean owned = data != null && data.ownsAddon(a);
+            boolean on = owned && data.isAddonOn(a.id());
+            String btn = "#AddonAct" + i;
+            cmd.set("#AddonName" + i + ".Text", a.name());
+            cmd.set("#AddonSel" + i + ".Visible", on);
+            cmd.set("#AddonStatus" + i + ".Text", on ? "ON" : owned ? "OFF" : a.price() + " COINS");
+            events.addEventBinding(CustomUIEventBindingType.Activating, btn, EventData.of("Addon", a.id()), false);
+            cmd.set(btn + ".Text", on ? "Turn Off" : owned ? "Turn On" : "Buy");
+            cmd.set(btn + ".Disabled", data == null || (!owned && coins < a.price()));
+        }
     }
 
     /** 0.4.39: drop cards under the trails - same buy / equip rules. */
@@ -593,6 +615,35 @@ final class PogoLeaderboardPage extends InteractiveCustomUIPage<PogoLeaderboardP
                 PogoSounds.purchase(playerRef);   // 0.4.42
             }
             PogoDrops.set(playerRef.getUuid(), d.id());   // the next bounce uses it
+        } else if ("customize".equals(tab) && data.addon != null) {   // 0.4.52
+            PogoPlayerData saved = store.getComponent(ref, PogoPlayerData.getComponentType());
+            PogoAddons.Addon a = PogoAddons.get(data.addon).orElse(null);
+            if (saved == null || a == null) return;
+            String text;
+            if (!saved.ownsAddon(a)) {
+                if (!saved.buyAddon(a.id())) {
+                    playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] Not enough coins for that addon yet."));
+                    return;
+                }
+                saved.setAddonOn(a.id(), true);
+                PogoSounds.purchase(playerRef);
+                text = "Bought " + a.name() + " for " + a.price() + " coins (" + saved.getCoins() + " left). It's on.";
+            } else {
+                boolean on = !saved.isAddonOn(a.id());
+                saved.setAddonOn(a.id(), on);
+                text = a.name() + (on ? " is on." : " is off.");
+            }
+            if (PogoAddons.RETURN_TO_SENDER.equals(a.id())) {
+                if (!saved.isAddonOn(a.id())) {
+                    PogoReturnToSender.release(playerRef.getUuid());
+                } else {
+                    // Bought or switched on while riding: the pogo you're on counts straight away.
+                    Ref<EntityStore> pogo = store.getComponent(ref, rideType) == ride && ride != null ? ride.ridden() : null;
+                    if (pogo != null && pogo.isValid() && pogo.getStore() == store)
+                        PogoReturnToSender.onMount(pogo, ref, playerRef.getUuid(), store);
+                }
+            }
+            playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw("[PogoJump] " + text));
         } else if ("customize".equals(tab) && data.color != null) {
             var saved = store.getComponent(ref, PogoPlayerData.getComponentType());
             if (saved == null || !saved.canCustomize()) return;

@@ -73,16 +73,16 @@ TRAILS = ["none", "xmas", "candy_cane", "stars", "gingerbread", "snowman", "rein
 DROPS = ["none", "presents", "holiday", "baubles", "tree", "snow"]
 CW, CH = 166, 128
 
-def card(kind, folder, i, cid, ind):
+def card(kind, folder, i, cid, ind, cw=CW, bw=146):
     """0.3.75 trail card; 0.4.39 also drop cards. The price / OWNED tag sits on the picture's top-right
     corner so the name gets the card's full width."""
     pad = " " * ind
     return (f'{pad}Group {{\n'
-            f'{pad}  Anchor: (Width: {CW}, Height: {CH});\n'
+            f'{pad}  Anchor: (Width: {cw}, Height: {CH});\n'
             f'{pad}  LayoutMode: Full;\n'
-            f'{pad}  Group #{kind}Sel{i} {{ Anchor: (Width: {CW}, Height: {CH}, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }}\n'
+            f'{pad}  Group #{kind}Sel{i} {{ Anchor: (Width: {cw}, Height: {CH}, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }}\n'
             f'{pad}  Group {{\n'
-            f'{pad}    Anchor: (Width: {CW - 4}, Height: {CH - 4}, Left: 2, Top: 2);\n'
+            f'{pad}    Anchor: (Width: {cw - 4}, Height: {CH - 4}, Left: 2, Top: 2);\n'
             f'{pad}    LayoutMode: Top;\n'
             f'{pad}    Background: #203141;\n'
             f'{pad}    Group {{\n'
@@ -106,7 +106,7 @@ def card(kind, folder, i, cid, ind):
             f'{pad}    Group {{\n'
             f'{pad}      Anchor: (Height: 40);\n'
             f'{pad}      LayoutMode: MiddleCenter;\n'
-            f'{pad}      TextButton #{kind}Act{i} {{ Anchor: (Width: 146, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }}\n'
+            f'{pad}      TextButton #{kind}Act{i} {{ Anchor: (Width: {bw}, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }}\n'
             f'{pad}    }}\n'
             f'{pad}  }}\n'
             f'{pad}}}\n')
@@ -194,6 +194,33 @@ def drops(ind):
     return (f'{pad}Group {{ Anchor: (Height: 8); }}\n'
             + cards("DROPS", "Things your pogo leaves on the ground when you bounce. Mix with any trail.",
                     "Drop", "Drops", DROPS, ind))
+
+# 0.4.52: addons (same order as PogoAddons.ALL)
+ADDONS = ["return_to_sender", "pogo_glider"]
+AW = 253   # addon card width: two per row, as wide as the sound dropdowns
+
+def addons(ind):
+    pad = " " * ind
+    out = f'{pad}Group {{ Anchor: (Height: 8); }}\n'
+    out += f'{pad}Label {{ Anchor: (Height: 26); Text: "ADDONS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Label {{ Anchor: (Height: 18); Text: "Gameplay helpers. Buy once, then turn them on or off."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }}\n'
+    out += f'{pad}Group {{ Anchor: (Height: 4); }}\n'
+    # 0.4.52: addon cards are wider than trail cards (two per row), so the picture isn't under the price tag
+    for r in range(0, len(ADDONS), 2):
+        out += f'{pad}Group {{\n{pad}  Anchor: (Height: {CH + 8});\n{pad}  LayoutMode: Left;\n'
+        for k in range(min(2, len(ADDONS) - r)):
+            if k: out += f'{pad}  Group {{ Anchor: (Width: 8); }}\n'
+            out += card("Addon", "Addons", r + k, ADDONS[r + k], ind + 2, cw=AW, bw=AW - 20)
+        out += f'{pad}}}\n'
+
+    for text in ("Return to Sender: a pogo you rode and got off flies back to your inventory after 1 minute, "
+                 "or when you are 200 blocks away. Full inventory: it goes to the last chest you opened. "
+                 "Pogos you only placed are left alone.",
+                 "Pogo > Glider: with a glider in your inventory, double tap Space in the air (2+ blocks up) "
+                 "to jump off the pogo onto your glider. The pogo goes in your inventory."):
+        out += (f'{pad}Label {{ Anchor: (Height: 52); Text: "{text}"; '
+                f'Style: (FontSize: 12, TextColor: #95a8b8, Wrap: true, VerticalAlignment: Start); }}\n')
+    return out
 
 HEAD = open(UI + "Customize.ui").read().split('      Group { Anchor: (Height: 10); }\n', 1)[0]
 body = HEAD + '''      Group { Anchor: (Height: 10); }
@@ -297,6 +324,7 @@ body += section("HANDLES", "Handle", HANDLE, 8, 10)
 body += section("LIGHT", "Light", LIGHT, 8, 10)
 body += trails(10)
 body += drops(10)
+body += addons(10)
 body += sounds(10)
 body += '''        }
       }

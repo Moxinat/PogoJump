@@ -40,6 +40,10 @@ public final class PogoJumpPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new PogoRide.RiderLeave(type, inputTrace));
         getEntityStoreRegistry().registerSystem(new PogoRide.PropLeave(type));   // 0.3.20
         PogoReturns.init(getDataDirectory());
+        PogoReturnToSender.init(getDataDirectory());   // 0.4.52: Return to Sender addon
+        getEntityStoreRegistry().registerSystem(new PogoReturnToSender.PropRefs());
+        getEntityStoreRegistry().registerSystem(new PogoReturnToSender.Check());
+        getEntityStoreRegistry().registerSystem(new PogoGlider.Open());   // 0.4.52: Pogo > Glider addon
         getCommandRegistry().registerCommand(new PogoRide.FlipStyleCommand());   // 0.3.25
         // 0.3.33 test: skin sounds until the skin UI exists.
         getCommandRegistry().registerCommand(new PogoRide.SkinCommand("pogocandycane", PogoSkinRegistry.CANDY_CANE_SKIN_ID, "Candy cane"));

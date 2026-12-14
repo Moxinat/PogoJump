@@ -1916,6 +1916,83 @@ $C.@PageOverlay {
             }
           }
           Group { Anchor: (Height: 8); }
+          Label { Anchor: (Height: 26); Text: "ADDONS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
+          Label { Anchor: (Height: 18); Text: "Gameplay helpers. Buy once, then turn them on or off."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
+          Group { Anchor: (Height: 4); }
+          Group {
+            Anchor: (Height: 136);
+            LayoutMode: Left;
+            Group {
+              Anchor: (Width: 253, Height: 128);
+              LayoutMode: Full;
+              Group #AddonSel0 { Anchor: (Width: 253, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 249, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Addons/return_to_sender.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #AddonStatus0 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #AddonName0 { FlexWeight: 1; Text: "Addon"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #AddonAct0 { Anchor: (Width: 233, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+            Group { Anchor: (Width: 8); }
+            Group {
+              Anchor: (Width: 253, Height: 128);
+              LayoutMode: Full;
+              Group #AddonSel1 { Anchor: (Width: 253, Height: 128, Left: 0, Top: 0); Background: #ebd39b; Visible: false; }
+              Group {
+                Anchor: (Width: 249, Height: 124, Left: 2, Top: 2);
+                LayoutMode: Top;
+                Background: #203141;
+                Group {
+                  Anchor: (Height: 54);
+                  LayoutMode: Left;
+                  Background: "Addons/pogo_glider.png";
+                  Group { FlexWeight: 1; }
+                  Group {
+                    Anchor: (Width: 72, Height: 17);
+                    LayoutMode: Top;
+                    Background: #101b28;
+                    Label #AddonStatus1 { Anchor: (Height: 17); Text: ""; Style: (FontSize: 11, TextColor: #ebd39b, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center); }
+                  }
+                }
+                Group {
+                  Anchor: (Height: 26);
+                  LayoutMode: Left;
+                  Padding: (Horizontal: 8);
+                  Label #AddonName1 { FlexWeight: 1; Text: "Addon"; Style: (FontSize: 14, TextColor: #e2e8ef, RenderBold: true, VerticalAlignment: Center); }
+                }
+                Group {
+                  Anchor: (Height: 40);
+                  LayoutMode: MiddleCenter;
+                  TextButton #AddonAct1 { Anchor: (Width: 233, Height: 32); Text: "Equip"; Style: $C.@DefaultTextButtonStyle; }
+                }
+              }
+            }
+          }
+          Label { Anchor: (Height: 52); Text: "Return to Sender: a pogo you rode and got off flies back to your inventory after 1 minute, or when you are 200 blocks away. Full inventory: it goes to the last chest you opened. Pogos you only placed are left alone."; Style: (FontSize: 12, TextColor: #95a8b8, Wrap: true, VerticalAlignment: Start); }
+          Label { Anchor: (Height: 52); Text: "Pogo > Glider: with a glider in your inventory, double tap Space in the air (2+ blocks up) to jump off the pogo onto your glider. The pogo goes in your inventory."; Style: (FontSize: 12, TextColor: #95a8b8, Wrap: true, VerticalAlignment: Start); }
+          Group { Anchor: (Height: 8); }
           Label { Anchor: (Height: 26); Text: "SOUNDS"; Style: (FontSize: 16, TextColor: #d4ba81, RenderBold: true, VerticalAlignment: Center); }
           Label { Anchor: (Height: 18); Text: "Pick any sound you own for each slot. Landing plays when you touch down."; Style: (FontSize: 12, TextColor: #95a8b8, VerticalAlignment: Center); }
           Group { Anchor: (Height: 4); }

@@ -92,6 +92,14 @@ public final class PogoPlayerData implements Component<EntityStore> {
             (data, v) -> data.ownedSkins = v == null ? "" : v,
             data -> data.ownedSkins)
         .add()
+        .append(new KeyedCodec<>("OwnedAddons", Codec.STRING),   // 0.4.52
+            (data, v) -> data.ownedAddons = v == null ? "" : v,
+            data -> data.ownedAddons)
+        .add()
+        .append(new KeyedCodec<>("AddonsOn", Codec.STRING),   // 0.4.52
+            (data, v) -> data.addonsOn = v == null ? "" : v,
+            data -> data.addonsOn)
+        .add()
         .append(new KeyedCodec<>("Coins", Codec.INTEGER),
             (data, v) -> data.coins = v == null ? 0 : Math.max(0, v),
             data -> data.coins)
@@ -193,6 +201,45 @@ public final class PogoPlayerData implements Component<EntityStore> {
     String getPreset(int i) { return i < 0 || i >= PRESET_SLOTS ? "" : presets[i]; }
     void setPreset(int i, String v) { if (i >= 0 && i < PRESET_SLOTS) presets[i] = v == null ? "" : v; }
 
+    private String ownedAddons = "";   // 0.4.52: addons bought with coins
+    private String addonsOn = "";      // 0.4.52: addons switched on
+
+    private static boolean listHas(String csv, String id) {
+        for (String s : csv.split(",")) if (s.equals(id)) return true;
+        return false;
+    }
+
+    boolean ownsAddon(PogoAddons.Addon a) {
+        return a != null && (unlockAll || a.price() <= 0 || listHas(ownedAddons, a.id()));
+    }
+
+    /** On only while you own it (so /pogounlockall off or a reset switches it off too). */
+    boolean isAddonOn(String id) {
+        return listHas(addonsOn, id) && ownsAddon(PogoAddons.get(id).orElse(null));
+    }
+
+    /** Buy (if needed and affordable). False if unknown or too expensive. */
+    boolean buyAddon(String id) {
+        PogoAddons.Addon a = PogoAddons.get(id).orElse(null);
+        if (a == null) return false;
+        if (ownsAddon(a)) return true;
+        if (coins < a.price()) return false;
+        coins -= a.price();
+        ownedAddons = ownedAddons.isEmpty() ? id : ownedAddons + "," + id;
+        return true;
+    }
+
+    void setAddonOn(String id, boolean on) {
+        StringBuilder out = new StringBuilder();
+        for (String s : addonsOn.split(",")) {
+            if (s.isEmpty() || s.equals(id)) continue;
+            if (out.length() > 0) out.append(',');
+            out.append(s);
+        }
+        if (on) { if (out.length() > 0) out.append(','); out.append(id); }
+        addonsOn = out.toString();
+    }
+
     /** A drop is yours if it's free, you bought it, or it comes with a skin you own. */
     boolean ownsDrop(PogoDrops.Drop d) {
         if (d == null) return false;
@@ -279,6 +326,8 @@ public final class PogoPlayerData implements Component<EntityStore> {
         trail = PogoTrails.DEFAULT;
         ownedDrops = "";      // 0.4.39
         drop = "";
+        ownedAddons = "";     // 0.4.52
+        addonsOn = "";
         ownedSounds = "";     // 0.4.41
         soundSlots = "";
         java.util.Arrays.fill(presets, "");
@@ -386,6 +435,8 @@ public final class PogoPlayerData implements Component<EntityStore> {
         copy.ownedSounds = ownedSounds;
         System.arraycopy(presets, 0, copy.presets, 0, PRESET_SLOTS);
         copy.ownedDrops = ownedDrops;
+        copy.ownedAddons = ownedAddons;   // 0.4.52
+        copy.addonsOn = addonsOn;
         return copy;
     }
 

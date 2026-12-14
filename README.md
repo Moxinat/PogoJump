@@ -58,6 +58,9 @@ Place the pogo, press **F** to get on, and start bouncing.
 - **Sounds:** pick your Bounce, Boost, Extra and Sprint sounds on the Customize tab from every sound you own, or turn any of them off. Buy more in the sound shop there (each has a Play button to hear it first). Skins and trails come with their own sounds.
 - **Presets:** save up to 5 setups (skin or colours, trail, drop, sounds, flip style, crown, continuous trail) and load them back in one click.
 - **Drops** (what your pogo leaves on the ground when you bounce): Presents, Holiday Bits, Baubles, Tree Gifts and Snow Patches, 300 coins each, and free with the skin they come from. Pick any drop with any skin, colours and trail. In ice arenas only the small ones appear (no presents or snow, which could hide a block's colour).
+- **Addons** (gameplay helpers in the ADDONS section of the Customize tab, bought once with coins and switched on or off):
+  - **Return to Sender** (200 coins): a pogo you rode and got off flies back to your inventory after 1 minute, or as soon as you're 200 blocks away from it. With a full inventory it goes to the last chest you opened, or comes back once you make room. Pogos you only placed (decorations) are never touched, and ice arena games are left alone. It's also the only way logging out while riding takes the pogo with you: without it, the pogo stays where you were.
+  - **Pogo > Glider** (300 coins): with a glider in your hotbar or storage, double tap Space in the air (at least 2 blocks up) to jump off the pogo onto your glider. The pogo goes in your inventory.
 - **Your skin shows** on the pogo you hold as well as the one you ride.
 
 ### Ice and arena games
@@ -104,12 +107,14 @@ Without Gradle: put the game's `HytaleServer.jar` in `libs/` and run `build.sh` 
   - `PogoStunts`: wall kicks, chimneys, the wall lean help and stomps.
   - `PogoAdmin`: who counts as an admin. `PogoLog`: the quiet/debug log switch.
   - `PogoSkinRegistry`, `PogoColors`, `PogoTrails`, `PogoDrops`, `PogoSoundShop`, `PogoPresets`, `PogoCrown`: skins, colours, trails, drops, sounds, presets and the record crown.
+  - `PogoAddons`, `PogoReturnToSender`, `PogoGlider`: the addons shop and the Return to Sender and Pogo > Glider addons.
 - `src/main/resources/`: the asset pack (models, textures, animations, sounds, particles, UI) and `manifest.json`.
 - `tools/`: Python scripts that generate some of the assets:
   - `make_lean_grid.py`: the 598 lean and flip poses in `Common/Characters/Animations/PogoJump/Lean/Grid`.
   - `merge_anims.py`: combines DEL's player and pogo clips into the ride animations (`Pogo_Ride_*`).
   - `make_held_skin_items.py`: the held pogo item for each skin and colour combination.
   - `make_customize_ui.py`, `make_leaderboard_ui.py`: the Customize and Leaderboard menu layouts.
+  - `make_addon_icons.py`: the addon card pictures, from DEL's art in `tools/`.
   - `make_skin_parts.py`: skins with extra parts. It adds DEL's Reindeer antlers (`tools/PogoStickHorns.blockymodel`) Santa buttons (`tools/PogoStickSanta.blockymodel`) Elf buttons (`tools/PogoStickElfButtons.blockymodel`) and the Present's bow (`tools/PogoStickBow.blockymodel`) to the pogo models.
   - `make_holiday_props.py`: standing copies of the game's Winter Holiday decorations (they hang on walls in the game) for the Present pogo to drop.
   - `make_crown_model.py`: the record crown, built from the game's King's Crown model (see the script for where to copy it from).

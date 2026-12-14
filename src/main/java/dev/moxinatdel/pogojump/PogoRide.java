@@ -125,6 +125,8 @@ public final class PogoRide implements Component<EntityStore> {
     private boolean finishedNewRecord;
     public int getCurrentScore() { return scoreTracker.currentScore(); }
     boolean isRider() { return playerSide; }
+    /** 0.4.52: the pogo this rider is on (rider side only), or null. */
+    Ref<EntityStore> ridden() { return playerSide && !detached ? other : null; }
     boolean hasActiveScore() { return scoreTracker.isActive(); }
     int getFinishedScore() { return finishedScore; }
     long getScoreFinishedAt() { return scoreFinishedAt; }
@@ -175,6 +177,7 @@ public final class PogoRide implements Component<EntityStore> {
     private com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection pinnedSection;
     private boolean propFrozen;   // 0.3.20: rider is far above the world top; the hidden pogo waits
     private boolean charmOn;      // 0.3.33: the mid-air jump charm is in (only next to walls)
+    private boolean gliderArmed;  // 0.4.52: Pogo > Glider: a double tap in the air would open the glider
     private long charmWallAt;     // 0.3.33: last time a wall was close
     private long lastBodyAt, prevBodyAt;
     private float rideYaw;
@@ -521,6 +524,16 @@ public final class PogoRide implements Component<EntityStore> {
             debugTransfer("RiderLeave.remove " + reason, ref, state, commands);
             if (state == null || !state.playerSide || state.detached) return;
             Ref<EntityStore> prop = state.other;
+            // 0.4.52: only riders with Return to Sender on take the pogo with them. Everyone else
+            // leaves it where they were (dropped to the ground if they were in the air).
+            PogoPlayerData data = store.getComponent(ref, PogoPlayerData.getComponentType());
+            boolean takeIt = data != null && data.isAddonOn(PogoAddons.RETURN_TO_SENDER);
+            if (!takeIt && !state.propFrozen && prop != null && prop.isValid() && prop.getStore() == store
+                && leavePogo(ref, state, prop, store, commands)) {
+                PogoLog.log("[PogoJump] " + state.riderId + " left the world while riding (" + reason
+                    + "): pogo left where they were");
+                return;
+            }
             PogoLog.log("[PogoJump] " + state.riderId + " left the world while riding (" + reason
                 + "): pogo removed, item returned on next login");
             try { detach(ref, state, type, trace, commands); }
@@ -537,6 +550,65 @@ public final class PogoRide implements Component<EntityStore> {
                 catch (RuntimeException ex) { PogoLog.log("[PogoJump] could not remove pogo prop: " + ex); }
             }
         }
+    }
+
+    /** 0.4.52: a rider without Return to Sender left the world: get them off and leave the pogo
+     *  standing where they were, dropping to the ground if they were in the air. False if there's no
+     *  ground under it (the caller then takes it with them as before). */
+    private static boolean leavePogo(Ref<EntityStore> rider, PogoRide state, Ref<EntityStore> prop,
+                                     Store<EntityStore> store, CommandBuffer<EntityStore> commands) {
+        var type = RIDE_TYPE;
+        if (type == null) return false;
+        TransformComponent t = store.getComponent(prop, TransformComponent.getComponentType());
+        World world = store.getExternalData().getWorld();
+        Vector3d at = t == null ? null : new Vector3d(t.getPosition());
+        Double ground = at == null ? null : groundBelow(world, at);
+        if (ground == null) return false;
+        try { detach(rider, state, type, RIDE_TRACE, commands); }
+        catch (RuntimeException ex) { PogoLog.log("[PogoJump] detach on leave failed: " + ex); }
+        if (commands.getComponent(prop, type) != null) commands.removeComponent(prop, type);
+        if (at.y - ground > 0.05) PropFall.start(prop, at, ground, commands);
+        return true;
+    }
+
+    /** 0.4.52 Pogo > Glider: off the pogo in mid-air, the pogo into your inventory (or dropped to the
+     *  ground if there's no room), and the glider in hand and opening. */
+    private static void glideOff(Ref<EntityStore> self, PogoRide state, ComponentType<EntityStore, PogoRide> type,
+                                 InputTrace trace, PlayerRef player, Ref<EntityStore> other,
+                                 Store<EntityStore> store, CommandBuffer<EntityStore> commands) {
+        PogoLog.log("[PogoJump] " + state.riderId + " pogo > glider");
+        finishScore(self, state, commands, "glider");
+        RECENT_DISMOUNTS.put(state.riderId, System.nanoTime());
+        Ref<EntityStore> prop = state.other;
+        World world = store.getExternalData().getWorld();
+        TransformComponent body = commands.getComponent(self, TransformComponent.getComponentType());
+        HeadRotation head = commands.getComponent(self, HeadRotation.getComponentType());
+        float yaw = head != null ? head.getRotation().yaw() : body != null ? body.getRotation().yaw() : 0f;
+        Vector3d feet = body == null ? null : new Vector3d(body.getPosition());
+        detach(self, state, type, trace, commands);
+        commands.removeComponent(self, type);
+        if (other != null && other.isValid() && commands.getComponent(other, type) != null) commands.removeComponent(other, type);
+        boolean gliding = PogoGlider.start(self, player, commands);
+        if (prop != null && prop.isValid() && prop.getStore() == store) {
+            ItemStack item = new ItemStack(heldItemFor(self, commands), 1);
+            boolean stored = false;
+            var hotbar = commands.getComponent(self, InventoryComponent.Hotbar.getComponentType());
+            if (hotbar != null) stored = hotbar.getInventory().addItemStack(item).succeeded();
+            if (!stored) {
+                var storage = commands.getComponent(self, InventoryComponent.Storage.getComponentType());
+                if (storage != null) stored = storage.getInventory().addItemStack(item).succeeded();
+            }
+            if (stored) {
+                PogoBreakSystems.forgetCracks(prop);
+                commands.removeEntity(prop, com.hypixel.hytale.component.RemoveReason.REMOVE);
+            } else {
+                Vector3d from = feet == null ? null : dropStart(world, feet, yaw);
+                Double ground = from == null ? null : groundBelow(world, from);
+                if (ground != null) PropFall.start(prop, from, ground, commands);
+                message(player, "No room in your inventory for the pogo - it dropped to the ground.");
+            }
+        }
+        if (!gliding) message(player, "Couldn't find your glider.");
     }
 
     /** 0.3.20 diagnostics: logs why a ridden (hidden) pogo was removed by anything. */
@@ -609,7 +681,7 @@ public final class PogoRide implements Component<EntityStore> {
     static final int DROP_SEARCH_DEPTH = 160;
 
     /** Top of the first solid block under this point, or null if none is loaded within DROP_SEARCH_DEPTH. */
-    private static Double groundBelow(World world, Vector3d at) {
+    static Double groundBelow(World world, Vector3d at) {
         if (world == null || at == null) return null;
         var blocks = new com.hypixel.hytale.server.core.universe.world.accessor.SectionReader(world.getChunkStore());
         Integer top = columnTop(blocks, (int) Math.floor(at.x), (int) Math.floor(at.z),
@@ -2105,6 +2177,7 @@ public final class PogoRide implements Component<EntityStore> {
                                ComponentType<EntityStore, PogoRide> type,
                                InputTrace trace, ComponentAccessor<EntityStore> access, Lay lay, Vector3d stepTo) {
         if (state != null && state.riderId != null) TRAIL_PAUSED.remove(state.riderId);   // 0.4.33
+        if (state != null) PogoGlider.forget(state.riderId);   // 0.4.52
         debugTransfer("detach.enter", rider, state, access);
         if (state == null || !state.playerSide || state.detached) {
             debugTransfer("detach.SKIPPED", rider, state, access);
@@ -2253,7 +2326,8 @@ public final class PogoRide implements Component<EntityStore> {
                 return;
             }
 
-            mount(pogo, rider, store, commands, type, trace, player, movement);
+            if (mount(pogo, rider, store, commands, type, trace, player, movement))
+                PogoReturnToSender.onMount(pogo, rider, player.getUuid(), commands);   // 0.4.52
         }
     }
 
@@ -2654,6 +2728,7 @@ public final class PogoRide implements Component<EntityStore> {
                 if (velocity == null) diag(state, "rider has no Velocity component, cannot launch");
                 java.util.List<PogoBounce.Result> results = new java.util.ArrayList<>();
                 bounce.hopHeight(state.stunts.dropHeight(body.getPosition().y));   // 0.3.37 boost window
+                boolean glideNow = false;   // 0.4.52
                 for (InputTrace.Event input : frame.events()) {
                     if (input.type() != null && !controllerHeld) continue;
                     if (input.type() != null) {
@@ -2683,9 +2758,19 @@ public final class PogoRide implements Component<EntityStore> {
                             continue;
                         }
                     }
+                    // 0.4.52 Pogo > Glider: Space in the air (high enough, glider carried) is a glider
+                    // tap, never a bounce press. The second tap of a double tap jumps onto the glider.
+                    if (input.type() != null && !input.onGround() && !grounded && state.gliderArmed) {
+                        if (PogoGlider.tap(state.riderId, input.time())) { glideNow = true; break; }
+                        continue;
+                    }
                     results.add(input.type() == null
                         ? bounce.groundChanged(input.onGround(), input.time(), canLaunch && input.onGround(), crouching)
                         : bounce.press(input.time(), canLaunch && grounded, crouching));
+                }
+                if (glideNow) {
+                    glideOff(self, state, type, trace, player, other, store, commands);
+                    return;
                 }
                 results.add(bounce.tick(frame.capturedAt(), canLaunch && grounded, crouching));
                 for (PogoBounce.Result result : results) {
@@ -2842,7 +2927,10 @@ public final class PogoRide implements Component<EntityStore> {
                         bounding.getBoundingBox(),
                         state.desiredBodyRotation != null ? state.desiredBodyRotation : body.getRotation(),
                         CHARM_EXTRA_REACH)) state.charmWallAt = nowCharm;
-                boolean want = airborne && nowCharm - state.charmWallAt < CHARM_LINGER_NANOS;
+                // 0.4.52: also while a Pogo > Glider double tap is possible.
+                state.gliderArmed = PogoGlider.armed(state.riderId, self, commands, store.getExternalData().getWorld(),
+                    body.getPosition(), airborne);
+                boolean want = airborne && (nowCharm - state.charmWallAt < CHARM_LINGER_NANOS || state.gliderArmed);
                 if (want != state.charmOn && PogoJumpCharm.set(self, commands, want)) {
                     state.charmOn = want;
                     PogoLog.log("[PogoJump] " + state.riderId + " jump charm " + (want ? "in (wall close)" : "out"));

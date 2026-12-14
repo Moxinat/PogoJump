@@ -2,6 +2,24 @@
 
 Newest first. Each section is the change notes for that build.
 
+## PogoJump 0.4.52-0.4.53: Addons: Return to Sender and Pogo > Glider
+
+- **New ADDONS section on the Customize tab**, under Drops: gameplay helpers you buy once with coins, then turn on or off on their card.
+- **Return to Sender** (200 coins), the first addon. With it on, a pogo you rode and got off comes back to you:
+  - after 1 minute off it, or as soon as you're 200 blocks away from it (or in another world), whichever comes first;
+  - into your hotbar or storage. With a full inventory it goes to the last chest you opened (same world). If that's full or gone too, it comes back as soon as you make room.
+  - Only pogos you got on with the addon on count. A pogo you only placed (decoration) is never touched, and someone without the addon riding your pogo makes it theirs (not returned).
+  - Getting back on before the minute is up restarts the timer. Buying or turning it on while riding counts the pogo you're on.
+  - Turning it off lets go of all your pogos. Ice arena games are left alone (their pogos are handled by the arena).
+  - If you go so far that the pogo's chunk unloads, it's returned straight away and the copy saved in that chunk is deleted next time the chunk loads, so it can't be duplicated. Tracked pogos are saved in `return_to_sender.txt` and survive a restart.
+- **Pogo > Glider** (300 coins), the second addon. With a glider anywhere in your hotbar or storage, double tap Space in the air, at least 2 blocks above the ground, and you're off the pogo and on your glider:
+  - the pogo goes in your inventory (if there's no room it drops to the ground), the camera goes back to your own view, the glider is put in your hand (moved from storage into your hotbar if needed) and opened;
+  - air taps for the glider never count as bounce presses, and it can't trigger in the last moment before landing (the higher you're falling from, the earlier it switches off), so perfect bounces aren't affected. The first tap of the double tap briefly stops your fall.
+  - Not in ice arena games.
+  - How the glider opens by itself: only the game client can open a glider, from the glider's own interactions. So the pack has its own copy of the Scrap Glider (`PogoJump_Glider_Scrap`) with one extra Held interaction that opens it in the air, once, when the mod sets the new `PogoJump_GliderReady` stat. On the double tap your glider is swapped for the copy (same durability), and as soon as you land, stop gliding or take it out of your hand it's swapped back to the game's glider. The game's own gliders are untouched. If it hasn't opened after 1.5 s it's swapped back and you're told to left click. Gliders from other mods aren't swapped (left click to open them).
+- **Logging out while riding:** the pogo now stays where you were (dropped to the ground if you were in the air). Only riders with Return to Sender on take it with them into their inventory, as before.
+- `/pogo reset` and `/pogounlockall` cover addons too.
+
 ## PogoJump 0.4.51: Hytale Update 8 (server 0.8.1)
 
 - **Worlds with PogoJump load again on Update 8.** Hytale removed the hook PogoJump used to hide the pogo prop while you ride, so any world with the mod failed to start (`NoSuchFieldError: FIND_VISIBLE_ENTITIES_GROUP`).

@@ -1,0 +1,156 @@
+{
+  "TranslationProperties": {
+    "Name": "server.items.Glider_Scrap.name",
+    "Description": "server.items.Glider_Scrap.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Glider_Scrap.png",
+  "Model": "Items/Glider/Scrap_Closed.blockymodel",
+  "Texture": "Items/Glider/Scrap_Texture.png",
+  "DroppedItemAnimation": "Items/Animations/Dropped/Dropped_Diagonal_Left.blockyanim",
+  "Quality": "Rare",
+  "PlayerAnimationsId": "Glider",
+  "UsePlayerAnimations": true,
+  "ItemLevel": 19,
+  "MaxStack": 1,
+  "Categories": [],
+  "Glider": {
+    "FallSpeedMultiplier": 6,
+    "HorizontalSpeedMultiplier": 1.1,
+    "TerminalVelocity": -2,
+    "Speed": 10,
+    "DiveTerminalVelocity": -6,
+    "DiveSpeed": 20,
+    "DiveFallSpeedMultiplier": 15,
+    "DiveHorizontalSpeedMultiplier": 0.7,
+    "DiveSpeedToEnergyRatio": 2.5,
+    "EnergyClimbRate": 30
+  },
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "GroundedCondition",
+          "Failed": {
+            "Type": "DurabilityCondition",
+            "Threshold": 0.0,
+            "ValueType": "Absolute",
+            "Operator": "GreaterThan",
+            "Next": {
+              "Type": "StatsCondition",
+              "Costs": {
+                "Stamina": 0.01
+              },
+              "Next": {
+                "Type": "Serial",
+                "Interactions": [
+                  {
+                    "Type": "Condition",
+                    "RequiredGameMode": "Adventure",
+                    "Swimming": false,
+                    "Gliding": false,
+                    "Next": {
+                      "Type": "ModifyInventory",
+                      "AdjustHeldItemDurability": -1
+                    }
+                  },
+                  {
+                    "Type": "ToggleGlider",
+                    "Effects": {
+                      "WorldSoundEventId": "SFX_Scrap_Glider_Deploy",
+                      "LocalSoundEventId": "SFX_Scrap_Glider_Deploy_Stereo"
+                    }
+                  }
+                ]
+              }
+            },
+            "Failed": {
+              "$Comment": "If we have no durability but are gliding, allow cancelling the glide.",
+              "Type": "Condition",
+              "Gliding": true,
+              "Next": {
+                "Type": "ToggleGlider",
+                "Effects": {
+                  "WorldSoundEventId": "SFX_Scrap_Glider_Deploy",
+                  "LocalSoundEventId": "SFX_Scrap_Glider_Deploy_Stereo"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SwapFrom": {
+      "Interactions": [
+        {
+          "Type": "StatsCondition",
+          "Costs": {
+            "GlidingActive": 1
+          },
+          "Next": {
+            "Type": "ToggleGlider"
+          }
+        },
+        {
+          "Type": "ChangeActiveSlot"
+        }
+      ]
+    },
+    "Held": {
+      "Interactions": [
+        {
+          "Type": "GroundedCondition",
+          "Failed": {
+            "Type": "Condition",
+            "Gliding": false,
+            "Next": {
+              "Type": "StatsCondition",
+              "Costs": {
+                "PogoJump_GliderReady": 1
+              },
+              "Next": {
+                "Type": "ToggleGlider",
+                "Effects": {
+                  "WorldSoundEventId": "SFX_Scrap_Glider_Deploy",
+                  "LocalSoundEventId": "SFX_Scrap_Glider_Deploy_Stereo"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.25,
+    "Rotation": [
+      20,
+      69,
+      32
+    ],
+    "Translation": [
+      11,
+      -28
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Glider"
+    ]
+  },
+  "MaxDurability": 100,
+  "ItemAppearanceConditions": {
+    "GlidingActive": [
+      {
+        "Condition": [
+          1,
+          1
+        ],
+        "Model": "Items/Glider/Scrap.blockymodel",
+        "Texture": "Items/Glider/Scrap_Texture.png"
+      }
+    ]
+  },
+  "ItemSoundSetId": "ISS_Weapons_Wood",
+  "Variant": true
+}
